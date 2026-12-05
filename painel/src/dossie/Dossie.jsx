@@ -57,12 +57,30 @@ export function Dossie({ painel }) {
   const { usuaria, resumo, meses, parcela, mapa, lancamentos } = painel
 
   useEffect(() => {
-    document.title = `Dossiê de ${usuaria.nome} | Caixa no Zap`
+    document.title = `Dossiê${usuaria.nome ? ` de ${usuaria.nome}` : ''} | Caixa no Zap`
     window.scrollTo(0, 0)
     return () => {
       document.title = 'Caixa no Zap | Meu painel'
     }
   }, [usuaria.nome])
+
+  // Usuária nova, sem nenhum mês fechado: não há o que mostrar no dossiê.
+  if (!meses.length) {
+    return (
+      <div className="dossie-tela">
+        <main className="folha" aria-label="Dossiê de Boa Pagadora">
+          <h1>Dossiê de Boa Pagadora</h1>
+          <p>
+            Ainda não há meses suficientes para montar o seu dossiê. Autorize o Open Finance ou conte suas vendas
+            para o bot.
+          </p>
+          <p>
+            <a href="#">Voltar ao painel</a>
+          </p>
+        </main>
+      </div>
+    )
+  }
 
   const periodo = `${nomeMesCompleto(meses[0].mes)} a ${nomeMesCompleto(meses.at(-1).mes)}`
   const noPeriodo = (l) => l.data.slice(0, 7) >= meses[0].mes && l.data.slice(0, 7) <= meses.at(-1).mes
@@ -83,7 +101,7 @@ export function Dossie({ painel }) {
   const reserva = criterio(resumo, 'reserva')
   const indicado = mapa.find((p) => p.programa_id === parcela?.programa_id) || mapa.find((p) => p.elegivel)
   const outros = mapa.filter((p) => p !== indicado)
-  const maximo = Math.max(...meses.map((m) => m.negocio_entrada))
+  const maximo = Math.max(1, ...meses.map((m) => m.negocio_entrada))
 
   return (
     <div className="dossie-tela">
@@ -119,8 +137,9 @@ export function Dossie({ painel }) {
             <p className="d-marca">caixa no zap</p>
             <h1>Dossiê de Boa Pagadora</h1>
             <p className="d-sub">
-              {usuaria.nome}
-              {usuaria.mei_ativo && <> · MEI ativa, conferido na Receita Federal</>} · {periodo}
+              {[usuaria.nome, usuaria.mei_ativo && 'MEI ativa, conferido na Receita Federal', periodo]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           </div>
           <dl className="d-nota">

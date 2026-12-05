@@ -150,9 +150,16 @@ function Abertura({ usuaria, resumo, lancamentos }) {
           <Brilho className="flutua flutua--b" />
           <div className="abertura__texto">
             <h1 className="titulo-grande">
-              Olá,
-              <br />
-              {usuaria.nome}!
+              {/* Quem entrou pelo bot ainda não tem nome no banco: aí fica só "Olá!" */}
+              {usuaria.nome ? (
+                <>
+                  Olá,
+                  <br />
+                  {usuaria.nome}!
+                </>
+              ) : (
+                'Olá!'
+              )}
             </h1>
             <p className="manuscrito">olha só o seu ano</p>
             <p className="abertura__sub">
@@ -254,7 +261,8 @@ function Numeros({ resumo }) {
 /* ---------- gráfico ---------- */
 
 function GraficoMeses({ meses }) {
-  const maximo = Math.max(...meses.flatMap((m) => [m.negocio_entrada, m.casa]))
+  // Pelo menos 1: usuária nova (sem meses ou tudo zero) não pode dividir por zero.
+  const maximo = Math.max(1, ...meses.flatMap((m) => [m.negocio_entrada, m.casa]))
   const pct = (v) => `${(v / maximo) * 100}%`
 
   return (

@@ -19,7 +19,7 @@ export function Extrato({ lancamentos, nome, filtros }) {
     <div className="extrato">
       <header className="e-topo">
         <p className="e-marca">caixa no zap</p>
-        <h1>Lançamentos de {nome}</h1>
+        <h1>{nome ? `Lançamentos de ${nome}` : 'Lançamentos'}</h1>
         <p className="e-sub">
           {de && `${dataCompleta(de)} a ${dataCompleta(ate)} · `}
           {lancamentos.length} {lancamentos.length === 1 ? 'lançamento' : 'lançamentos'}

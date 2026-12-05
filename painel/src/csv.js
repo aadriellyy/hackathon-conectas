@@ -46,11 +46,13 @@ export function baixarCsv(lancamentos, nomeArquivo) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-// "caixa-no-zap-joana-lancamentos.csv"
-export const nomeDoArquivo = (nome, parte) =>
-  `caixa-no-zap-${nome
+// "caixa-no-zap-joana-lancamentos.csv"; sem nome (usuária do bot): "caixa-no-zap-lancamentos.csv"
+export const nomeDoArquivo = (nome, parte) => {
+  const limpo = (nome || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')}-${parte}.csv`
+    .replace(/^-|-$/g, '')
+  return `caixa-no-zap-${limpo ? `${limpo}-` : ''}${parte}.csv`
+}
