@@ -1,0 +1,32 @@
+[
+  {
+    "id": "fampe_mulher",
+    "nome": "Fampe Mulher",
+    "quem_pode": "MEI, ME ou EPP com uma mulher como sócia principal ou administradora.",
+    "exige_mei": true,
+    "exige_cadunico": false,
+    "valor_max": null,
+    "taxa_texto": "taxa definida pelo banco, peça o CET",
+    "garantia": "O Sebrae é avalista de até 80% do valor; para mulheres, até 100% em operações especiais até março de 2027.",
+    "onde_pedir": "Num banco conveniado ao Sebrae.",
+    "documentos": [],
+    "inscricao_ate": null,
+    "fonte_url": "https://sebrae.com.br/sites/PortalSebrae/fampe",
+    "conferido_em": "2026-12-05"
+  },
+  {
+    "id": "acredita_primeiro_passo",
+    "nome": "Acredita no Primeiro Passo",
+    "quem_pode": "Quem está no CadÚnico com os dados em dia, de 16 a 65 anos, e tem ou quer abrir um negócio.",
+    "exige_mei": false,
+    "exige_cadunico": true,
+    "valor_max": null,
+    "taxa_texto": "taxa definida pelo banco, peça o CET",
+    "garantia": null,
+    "onde_pedir": "Numa agência de banco parceiro ou na Sala do Empreendedor do Sebrae.",
+    "documentos": [],
+    "inscricao_ate": null,
+    "fonte_url": "https://www.gov.br/mds/pt-br/acoes-e-programas/programa-acredita-no-primeiro-passo",
+    "conferido_em": "2026-12-05"
+  }
+]

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { reais, diaMes, nomeMesCompleto } from './dados.js'
 import { Oculto, SeloOrigem, Secao, IconeBaixar } from './pecas.jsx'
 import { Extrato } from './extrato/Extrato.jsx'
+import { TermoAjuda } from './ajuda/Ajuda.jsx'
 import { baixarCsv, nomeDoArquivo } from './csv.js'
 
 const POR_PAGINA = 15
@@ -104,6 +105,7 @@ export function Lancamentos({ lancamentos, nome }) {
           <span>
             <span aria-hidden="true">🗣️ </span>declarado: você contou
           </span>
+          <TermoAjuda id="verificado" />
         </p>
       </div>
 

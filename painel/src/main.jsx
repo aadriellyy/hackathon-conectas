@@ -9,13 +9,16 @@ import '@fontsource/plus-jakarta-sans/700.css'
 import './estilo.css'
 import App from './App.jsx'
 import { PreferenciasProvider, aplicarPreferenciasSalvas } from './acessibilidade/preferencias.jsx'
+import { AjudaProvider } from './ajuda/Ajuda.jsx'
 
 aplicarPreferenciasSalvas()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <PreferenciasProvider>
-      <App />
+      <AjudaProvider>
+        <App />
+      </AjudaProvider>
     </PreferenciasProvider>
   </React.StrictMode>,
 )

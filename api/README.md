@@ -108,3 +108,63 @@ Cada item de `nota_detalhe` traz uma `explicacao` em português simples, por exe
 python -m regras.conferir 2026-01   # lista o mês, transação por transação, e os totais
 python -m unittest -v               # inclui janeiro e fevereiro conferidos à mão
 ```
+
+## Mapa do Crédito e parcela que cabe (issue #8)
+
+`regras/mapa.py` → `calcular_mapa_e_parcela(perfil, resumo_e_meses, lancamentos, hoje)` devolve os blocos `mapa` e `parcela` de `GET /painel/{usuaria_id}`. O `perfil` são os campos de `usuarias` (`mei_ativo`, `cadunico`, `cnpj`, `valor_desejado`). `resumo_e_meses` é a saída de `calcular_resumo`.
+
+- **Programas:** lê `api/programas.json` (a tabela oficial da Gabi). Enquanto ele não existir, usa `api/programas_exemplo.json`, com 2 programas tirados de fonte oficial (Fampe Mulher, no Sebrae, e Acredita no Primeiro Passo, no MDS), conferidos em 05/12/2026. O que a fonte não diz fica `null`.
+- **O que falta** (`mapa[].falta`): "virar MEI", "deixar o MEI ativo", "faturar dentro do limite do MEI", "estar no CadÚnico", "pedir até R$ X" (quando há `valor_max`) e "esperar abrir nova inscrição" (quando `inscricao_ate` já passou). Lista vazia significa que ela pode pedir. Os programas que ela pode pedir aparecem primeiro.
+- **Parcela que cabe:** é a do primeiro programa que ela pode pedir. O valor desejado é dividido em 18 vezes **sem juros**, porque não temos a taxa (cada banco define a sua), e a `explicacao` diz isso para ela. A parcela cabe no mês se `valor_parcela <= sobra`.
+- **Comparação com o cartão:** soma os juros de cartão e cheque especial dos 12 meses (vêm do extrato) e mostra ao lado da taxa do programa. **Nunca inventa taxa:** usa o `taxa_texto` do `programas.json` ou "taxa definida pelo banco, peça o CET".
+- Sem programa disponível ou sem `valor_desejado`, `parcela` é `null`.
+
+Joana (MEI, sem CadÚnico, quer R$ 5.000): o mapa indica o **Fampe Mulher**, e o Acredita mostra "estar no CadÚnico". Parcela de **R$ 277,78**, que **cabe em 10 de 12 meses** (não cabe em janeiro e fevereiro). Ela pagou R$ 47,38 de juros do cartão. Antes de o bot confirmar o MEI, o Fampe mostra "virar MEI" e não há parcela.
+
+Campos que não estão no CONTRATO.md (precisam de PR no contrato): `mapa[].taxa_texto`, `parcela.prazo_meses`, `parcela.juros_pagos_12m`, `parcela.explicacao` e `parcela.comparacao`.
+
+## Endpoint `GET /painel/{usuaria_id}` (issue #9)
+
+```bash
+uvicorn main:app --reload        # de dentro de api/; abre em http://localhost:8000
+```
+
+- `GET /painel/{usuaria_id}` devolve `usuaria`, `resumo`, `meses`, `parcela`, `mapa` e `lancamentos`, no formato da seção 4 do [CONTRATO.md](../CONTRATO.md). A conta é feita em `painel.py` (`montar_painel`), que junta `regras/resumo.py` e `regras/mapa.py`.
+- `lancamentos`: do começo da janela de 12 meses até hoje, do mais recente para o mais antigo.
+- "Hoje" é a data de Brasília, mesmo que o servidor esteja em UTC. Para testar ou ensaiar a demo com números fixos, use `?hoje=2026-12-05`.
+- Respostas: `404` se a usuária não existe e `422` se o id não é um uuid.
+- **CORS** liberado para o painel chamar a API pelo navegador. Para restringir, coloque `CORS_ORIGINS=https://endereco-do-painel` no `.env`.
+- Documentação automática em `http://localhost:8000/docs`.
+- `parcela` vem `null` enquanto a usuária não pode pedir nenhum programa. A Joana do Supabase só passa a ter parcela depois de o bot confirmar o MEI (passo 4 do roteiro). O painel já trata isso.
+
+### `painel/painel_exemplo.json`
+
+Gerado pelo mesmo cálculo da API, sobre o extrato fictício da Joana mais o áudio da feira (declarado), com hoje = 05/12/2026 e o MEI já confirmado:
+
+```bash
+python -m painel                  # regrava painel/painel_exemplo.json
+```
+
+Um teste (`tests/test_painel.py`) falha se o arquivo commitado ficar diferente do que a API gera. Se ele falhar, rode o comando acima e commite o arquivo.
+
+### Colocar no ar para a integração
+
+**Opção 1, Render (fica no ar):** New > Web Service > este repositório, com:
+
+| Campo | Valor |
+| --- | --- |
+| Root Directory | `api` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Environment | `SUPABASE_URL` e `SUPABASE_SERVICE_KEY` (os mesmos do `.env`) |
+
+No plano grátis, o Render "dorme" depois de 15 minutos sem uso, e o primeiro pedido demora cerca de 1 minuto. Abra a URL uns minutos antes da demo.
+
+**Opção 2, ngrok (rápido, só enquanto o seu computador estiver ligado):**
+
+```bash
+uvicorn main:app --port 8000
+ngrok http 8000                   # em outro terminal; copie o endereço https://....ngrok-free.app
+```
+
+Depois, no painel, coloque `VITE_API_URL=<endereço da API>` no `.env` dele e abra com `?id=<usuaria_id>`. O bot usa o mesmo endereço em `API_URL`.
