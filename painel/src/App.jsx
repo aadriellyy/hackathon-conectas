@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto, vendasDeclaradas } from './dados.js'
+import { carregarPainel, usandoExemplo, reais, reaisInteiro, nomeMes, nomeMesCompleto, vendasDeclaradas } from './dados.js'
 import { useContagem } from './animacao.js'
 import { Oculto, SeloOrigem, Secao } from './pecas.jsx'
 import { Lancamentos } from './Lancamentos.jsx'
@@ -40,7 +40,7 @@ export default function App() {
       </main>
       <footer className="rodape">
         <span className="rodape__marca">caixa no zap</span>
-        <span>Dados de exemplo, pessoa fictícia.</span>
+        {usandoExemplo() && <span>Dados de exemplo, pessoa fictícia.</span>}
       </footer>
     </>
   )
@@ -138,9 +138,16 @@ function Abertura({ usuaria, resumo, lancamentos }) {
           <Brilho className="flutua flutua--b" />
           <div className="abertura__texto">
             <h1 className="titulo-grande">
-              Olá,
-              <br />
-              {usuaria.nome}!
+              {/* Quem entrou pelo bot ainda não tem nome no banco: aí fica só "Olá!" */}
+              {usuaria.nome ? (
+                <>
+                  Olá,
+                  <br />
+                  {usuaria.nome}!
+                </>
+              ) : (
+                'Olá!'
+              )}
             </h1>
             <p className="manuscrito">olha só o seu ano</p>
             <p className="abertura__sub">
@@ -238,7 +245,8 @@ function Numeros({ resumo }) {
 /* ---------- gráfico ---------- */
 
 function GraficoMeses({ meses }) {
-  const maximo = Math.max(...meses.flatMap((m) => [m.negocio_entrada, m.casa]))
+  // Pelo menos 1: usuária nova (sem meses ou tudo zero) não pode dividir por zero.
+  const maximo = Math.max(1, ...meses.flatMap((m) => [m.negocio_entrada, m.casa]))
   const pct = (v) => `${(v / maximo) * 100}%`
 
   return (

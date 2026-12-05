@@ -21,7 +21,7 @@ function lista(itens) {
 export function textoDoPainel({ usuaria, resumo, parcela, mapa, lancamentos }) {
   const declarado = vendasDeclaradas(lancamentos)
   const frases = [
-    `Olá, ${usuaria.nome}. Este é o resumo do seu negócio nos últimos 12 meses.`,
+    `${usuaria.nome ? `Olá, ${usuaria.nome}.` : 'Olá!'} Este é o resumo do seu negócio nos últimos 12 meses.`,
     declarado > 0
       ? `Você vendeu ${reais(resumo.faturamento_12m)}. ${reais(resumo.faturamento_12m - declarado)} vieram do banco e estão verificados. ${reais(declarado)} foram você que contou.`
       : `Você vendeu ${reais(resumo.faturamento_12m)}. Esse valor veio do banco e está verificado.`,

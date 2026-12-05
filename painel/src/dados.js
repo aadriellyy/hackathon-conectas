@@ -4,9 +4,14 @@ const API_URL = import.meta.env.VITE_API_URL
 
 // Com VITE_API_URL e ?id=<usuaria_id> na URL, lê da API.
 // Sem isso, usa o painel_exemplo.json (formato do CONTRATO.md, seção 4).
+const idDaUrl = () => new URLSearchParams(window.location.search).get('id')
+
+// true quando o painel mostra o painel_exemplo.json (pessoa fictícia), e não a API.
+export const usandoExemplo = () => !API_URL || !idDaUrl()
+
 export async function carregarPainel() {
-  const id = new URLSearchParams(window.location.search).get('id')
-  if (!API_URL || !id) return exemplo
+  const id = idDaUrl()
+  if (usandoExemplo()) return exemplo
 
   const resp = await fetch(`${API_URL}/painel/${encodeURIComponent(id)}`)
   if (!resp.ok) throw new Error(`API respondeu ${resp.status}`)
