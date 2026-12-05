@@ -28,12 +28,13 @@ ARQUIVO = Path(__file__).parent / "dados" / "joana_pluggy.json"
 # 12 meses fechados: dez/2025 a nov/2026
 MESES = [(2025, 12)] + [(2026, m) for m in range(1, 12)]
 
-# Sazonalidade de quem vende bolo de pote e doces (Natal e Dia das Mães fortes)
-SAZONAL = {12: 1.4, 1: 0.8, 2: 0.85, 3: 0.95, 4: 1.05, 5: 1.35,
+# Sazonalidade de quem vende bolo de pote e doces (Natal e Dia das Mães fortes,
+# janeiro e fevereiro fracos: férias)
+SAZONAL = {12: 1.4, 1: 0.15, 2: 0.4, 3: 0.95, 4: 1.05, 5: 1.35,
            6: 1.0, 7: 0.9, 8: 1.0, 9: 1.0, 10: 1.05, 11: 1.1}
 
 TITULAR = "JOANA FERREIRA DA SILVA"  # fictícia
-SALDO_INICIAL = 1100.00
+SALDO_INICIAL = 2200.00
 
 PRIMEIROS = ["Ana", "Bruna", "Carla", "Daniela", "Elaine", "Fabiana", "Gabriela", "Helena",
              "Isabela", "Juliana", "Karina", "Larissa", "Marcia", "Natalia", "Patricia",
@@ -161,24 +162,22 @@ class Gerador:
     def gerar(self) -> dict:
         rng = self.rng
 
-        # ~50 clientes: 26 fiéis (compram quase todo mês) + 4 empresas + 20 ocasionais
+        # 52 clientes: 27 fiéis + 4 empresas (compram todo mês) + 21 ocasionais (uma vez só)
+        # + 1 amiga que manda e recebe Pix (o bot pergunta)
         nomes = set()
-        while len(nomes) < 46:
+        while len(nomes) < 49:
             nomes.add(f"{rng.choice(PRIMEIROS)} {rng.choice(SOBRENOMES)}".upper())
         nomes = sorted(nomes)
         rng.shuffle(nomes)
-        fieis = [{"nome": n, "doc": self.cpf_mascarado(), "freq": rng.uniform(0.35, 1.3),
-                  "ticket": rng.choice([15, 20, 20, 25, 30, 35, 40]),
-                  "de": rng.choice([0, 0, 0, 0, 2, 4]), "ate": rng.choice([11, 11, 11, 11, 8, 9])}
-                 for n in nomes[:26]]
-        empresas = [{"nome": n, "doc": self.cnpj_ficticio(), "freq": rng.uniform(0.8, 1.8),
+        fieis = [{"nome": n, "doc": self.cpf_mascarado(), "freq": rng.uniform(0.7, 1.3),
+                  "ticket": rng.choice([20, 20, 25, 25, 30, 35, 40]), "de": 0, "ate": 11}
+                 for n in nomes[:27]]
+        empresas = [{"nome": n, "doc": self.cnpj_ficticio(), "freq": rng.uniform(0.7, 1.3),
                      "ticket": rng.choice([50, 60, 80]), "de": 0, "ate": 11}
                     for n in EMPRESAS_CLIENTES]
-        ocasionais = [{"nome": n, "doc": self.cpf_mascarado(),
-                       "meses": rng.sample(range(12), rng.choice([1, 1, 1, 2]))}
-                      for n in nomes[26:]]
-        # duas ocasionais são amigas: também recebem Pix da Joana (fica ambíguo)
-        amigas = ocasionais[:2]
+        ocasionais = [{"nome": n, "doc": self.cpf_mascarado(), "meses": [rng.randrange(12)]}
+                      for n in nomes[27:48]]
+        amiga = {"nome": nomes[48], "doc": self.cpf_mascarado()}
 
         mae = {"nome": "LUCIA FERREIRA DA SILVA", "doc": self.cpf_mascarado()}
         irmao = {"nome": "PAULO FERREIRA DA SILVA", "doc": self.cpf_mascarado()}
@@ -189,8 +188,6 @@ class Gerador:
                             "4639-7/01", "Groceries")
         embalagens = self.loja("EMBALAGENS BRASILIA", "EMBALAGENS BRASILIA COMERCIO ATACADISTA LTDA",
                                "4686-9/02", "Shopping")
-        mercado = self.loja("MERCADINHO DA QUADRA", "MERCADINHO DA QUADRA LTDA ME",
-                            "4712-1/00", "Groceries")
         farmacia = self.loja("DROGARIA VIDA", "DROGARIA VIDA LTDA", "4771-7/01", "Pharmacy")
         roupas = self.loja("LOJA MODA CERTA", "MODA CERTA VESTUARIO LTDA", "4781-4/00", "Shopping")
         celular = self.loja("OPERADORA FALA MAIS", "FALA MAIS TELECOMUNICACOES SA",
@@ -213,10 +210,10 @@ class Gerador:
                     valor = rng.choice([25, 40, 45, 60, 80, 120, 150])  # encomendas de festa
                     self.pix_recebido(self.quando(ano, mes), valor, c["nome"], c["doc"])
 
-            # --- insumos (negócio) ---
+            # --- insumos (negócio): nos meses fracos ela compra o básico mesmo assim ---
             for _ in range(rng.randint(2, 3)):
                 q = self.quando(ano, mes)
-                valor = rng.uniform(55, 110) * k
+                valor = rng.uniform(55, 110) * max(k, 0.9)
                 if rng.random() < 0.5:
                     self.compra_cartao(q, valor, atacado, "Groceries")
                 else:
@@ -245,14 +242,12 @@ class Gerador:
                     valor=99.90, tipo="DEBIT", descricao="PAGTO BOLETO INTERNET FIBRA",
                     categoria="Internet", operacao="BOLETO")
             self.compra_cartao(self.quando(ano, mes, 3), 49.90, celular, "Mobile")
-            self.pix_enviado(self.quando(ano, mes, rng.randint(1, 5)), 650.0, dono_casa["nome"],
+            self.pix_enviado(self.quando(ano, mes, rng.randint(1, 5)), 400.0, dono_casa["nome"],
                              dono_casa["doc"], categoria="Rent")
             for _ in range(rng.randint(0, 2)):
                 self.compra_cartao(self.quando(ano, mes), rng.uniform(18, 70), farmacia, "Pharmacy")
             if mes in (12, 5, 9):
                 self.compra_cartao(self.quando(ano, mes), rng.uniform(80, 180), roupas, "Shopping")
-            if i in (1, 3, 6, 8, 10):  # mercadinho: pode ser ingrediente ou casa -> dúvida
-                self.compra_cartao(self.quando(ano, mes), rng.uniform(35, 90), mercado, "Groceries")
 
             # --- família ---
             if i in (1, 2, 5, 8):  # mãe ajuda nos meses fracos
@@ -262,12 +257,13 @@ class Gerador:
                 self.pix_enviado(self.quando(ano, mes), rng.choice([50, 80, 100]),
                                  irmao["nome"], irmao["doc"], categoria="Third party transfers")
 
-            # --- Pix para pessoas (ajudante na alta temporada, amigas) -> dúvida ---
-            if mes in (12, 5):
+            # --- os 3 Pix ambíguos que o bot pergunta na demo ---
+            if mes == 12:  # ajudante no Natal: pagamento do negócio ou da casa?
                 self.pix_enviado(self.quando(ano, mes), 120.0, ajudante["nome"], ajudante["doc"])
-            if i in (3, 8):
-                a = amigas[i % 2]
-                self.pix_enviado(self.quando(ano, mes), rng.choice([30, 45, 50]), a["nome"], a["doc"])
+            if (ano, mes) == (2026, 8):  # a amiga manda e recebe Pix: venda ou casa?
+                self.pix_enviado(self.quando(ano, mes, 6), 30.0, amiga["nome"], amiga["doc"])
+            if (ano, mes) == (2026, 11):
+                self.pix_recebido(self.quando(ano, mes, 21), 45.0, amiga["nome"], amiga["doc"])
 
             # --- uma cobrança de juros do cartão (pagou só parte da fatura em junho) ---
             if (ano, mes) == (2026, 7):
