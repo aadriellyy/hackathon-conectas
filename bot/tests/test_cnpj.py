@@ -108,6 +108,7 @@ def novo(consulta=None, fora_do_ar=False, excecao=None):
         return consulta or cnpj.Consulta("ATIVA", True)
 
     nucleo = Nucleo(repo, consultar_cnpj=consultar, api=APIFalsa(repo, fora_do_ar))
+    nucleo.responder(Entrada("1", "oi"))
     nucleo.responder(Entrada("1", "aceito"))
     return nucleo, repo
 
@@ -125,12 +126,31 @@ def test_mei_ativa_libera_programa(monkeypatch):
     assert repo.perfis[repo.usuarias["1"]] == {"cnpj": DEMO, "mei_ativo": True}
 
 
-def test_sem_programas_json_mostra_so_nome_e_fonte(monkeypatch):
+def test_sem_programas_json_mostra_nome_cet_e_fonte(monkeypatch):
     monkeypatch.setattr("nucleo.programas", lambda: {})
     nucleo, _ = novo()
     r = nucleo.responder(Entrada("1", DEMO))
     assert r.texto == ("🎉 Você é MEI ativa: o Pronampe Mulher está liberado para você!\n"
+                       "Taxa: taxa definida pelo banco, peça o CET\n"
                        "Fonte oficial: https://fonte/pronampe")
+
+
+def test_taxa_null_na_fonte_mostra_o_cet(monkeypatch):
+    # programas.json com taxa_texto = null (a fonte oficial não informa): nunca inventar.
+    monkeypatch.setattr("nucleo.programas", lambda: {"pronampe_mulher": {
+        "onde_pedir": "No banco", "taxa_texto": None, "documentos": ["CNPJ"]}})
+    nucleo, _ = novo()
+    r = nucleo.responder(Entrada("1", DEMO))
+    assert "Taxa: taxa definida pelo banco, peça o CET" in r.texto
+
+
+def test_taxa_da_fonte_aparece_como_esta(monkeypatch):
+    monkeypatch.setattr("nucleo.programas", lambda: {"pronampe_mulher": {
+        "taxa_texto": "TEXTO DA FONTE OFICIAL"}})
+    nucleo, _ = novo()
+    r = nucleo.responder(Entrada("1", DEMO))
+    assert "Taxa: TEXTO DA FONTE OFICIAL" in r.texto
+    assert "peça o CET" not in r.texto
 
 
 def test_api_fora_do_ar_confirma_so_o_mei():

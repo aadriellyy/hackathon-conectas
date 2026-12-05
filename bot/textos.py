@@ -146,14 +146,18 @@ MEI_ATIVA_SEM_MAPA = (
 )
 
 
+# Regra do projeto: se a fonte oficial não diz a taxa, é isto que aparece.
+TAXA_SEM_FONTE = "taxa definida pelo banco, peça o CET"
+
+
 def programa_liberado(prog: dict, detalhes: dict | None) -> str:
     """prog vem do mapa da API; detalhes, do api/programas.json. Nada aqui é inventado."""
     linhas = [f"🎉 Você é MEI ativa: o {prog['nome']} está liberado para você!"]
+    if detalhes and detalhes.get("onde_pedir"):
+        linhas.append(f"Onde pedir: {detalhes['onde_pedir']}")
+    # A taxa sempre aparece: a da fonte oficial ou o aviso do CET. Nunca uma estimativa.
+    linhas.append(f"Taxa: {(detalhes or {}).get('taxa_texto') or TAXA_SEM_FONTE}")
     if detalhes:
-        if detalhes.get("onde_pedir"):
-            linhas.append(f"Onde pedir: {detalhes['onde_pedir']}")
-        if detalhes.get("taxa_texto"):
-            linhas.append(f"Taxa: {detalhes['taxa_texto']}")
         if detalhes.get("documentos"):
             linhas.append("O que levar:")
             linhas += [f"• {d}" for d in detalhes["documentos"]]

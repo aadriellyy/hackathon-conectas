@@ -17,5 +17,5 @@ GEMINI_MODEL_RESERVA = os.getenv("GEMINI_MODEL_RESERVA", "gemini-3.8-flash")
 # CNPJ fictício da demo (dígito verificador errado: não existe na Receita).
 # O bot responde "MEI ativa" simulado para ele, sem consultar a BrasilAPI.
 CNPJ_DEMO = os.getenv("CNPJ_DEMO", "12345678000100")
-API_URL =os.getenv("API_URL", "http://localhost:8000")
+API_URL = os.getenv("API_URL", "http://localhost:8000")
 PAINEL_URL = os.getenv("PAINEL_URL", "http://localhost:3000")
