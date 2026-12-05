@@ -18,6 +18,9 @@ class Repositorio(Protocol):
     def gravar_lancamentos(self, linhas: list[dict]) -> None:
         """Grava linhas na tabela lancamentos."""
 
+    def apagar_usuaria(self, usuaria_id: str) -> None:
+        """Apaga a usuária; os lançamentos dela vão junto (on delete cascade)."""
+
 
 class RepositorioMemoria:
     def __init__(self):
@@ -34,6 +37,10 @@ class RepositorioMemoria:
 
     def gravar_lancamentos(self, linhas: list[dict]) -> None:
         self.lancamentos.extend(linhas)
+
+    def apagar_usuaria(self, usuaria_id: str) -> None:
+        self.usuarias = {c: u for c, u in self.usuarias.items() if u != usuaria_id}
+        self.lancamentos = [l for l in self.lancamentos if l.get("usuaria_id") != usuaria_id]
 
 
 class RepositorioSupabase:
@@ -57,6 +64,9 @@ class RepositorioSupabase:
     def gravar_lancamentos(self, linhas: list[dict]) -> None:
         if linhas:
             self.db.table("lancamentos").insert(linhas).execute()
+
+    def apagar_usuaria(self, usuaria_id: str) -> None:
+        self.db.table("usuarias").delete().eq("id", usuaria_id).execute()
 
 
 def criar_repositorio() -> Repositorio:

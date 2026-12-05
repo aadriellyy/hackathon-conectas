@@ -45,8 +45,64 @@ def test_depois_do_aceite_nao_pede_de_novo():
     assert r.texto != textos.CONSENTIMENTO
 
 
-def test_lembrete_quando_fala_de_senha():
-    nucleo, _ = novo()
+def test_consentimento_diz_que_usa_ia_e_como_apagar():
+    assert "IA do Google" in textos.CONSENTIMENTO
+    assert textos.COMANDO_APAGAR in textos.CONSENTIMENTO
+    assert "não passo para ninguém" not in textos.CONSENTIMENTO
+
+
+def aceita():
+    nucleo, repo = novo()
     nucleo.responder(Entrada(contato="1", texto="aceito"))
-    r = nucleo.responder(Entrada(contato="1", texto="qual a senha?"))
-    assert r.texto == textos.LEMBRETE_SENHA
+    return nucleo, repo
+
+
+def test_lembrete_vem_junto_e_nao_descarta_a_mensagem():
+    nucleo, _ = aceita()
+    r = nucleo.responder(Entrada(contato="1", texto="me mandaram um código do banco por SMS"))
+    assert r.texto.endswith(textos.LEMBRETE_SENHA)
+    assert r.texto != textos.LEMBRETE_SENHA  # a resposta normal veio antes
+
+
+def test_codigo_de_barras_nao_e_golpe():
+    nucleo, _ = aceita()
+    r = nucleo.responder(Entrada(contato="1", texto="paguei o boleto, o código de barras tava borrado, deu 81,90"))
+    assert textos.LEMBRETE_SENHA not in r.texto
+
+
+def test_termos_de_golpe():
+    from nucleo import MENCIONA_SENHA
+    for frase in ("qual a senha?", "chegou um token", "código de verificação", "codigo do sms", "códigos de segurança"):
+        assert MENCIONA_SENHA.search(frase), frase
+    for frase in ("código de barras", "código do produto", "vendi 3 bolos"):
+        assert not MENCIONA_SENHA.search(frase), frase
+
+
+def test_apagar_pede_confirmacao_e_apaga():
+    nucleo, repo = aceita()
+    repo.gravar_lancamentos([{"usuaria_id": repo.usuarias["1"], "valor": 60}])
+    r = nucleo.responder(Entrada(contato="1", texto="Apagar meus dados"))
+    assert r.botoes == [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR]
+    assert "1" in repo.usuarias  # ainda não apagou
+    r = nucleo.responder(Entrada(contato="1", texto=textos.BOTAO_APAGAR))
+    assert r.texto == textos.DADOS_APAGADOS
+    assert repo.usuarias == {} and repo.lancamentos == []
+    # Depois de apagar, volta ao começo: pede consentimento de novo.
+    assert nucleo.responder(Entrada(contato="1", texto="oi")).texto == textos.CONSENTIMENTO
+
+
+def test_apagar_cancelado():
+    nucleo, repo = aceita()
+    nucleo.responder(Entrada(contato="1", texto="apagar meus dados"))
+    r = nucleo.responder(Entrada(contato="1", texto=textos.BOTAO_CANCELAR))
+    assert r.texto == textos.APAGAR_CANCELADO
+    assert "1" in repo.usuarias
+
+
+def test_outra_mensagem_depois_do_pedido_nao_apaga():
+    nucleo, repo = aceita()
+    nucleo.responder(Entrada(contato="1", texto="apagar meus dados"))
+    nucleo.responder(Entrada(contato="1", texto="vendi 60 no pix"))
+    # O botão antigo não vale mais: precisa pedir de novo.
+    nucleo.responder(Entrada(contato="1", texto=textos.BOTAO_APAGAR))
+    assert "1" in repo.usuarias

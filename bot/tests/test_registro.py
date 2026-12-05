@@ -178,3 +178,38 @@ def test_ia_ocupada_avisa_e_nao_guarda():
     nucleo.responder(Entrada("1", "aceito"))
     assert nucleo.responder(Entrada("1", "vendi 60")).texto == textos.IA_OCUPADA
     assert nucleo.pendentes == {}
+
+
+# --- revisão da Dri no #17 ---
+
+def test_boleto_com_codigo_de_barras_vira_lancamento():
+    boleto = {**ITEM_BOLO, "tipo": "saida", "valor": 81.9, "categoria": "contas",
+              "pagamento": "boleto", "descricao": "boleto"}
+    nucleo, repo, _ = pronto([boleto])
+    r = nucleo.responder(Entrada("1", "paguei o boleto, o código de barras tava borrado, deu 81,90"))
+    assert "Saiu R$ 81,90" in r.texto
+    assert textos.LEMBRETE_SENHA not in r.texto
+    nucleo.responder(Entrada("1", "👍"))
+    assert [l["valor"] for l in repo.lancamentos] == [81.9]
+
+
+def test_valor_e_codigo_do_sms_registra_e_avisa():
+    nucleo, _, _ = pronto()
+    r = nucleo.responder(Entrada("1", "vendi 60 no pix, e me pediram o código do sms"))
+    assert "Entrou R$ 60,00" in r.texto
+    assert r.texto.endswith(textos.LEMBRETE_SENHA)
+    assert r.botoes == [textos.BOTAO_CERTO, textos.BOTAO_CORRIGIR]
+
+
+def test_so_fala_de_senha_responde_so_o_lembrete():
+    nucleo, _, _ = pronto([])
+    r = nucleo.responder(Entrada("1", "qual a senha?"))
+    assert r.texto == textos.LEMBRETE_SENHA
+
+
+def test_apagar_limpa_pendente():
+    nucleo, repo, _ = pronto()
+    nucleo.responder(Entrada("1", "vendi 3 bolos, 60 no Pix"))
+    nucleo.responder(Entrada("1", "apagar meus dados"))
+    nucleo.responder(Entrada("1", textos.BOTAO_APAGAR))
+    assert nucleo.pendentes == {} and repo.lancamentos == []

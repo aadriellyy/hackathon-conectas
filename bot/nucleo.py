@@ -6,6 +6,7 @@ e mostre a Resposta.
 """
 
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable
@@ -36,7 +37,12 @@ Extrator = Callable[[str | None, bytes | None, date], Extracao]
 PALAVRAS_ACEITE = {"aceito", "aceitar", "sim", "concordo", "ok"}
 PALAVRAS_CERTO = {textos.BOTAO_CERTO.lower(), "👍", "certo", "sim", "isso", "ok", "confirmo", "pode gravar"}
 PALAVRAS_CORRIGIR = {textos.BOTAO_CORRIGIR.lower(), "corrigir", "não", "nao", "errado", "tá errado", "ta errado"}
-PALAVRAS_SENHA = ("senha", "código", "codigo", "token")
+
+# Só termos de golpe: "código de barras" do boleto não conta.
+MENCIONA_SENHA = re.compile(
+    r"\bsenhas?\b|\btoken\b"
+    r"|c[oó]digos? (?:d[oae]s? |de )?(?:banco|sms|verifica\w*|seguran\w*|acesso|confirma\w*)"
+)
 
 
 def _normalizar(texto: str | None) -> str:
@@ -51,6 +57,7 @@ class Nucleo:
         self.hoje = hoje
         # Itens esperando o 👍, por usuária. Só vão para o banco depois da confirmação.
         self.pendentes: dict[str, list[dict]] = {}
+        self.confirmando_apagar: set[str] = set()  # usuárias que pediram para apagar
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -70,18 +77,37 @@ class Nucleo:
     def _conversa(self, usuaria_id: str, entrada: Entrada) -> Resposta:
         texto = _normalizar(entrada.texto)
 
+        if usuaria_id in self.confirmando_apagar:
+            self.confirmando_apagar.discard(usuaria_id)
+            if texto == textos.BOTAO_APAGAR.lower():
+                self.repo.apagar_usuaria(usuaria_id)
+                self.pendentes.pop(usuaria_id, None)
+                return Resposta(textos.DADOS_APAGADOS)
+            if texto == textos.BOTAO_CANCELAR.lower():
+                return Resposta(textos.APAGAR_CANCELADO)
+            # Mandou outra coisa: não apaga e segue a conversa normal.
+
+        if texto == textos.COMANDO_APAGAR:
+            self.confirmando_apagar.add(usuaria_id)
+            return Resposta(textos.CONFIRMAR_APAGAR, [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR])
+
         if not entrada.audio:
             if texto in PALAVRAS_CERTO:
                 return self._confirmar(usuaria_id)
             if texto in PALAVRAS_CORRIGIR:
                 self.pendentes.pop(usuaria_id, None)
                 return Resposta(textos.PEDIR_CORRECAO)
-            if any(p in texto for p in PALAVRAS_SENHA):
-                return Resposta(textos.LEMBRETE_SENHA)
             if not texto:
                 return Resposta(textos.NAO_ENTENDI_VALOR)
 
-        return self._registrar(usuaria_id, entrada)
+        resposta = self._registrar(usuaria_id, entrada)
+
+        # O lembrete vem junto: a mensagem nunca é descartada por citar "código".
+        if MENCIONA_SENHA.search(texto):
+            if resposta.texto == textos.NAO_ENTENDI_VALOR:
+                return Resposta(textos.LEMBRETE_SENHA)  # só falou de senha, sem valor
+            resposta.texto += "\n\n" + textos.LEMBRETE_SENHA
+        return resposta
 
     def _registrar(self, usuaria_id: str, entrada: Entrada) -> Resposta:
         if self.extrator is None:
