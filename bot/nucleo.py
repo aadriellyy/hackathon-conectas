@@ -12,8 +12,10 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable
 
+import cnpj
 import duvidas
 import textos
+from api_cliente import programas
 from ia import Extracao, IAOcupada
 from repositorio import Repositorio
 
@@ -76,8 +78,11 @@ def _normalizar(texto: str | None) -> str:
 
 class Nucleo:
     def __init__(self, repo: Repositorio, extrator: Extrator | None = None,
-                 hoje: Callable[[], date] = date.today, classificador: Classificador | None = None):
+                 hoje: Callable[[], date] = date.today, classificador: Classificador | None = None,
+                 consultar_cnpj: Callable[[str], cnpj.Consulta] | None = None, api=None):
         self.repo = repo
+        self.consultar_cnpj = consultar_cnpj
+        self.api = api  # ClienteAPI: lê o Mapa do Crédito; None = API ainda não existe
         self.extrator = extrator
         self.classificador = classificador
         self.hoje = hoje
@@ -136,6 +141,9 @@ class Nucleo:
                 return Resposta(textos.RESUMO_ANTIGO)
 
         if not entrada.audio:
+            numero_cnpj = cnpj.achar(texto)
+            if numero_cnpj and self.consultar_cnpj:
+                return self._cnpj(usuaria_id, numero_cnpj)
             if texto in PALAVRAS_CERTO:
                 return self._confirmar(usuaria_id)
             if texto in PALAVRAS_GAVETA and usuaria_id in self.pendentes:
@@ -218,6 +226,38 @@ class Nucleo:
         if any(l["status"] == "pendente" for l in linhas):
             return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO_COM_DUVIDA))
         return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO))
+
+    # --- CNPJ e programa liberado (#5) ---
+
+    def _cnpj(self, usuaria_id: str, numero: str) -> Resposta:
+        try:
+            consulta = self.consultar_cnpj(numero)
+        except cnpj.CNPJInvalido:
+            return Resposta(textos.CNPJ_DIGITO_ERRADO)
+        except cnpj.CNPJNaoEncontrado:
+            return Resposta(textos.CNPJ_NAO_ACHEI)
+        except cnpj.ConsultaFalhou:
+            return Resposta(textos.CNPJ_FALHOU)
+
+        # O mapa de antes e o de depois dizem quais programas ficaram liberados agora.
+        antes = self.api.mapa(usuaria_id) if self.api else None
+        self.repo.atualizar_cnpj(usuaria_id, numero, consulta.mei_ativo)
+
+        if consulta.situacao != "ATIVA":
+            return Resposta(textos.CNPJ_NAO_ATIVO.format(situacao=consulta.situacao.lower() or "inativo"))
+        if not consulta.mei:
+            return Resposta(textos.CNPJ_NAO_MEI)
+
+        depois = self.api.mapa(usuaria_id) if self.api else None
+        if depois is None:
+            return Resposta(textos.MEI_ATIVA_SEM_MAPA)
+        ja_eram = {p["programa_id"] for p in (antes or []) if p.get("elegivel")}
+        liberados = [p for p in depois if p.get("elegivel") and p["programa_id"] not in ja_eram]
+        if not liberados:
+            return Resposta(textos.MEI_ATIVA)
+        detalhes = programas()
+        avisos = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
+        return Resposta("\n\n".join(avisos))
 
     # --- Duas gavetas (#4) ---
 

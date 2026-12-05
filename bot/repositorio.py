@@ -27,11 +27,15 @@ class Repositorio(Protocol):
     def resolver_duvida(self, lancamento_id: str, escopo: str) -> None:
         """Grava a resposta dela: escopo negocio ou casa, status confirmado."""
 
+    def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
+        """Grava o CNPJ (só dígitos) e se ela é MEI ativa, conforme a BrasilAPI."""
+
 
 class RepositorioMemoria:
     def __init__(self):
         self.usuarias: dict[str, str] = {}  # chat_id -> id
         self.lancamentos: list[dict] = []
+        self.perfis: dict[str, dict] = {}  # id -> {cnpj, mei_ativo}
 
     def usuaria_por_chat(self, chat_id: str) -> str | None:
         return self.usuarias.get(chat_id)
@@ -57,6 +61,9 @@ class RepositorioMemoria:
         for l in self.lancamentos:
             if l["id"] == lancamento_id:
                 l.update(escopo=escopo, status="confirmado")
+
+    def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
+        self.perfis[usuaria_id] = {"cnpj": cnpj, "mei_ativo": mei_ativo}
 
 
 class RepositorioSupabase:
@@ -101,6 +108,9 @@ class RepositorioSupabase:
             .eq("id", lancamento_id).eq("escopo", "duvida")  # não sobrescreve resposta já dada
             .execute()
         )
+
+    def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
+        self.db.table("usuarias").update({"cnpj": cnpj, "mei_ativo": mei_ativo}).eq("id", usuaria_id).execute()
 
 
 def criar_repositorio() -> Repositorio:

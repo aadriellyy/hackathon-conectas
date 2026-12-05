@@ -25,7 +25,9 @@ BOAS_VINDAS = (
     "Combinado! ✅\n"
     "Agora é só me contar o que entrou e o que saiu. "
     "Pode escrever ou mandar áudio.\n"
-    "Exemplo: \"vendi 3 bolos, 60 no Pix\"."
+    "Exemplo: \"vendi 3 bolos, 60 no Pix\".\n\n"
+    "Se você tem CNPJ, me mande o número: eu confiro na Receita se você é MEI "
+    "e vejo quais programas de crédito estão liberados para você."
 )
 
 AINDA_SEM_ACEITE = (
@@ -121,6 +123,43 @@ _GAVETA = {"negocio": "negócio", "casa": "casa"}
 
 def anotado_gaveta(escopo: str) -> str:
     return f"Anotado como {_GAVETA[escopo]}. ✅"
+
+
+# CNPJ e programa liberado (issue #5)
+
+CNPJ_DIGITO_ERRADO = "Esse CNPJ tem algum número errado. Confere e me manda de novo?"
+CNPJ_NAO_ACHEI = "Não achei esse CNPJ na Receita. Confere os números e me manda de novo?"
+CNPJ_FALHOU = "Não consegui consultar a Receita agora. Tente de novo daqui a pouco."
+CNPJ_NAO_ATIVO = (
+    "Seu CNPJ aparece como {situacao} na Receita.\n"
+    "Para pedir os programas de crédito, ele precisa estar ativo. "
+    "Você pode regularizar no Portal do Empreendedor (gov.br/mei)."
+)
+CNPJ_NAO_MEI = (
+    "Seu CNPJ está ativo, mas não aparece como MEI.\n"
+    "Alguns programas de crédito são só para MEI. Os outros eu mostro no seu painel."
+)
+MEI_ATIVA = "Confirmei na Receita: você é MEI ativa. ✅"
+MEI_ATIVA_SEM_MAPA = (
+    MEI_ATIVA + "\nIsso abre portas para crédito mais barato. "
+    "Logo eu te mostro os programas que você pode pedir."
+)
+
+
+def programa_liberado(prog: dict, detalhes: dict | None) -> str:
+    """prog vem do mapa da API; detalhes, do api/programas.json. Nada aqui é inventado."""
+    linhas = [f"🎉 Você é MEI ativa: o {prog['nome']} está liberado para você!"]
+    if detalhes:
+        if detalhes.get("onde_pedir"):
+            linhas.append(f"Onde pedir: {detalhes['onde_pedir']}")
+        if detalhes.get("taxa_texto"):
+            linhas.append(f"Taxa: {detalhes['taxa_texto']}")
+        if detalhes.get("documentos"):
+            linhas.append("O que levar:")
+            linhas += [f"• {d}" for d in detalhes["documentos"]]
+    if prog.get("fonte_url"):
+        linhas.append(f"Fonte oficial: {prog['fonte_url']}")
+    return "\n".join(linhas)
 
 
 _ESCOPO = {"negocio": "negócio", "casa": "casa", "duvida": "negócio ou casa?"}

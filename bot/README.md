@@ -83,6 +83,19 @@ e pergunta um de cada vez, do mais novo para o mais antigo:
 - Pulada fica para a próxima rodada. Botão de pergunta antiga não sobrescreve a resposta.
 - `duvidas.py`: texto da pergunta e leitura da resposta escrita.
 
+## CNPJ e programa liberado (#5)
+
+Ela manda o CNPJ no meio da conversa ("meu cnpj é 12.345.678/0001-00"). O bot (`cnpj.py`):
+1. confere os dígitos verificadores; errado nem vai para a BrasilAPI;
+2. consulta `https://brasilapi.com.br/api/cnpj/v1/{cnpj}`: MEI ativa = `descricao_situacao_cadastral = ATIVA` e `opcao_pelo_mei = true`;
+3. grava `usuarias.cnpj` e `usuarias.mei_ativo` (a razão social, que no MEI é o nome dela, não é guardada);
+4. lê o Mapa do Crédito da API (`GET /painel/{id}`, em `api_cliente.py`) antes e depois e avisa os programas que ficaram liberados,
+   com onde pedir, taxa, documentos (de `api/programas.json`) e link oficial. Nada é inventado: sem API no ar, ela só recebe
+   "Confirmei na Receita: você é MEI ativa".
+
+**CNPJ da demo:** `12.345.678/0001-00` (ou `CNPJ_DEMO=...` no `.env`). É fictício, com dígito verificador errado de propósito,
+então não existe na Receita; o bot responde "MEI ativa" simulado sem consultar a BrasilAPI. Qualquer outro CNPJ é consultado de verdade.
+
 ## Consentimento (LGPD)
 
 Na primeira mensagem o bot explica o que guarda e avisa que nunca pede senha ou código.

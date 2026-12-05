@@ -4,7 +4,9 @@ import logging
 import sys
 
 import config
+from api_cliente import ClienteAPI
 from canal_telegram import CanalTelegram
+from cnpj import ConsultaBrasilAPI
 from ia import criar_extrator
 from nucleo import Nucleo
 from repositorio import criar_repositorio
@@ -19,7 +21,11 @@ def main() -> None:
 
     extrator = criar_extrator()
     classificador = extrator.gaveta if extrator else None
-    nucleo = Nucleo(criar_repositorio(), extrator, classificador=classificador)
+    nucleo = Nucleo(
+        criar_repositorio(), extrator, classificador=classificador,
+        consultar_cnpj=ConsultaBrasilAPI(config.CNPJ_DEMO),
+        api=ClienteAPI(config.API_URL),
+    )
     CanalTelegram(nucleo, config.TELEGRAM_BOT_TOKEN).rodar()
 
 
