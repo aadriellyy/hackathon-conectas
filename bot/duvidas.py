@@ -14,6 +14,8 @@ _NEGOCIO = {"venda", "vendas", "vendi", "negócio", "negocio", "trabalho", "clie
             "encomenda", "loja", "insumo", "insumos", "material", "fornecedor", "freguesa", "freguês"}
 _CASA = {"casa", "pessoal", "família", "familia", "mãe", "mae", "pai", "filho", "filha",
          "marido", "irmã", "irma", "irmão", "irmao", "particular"}
+# "não foi venda" não é "venda": com negação, quem decide é a IA (ou ela toca no botão).
+_NEGACAO = {"não", "nao", "nem", "nunca"}
 
 
 def texto_pergunta(lanc: dict, numero: int, total: int) -> str:
@@ -34,14 +36,14 @@ def texto_pergunta(lanc: dict, numero: int, total: int) -> str:
 
 
 def gaveta_do_texto(texto: str) -> str | None:
-    """Resposta curta escrita: 'foi venda' -> negocio; 'da casa' -> casa; ambíguo -> None.
+    """Resposta curta escrita: 'foi venda' -> negocio; 'da casa' -> casa; ambíguo ou com "não" -> None.
 
     Texto com número é um lançamento novo ('vendi 60 no pix'), não uma resposta.
     """
     if re.search(r"\d", texto):
         return None
     palavras = set(re.findall(r"\w+", texto.lower()))
-    if len(palavras) > 6:
+    if len(palavras) > 6 or palavras & _NEGACAO:
         return None
     neg, casa = bool(palavras & _NEGOCIO), bool(palavras & _CASA)
     if neg and not casa:
