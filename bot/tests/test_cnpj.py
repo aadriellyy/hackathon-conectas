@@ -188,3 +188,12 @@ def test_erros_nao_gravam_nada(excecao, texto):
     nucleo, repo = novo(excecao=excecao)
     assert nucleo.responder(Entrada("1", VALIDO)).texto == texto
     assert repo.perfis == {}
+
+
+def test_apagar_meus_dados_apaga_o_cnpj():
+    nucleo, repo = novo()
+    nucleo.responder(Entrada("1", DEMO))
+    assert repo.perfis
+    nucleo.responder(Entrada("1", textos.COMANDO_APAGAR))
+    nucleo.responder(Entrada("1", textos.BOTAO_APAGAR))
+    assert repo.perfis == {} and repo.usuarias == {}

@@ -51,6 +51,7 @@ class RepositorioMemoria:
     def apagar_usuaria(self, usuaria_id: str) -> None:
         self.usuarias = {c: u for c, u in self.usuarias.items() if u != usuaria_id}
         self.lancamentos = [l for l in self.lancamentos if l.get("usuaria_id") != usuaria_id]
+        self.perfis.pop(usuaria_id, None)  # CNPJ e MEI ativo também (no Supabase, ficam na linha apagada)
 
     def listar_duvidas(self, usuaria_id: str) -> list[dict]:
         duvidas = [l for l in self.lancamentos if l.get("usuaria_id") == usuaria_id

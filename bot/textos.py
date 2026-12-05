@@ -12,6 +12,8 @@ CONSENTIMENTO = (
     "Antes de começar:\n"
     "• Eu guardo o que você me contar sobre vendas e gastos.\n"
     "• Não guardo o nome dos seus clientes.\n"
+    "• Se você me mandar seu CNPJ, eu guardo o número e confiro na Receita "
+    "por um serviço público na internet (BrasilAPI).\n"
     "• Para entender seus áudios e mensagens, uso uma IA do Google. "
     "Nesta versão de teste, o Google pode usar o que você manda para melhorar a IA dele.\n"
     "• Seus dados não são vendidos.\n"

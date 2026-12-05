@@ -58,6 +58,12 @@ def test_consentimento_diz_que_usa_ia_e_como_apagar():
     assert "não passo para ninguém" not in textos.CONSENTIMENTO
 
 
+def test_consentimento_avisa_do_cnpj():
+    # O CNPJ é gravado em usuarias e consultado na BrasilAPI (#5).
+    assert "CNPJ" in textos.CONSENTIMENTO
+    assert "BrasilAPI" in textos.CONSENTIMENTO
+
+
 def test_primeira_mensagem_ok_nao_conta_como_aceite():
     # Ela precisa ver o texto do consentimento antes de aceitar.
     for palavra in ("ok", "sim", "aceito"):
