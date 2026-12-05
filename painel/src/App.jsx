@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { carregarPainel, reais, reaisInteiro, nomeMes, diaMes } from './dados.js'
+import { useAparecer, useContagem } from './animacao.js'
 
 export default function App() {
   const [painel, setPainel] = useState(null)
@@ -17,20 +18,21 @@ export default function App() {
 
   return (
     <>
-      <BarraTopo />
+      <Navegacao usuaria={usuaria} />
       <main className="pagina">
-        <Saudacao usuaria={usuaria} />
-        <Resumo resumo={resumo} />
+        <Abertura usuaria={usuaria} resumo={resumo} />
+        <Numeros resumo={resumo} />
         <div className="grade grade--grafico">
           <GraficoMeses meses={meses} />
           <Nota resumo={resumo} />
         </div>
-        <div className="grade grade--credito">
-          {parcela && <Parcela parcela={parcela} nomePrograma={programaParcela?.nome} />}
-          <Mapa mapa={mapa} />
-        </div>
+        {parcela && <Parcela parcela={parcela} nomePrograma={programaParcela?.nome} />}
+        <Mapa mapa={mapa} />
         <Lancamentos lancamentos={lancamentos} />
-        <footer className="rodape">Caixa no Zap · dados de exemplo, pessoa fictícia</footer>
+        <footer className="rodape">
+          <span className="rodape__marca">caixa no zap</span>
+          <span>dados de exemplo, pessoa fictícia</span>
+        </footer>
       </main>
     </>
   )
@@ -44,111 +46,175 @@ function Aviso({ texto }) {
   )
 }
 
-function BarraTopo() {
+/* ---------- peças decorativas ---------- */
+
+function Brilho({ className }) {
+  // asterisco de 8 pontas, como os do material de referência
+  const pontas = Array.from({ length: 8 }, (_, i) => (
+    <rect key={i} x="46" y="6" width="8" height="44" rx="4" transform={`rotate(${i * 45} 50 50)`} />
+  ))
   return (
-    <div className="barra">
-      <div className="barra__dentro">
-        <span className="marca">
-          <span className="marca__ponto" aria-hidden="true" />
-          Caixa no Zap
-        </span>
-      </div>
+    <svg className={className} viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+      {pontas}
+    </svg>
+  )
+}
+
+function SeloGiratorio({ texto }) {
+  return (
+    <div className="selo-giro" aria-hidden="true">
+      <svg viewBox="0 0 120 120" className="selo-giro__texto">
+        <defs>
+          <path id="circulo" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" />
+        </defs>
+        <text>
+          <textPath href="#circulo" textLength="272" lengthAdjust="spacing">
+            {texto}
+          </textPath>
+        </text>
+      </svg>
+      <Brilho className="selo-giro__centro" />
     </div>
   )
 }
 
-function Saudacao({ usuaria }) {
+/* Bloco que entra na tela com animação. */
+function Secao({ as: Tag = 'section', className = '', children, ...resto }) {
+  const [ref, visivel] = useAparecer()
   return (
-    <header className="saudacao">
-      <div>
-        <h1>Olá, {usuaria.nome}</h1>
-        <p className="saudacao__sub">O raio-x do seu negócio nos últimos 12 meses.</p>
-      </div>
-      <div className="saudacao__selos">
-        {usuaria.mei_ativo && <span className="pilula pilula--vinho">MEI ativo</span>}
-        {usuaria.cadunico && <span className="pilula pilula--vinho">CadÚnico</span>}
-      </div>
-    </header>
+    <Tag ref={ref} className={`${className} aparece ${visivel ? 'visivel' : ''}`} {...resto}>
+      {typeof children === 'function' ? children(visivel) : children}
+    </Tag>
   )
 }
 
-function Resumo({ resumo }) {
-  return (
-    <section className="kpis">
-      <div className="kpi kpi--destaque">
-        <p className="kpi__rotulo">Vendas em 12 meses</p>
-        <p className="kpi__numero">{reaisInteiro(resumo.faturamento_12m)}</p>
-        <span className="selo selo--claro">✅ verificado</span>
-      </div>
-      <div className="kpi">
-        <p className="kpi__rotulo">Clientes diferentes</p>
-        <p className="kpi__numero">{resumo.clientes_distintos}</p>
-        <p className="kpi__nota">{resumo.clientes_recorrentes_pct}% voltaram a comprar</p>
-      </div>
-      <div className="kpi">
-        <p className="kpi__rotulo">Foi para a casa</p>
-        <p className="kpi__numero">{resumo.casa_pct}%</p>
-        <p className="kpi__nota">do que entrou no negócio</p>
-      </div>
-      <div className="kpi">
-        <p className="kpi__rotulo">DAS do MEI</p>
-        <p className={resumo.das_em_dia ? 'kpi__numero kpi__numero--ok' : 'kpi__numero kpi__numero--alerta'}>
-          {resumo.das_em_dia ? 'Em dia' : 'Atrasado'}
-        </p>
-        <p className="kpi__nota">imposto mensal do MEI</p>
-      </div>
-    </section>
-  )
+function Numero({ valor, ativo, formato = (v) => Math.round(v) }) {
+  const atual = useContagem(valor, ativo)
+  return <>{formato(atual)}</>
 }
 
-function Nota({ resumo }) {
-  const raio = 42
-  const volta = 2 * Math.PI * raio
-  const preenchido = (resumo.nota / 100) * volta
+/* ---------- topo ---------- */
 
+function Navegacao({ usuaria }) {
   return (
-    <section className="cartao nota">
-      <h2>Nota de Constância</h2>
-      <div className="nota__corpo">
-        <div className="nota__anel">
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r={raio} className="nota__fundo" />
-            <circle
-              cx="50"
-              cy="50"
-              r={raio}
-              className="nota__frente"
-              strokeDasharray={`${preenchido} ${volta}`}
-              transform="rotate(-90 50 50)"
-            />
-          </svg>
-          <span className="nota__valor">
-            {resumo.nota}
-            <small>/100</small>
+    <nav className="nav">
+      <div className="nav__dentro">
+        <span className="logo">
+          caixa
+          <br />
+          no zap
+        </span>
+        {usuaria.mei_ativo && (
+          <span className="botao-pilula">
+            MEI ativo <Brilho className="botao-pilula__brilho" />
           </span>
-        </div>
-        <ul className="nota__lista">
-          {resumo.nota_detalhe.map((c) => (
-            <li key={c.criterio}>
-              <span>{c.criterio}</span>
-              <span className="nota__pontos">
-                {c.pontos}/{c.max}
-              </span>
-            </li>
-          ))}
-        </ul>
+        )}
       </div>
-      <p className="miudo">Índice de organização, não substitui score oficial.</p>
-    </section>
+    </nav>
   )
 }
+
+function Abertura({ usuaria, resumo }) {
+  return (
+    <Secao as="header" className="abertura">
+      {(visivel) => (
+        <>
+          <Brilho className="flutua flutua--a" />
+          <Brilho className="flutua flutua--b" />
+          <div className="abertura__texto">
+            <h1 className="titulo-grande">
+              Olá,
+              <br />
+              {usuaria.nome}!
+            </h1>
+            <p className="manuscrito">olha só o seu ano</p>
+            <p className="abertura__sub">
+              Juntamos os Pix dos últimos 12 meses para mostrar o tamanho do seu negócio e o crédito que
+              cabe no seu bolso.
+            </p>
+          </div>
+
+          <div className="arco">
+            <div className="arco__forma">
+              <p className="arco__rotulo">Você vendeu em 12 meses</p>
+              <p className="arco__numero">
+                <Numero valor={resumo.faturamento_12m} ativo={visivel} formato={reaisInteiro} />
+              </p>
+              <span className="selo selo--branco">✅ verificado</span>
+            </div>
+            <SeloGiratorio texto="veio do banco ✺ open finance ✺ " />
+          </div>
+        </>
+      )}
+    </Secao>
+  )
+}
+
+/* ---------- números ---------- */
+
+function Numeros({ resumo }) {
+  const blocos = [
+    {
+      cor: 'pessego',
+      valor: resumo.clientes_distintos,
+      sufixo: '',
+      rotulo: 'clientes diferentes',
+    },
+    {
+      cor: 'rosa',
+      valor: resumo.clientes_recorrentes_pct,
+      sufixo: '%',
+      rotulo: 'voltaram a comprar',
+    },
+    {
+      cor: 'rosa-claro',
+      valor: resumo.casa_pct,
+      sufixo: '%',
+      rotulo: 'do que entrou foi para a casa',
+    },
+  ]
+
+  return (
+    <Secao className="numeros">
+      {(visivel) => (
+        <>
+          <h2 className="titulo-secao">
+            Seus <span className="manuscrito manuscrito--inline">números</span>
+          </h2>
+          <div className="numeros__grade">
+            {blocos.map((b, i) => (
+              <div key={b.rotulo} className={`ladrilho ladrilho--${b.cor}`} style={{ '--i': i }}>
+                <span className="ladrilho__numero">
+                  <Numero valor={b.valor} ativo={visivel} />
+                  {b.sufixo}
+                </span>
+                <span className="ladrilho__rotulo">{b.rotulo}</span>
+              </div>
+            ))}
+            <div
+              className={`ladrilho ${resumo.das_em_dia ? 'ladrilho--verde' : 'ladrilho--alerta'}`}
+              style={{ '--i': 3 }}
+            >
+              <span className="ladrilho__numero ladrilho__numero--texto">
+                {resumo.das_em_dia ? 'Em dia' : 'Atrasado'}
+              </span>
+              <span className="ladrilho__rotulo">DAS, o imposto do MEI</span>
+            </div>
+          </div>
+        </>
+      )}
+    </Secao>
+  )
+}
+
+/* ---------- gráfico ---------- */
 
 function GraficoMeses({ meses }) {
   const maximo = Math.max(...meses.flatMap((m) => [m.negocio_entrada, m.casa]))
   const pct = (v) => `${(v / maximo) * 100}%`
 
   return (
-    <section className="cartao">
+    <Secao className="cartao">
       <div className="cartao__cabeca">
         <div>
           <h2>Mês a mês</h2>
@@ -160,94 +226,163 @@ function GraficoMeses({ meses }) {
         </div>
       </div>
       <div className="grafico" role="img" aria-label="Entradas do negócio e gastos da casa por mês">
-        {meses.map((m) => (
+        {meses.map((m, i) => (
           <div
             key={m.mes}
             className="grafico__mes"
+            style={{ '--i': i }}
             title={`${nomeMes(m.mes)}: negócio ${reais(m.negocio_entrada)}, casa ${reais(m.casa)}`}
           >
             <div className="grafico__barras">
-              <span className="barra-g barra-g--negocio" style={{ height: pct(m.negocio_entrada) }} />
-              <span className="barra-g barra-g--casa" style={{ height: pct(m.casa) }} />
+              <span className="barra-g barra-g--negocio" style={{ '--h': pct(m.negocio_entrada) }} />
+              <span className="barra-g barra-g--casa" style={{ '--h': pct(m.casa) }} />
             </div>
             <span className="grafico__rotulo">{nomeMes(m.mes)}</span>
           </div>
         ))}
       </div>
-    </section>
+    </Secao>
   )
 }
 
+/* ---------- nota ---------- */
+
+function Nota({ resumo }) {
+  const raio = 42
+  const volta = 2 * Math.PI * raio
+
+  return (
+    <Secao className="cartao cartao--rosa nota">
+      {(visivel) => (
+        <>
+          <h2>Nota de Constância</h2>
+          <div className="nota__corpo">
+            <div className="nota__anel">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r={raio} className="nota__fundo" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={raio}
+                  className="nota__frente"
+                  strokeDasharray={volta}
+                  strokeDashoffset={visivel ? volta * (1 - resumo.nota / 100) : volta}
+                  transform="rotate(-90 50 50)"
+                />
+              </svg>
+              <span className="nota__valor">
+                <Numero valor={resumo.nota} ativo={visivel} />
+              </span>
+            </div>
+            <ul className="nota__lista">
+              {resumo.nota_detalhe.map((c) => (
+                <li key={c.criterio}>
+                  <span>{c.criterio}</span>
+                  <span className="nota__barra" aria-hidden="true">
+                    <span style={{ width: visivel ? `${(c.pontos / c.max) * 100}%` : 0 }} />
+                  </span>
+                  <span className="nota__pontos">
+                    {c.pontos}/{c.max}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="miudo">Índice de organização, não substitui score oficial.</p>
+        </>
+      )}
+    </Secao>
+  )
+}
+
+/* ---------- parcela ---------- */
+
 function Parcela({ parcela, nomePrograma }) {
   return (
-    <section className="cartao">
-      <div className="cartao__cabeca">
+    <Secao className="faixa">
+      <Brilho className="faixa__brilho" />
+      <div className="faixa__cabeca">
         <div>
-          <h2>A parcela cabe no seu caixa?</h2>
-          <p className="cartao__sub">
+          <h2 className="titulo-secao titulo-secao--claro">A parcela cabe?</h2>
+          <p className="faixa__sub">
             Parcela de <strong>{reais(parcela.valor_parcela)}</strong>
             {nomePrograma && <> no {nomePrograma}</>}, testada com o que sobrou em cada mês.
           </p>
         </div>
-        <span className="pilula pilula--verde">
-          cabe em {parcela.meses_que_cabe} de {parcela.meses_total}
-        </span>
+        <div className="placar">
+          <span className="placar__numero">{parcela.meses_que_cabe}</span>
+          <span className="placar__de">de {parcela.meses_total} meses</span>
+        </div>
       </div>
       <ul className="parcela__meses">
-        {parcela.por_mes.map((m) => (
-          <li key={m.mes} className={m.cabe ? 'mes mes--cabe' : 'mes mes--nao'}>
-            <span className="mes__nome">
-              {nomeMes(m.mes)} <span aria-hidden="true">{m.cabe ? '✓' : '✗'}</span>
-            </span>
+        {parcela.por_mes.map((m, i) => (
+          <li key={m.mes} className={m.cabe ? 'mes mes--cabe' : 'mes mes--nao'} style={{ '--i': i }}>
+            <span className="mes__icone" aria-hidden="true">{m.cabe ? '✓' : '✗'}</span>
+            <span className="mes__nome">{nomeMes(m.mes)}</span>
             <span className="mes__sobra">{reaisInteiro(m.sobra)}</span>
             <span className="visualmente-oculto">{m.cabe ? 'cabe' : 'não cabe'}</span>
           </li>
         ))}
       </ul>
-      <p className="miudo">Valor de cada mês = o que sobrou no negócio (entrou menos saiu).</p>
-    </section>
+      <p className="faixa__miudo">Valor de cada mês = o que sobrou no negócio (entrou menos saiu).</p>
+    </Secao>
   )
 }
+
+/* ---------- mapa do crédito ---------- */
 
 function Mapa({ mapa }) {
   return (
-    <section className="cartao">
-      <h2>Mapa do Crédito Delas</h2>
+    <Secao className="mapa-secao">
+      <h2 className="titulo-secao">
+        Mapa do Crédito <span className="manuscrito manuscrito--inline">Delas</span>
+      </h2>
       <p className="cartao__sub">Programas de crédito para mulheres e o que falta para cada um.</p>
       <div className="mapa">
-        {mapa.map((p) => (
-          <article key={p.programa_id} className={p.elegivel ? 'programa programa--sim' : 'programa'}>
-            <div className="programa__topo">
-              <h3>{p.nome}</h3>
-              <span className={p.elegivel ? 'pilula pilula--verde' : 'pilula pilula--laranja'}>
-                {p.elegivel ? 'Você pode pedir' : 'Ainda falta'}
-              </span>
+        {mapa.map((p, i) => (
+          <article
+            key={p.programa_id}
+            className={p.elegivel ? 'programa programa--sim' : 'programa'}
+            style={{ '--i': i }}
+          >
+            <span className="programa__icone" aria-hidden="true">
+              <Brilho className="programa__brilho" />
+            </span>
+            <div className="programa__corpo">
+              <div className="programa__topo">
+                <h3>{p.nome}</h3>
+                <span className={p.elegivel ? 'pilula pilula--verde' : 'pilula pilula--pessego'}>
+                  {p.elegivel ? 'Você pode pedir' : 'Ainda falta'}
+                </span>
+              </div>
+              {p.falta.length > 0 && (
+                <ul className="programa__falta">
+                  {p.falta.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+              )}
+              {p.elegivel && <p className="programa__taxa">Taxa definida pelo banco, peça o CET.</p>}
+              {p.fonte_url ? (
+                <a className="programa__fonte" href={p.fonte_url} target="_blank" rel="noreferrer">
+                  Ver regra oficial →
+                </a>
+              ) : (
+                <p className="programa__fonte programa__fonte--sem">Fonte oficial em conferência</p>
+              )}
             </div>
-            {p.falta.length > 0 && (
-              <ul className="programa__falta">
-                {p.falta.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-            )}
-            {p.elegivel && <p className="programa__taxa">Taxa definida pelo banco, peça o CET.</p>}
-            {p.fonte_url ? (
-              <a className="programa__fonte" href={p.fonte_url} target="_blank" rel="noreferrer">
-                Ver regra oficial →
-              </a>
-            ) : (
-              <p className="programa__fonte programa__fonte--sem">Fonte oficial em conferência</p>
-            )}
           </article>
         ))}
       </div>
-    </section>
+    </Secao>
   )
 }
 
+/* ---------- lançamentos ---------- */
+
 function Lancamentos({ lancamentos }) {
   return (
-    <section className="cartao">
+    <Secao className="cartao">
       <div className="cartao__cabeca">
         <h2>Seus lançamentos</h2>
         <div className="legenda">
@@ -283,7 +418,7 @@ function Lancamentos({ lancamentos }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Secao>
   )
 }
 
