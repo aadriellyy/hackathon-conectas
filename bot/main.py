@@ -17,7 +17,9 @@ def main() -> None:
     if not config.TELEGRAM_BOT_TOKEN:
         sys.exit("Falta TELEGRAM_BOT_TOKEN no .env (crie o bot no @BotFather).")
 
-    nucleo = Nucleo(criar_repositorio(), criar_extrator())
+    extrator = criar_extrator()
+    classificador = extrator.gaveta if extrator else None
+    nucleo = Nucleo(criar_repositorio(), extrator, classificador=classificador)
     CanalTelegram(nucleo, config.TELEGRAM_BOT_TOKEN).rodar()
 
 

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable
 
+import duvidas
 import textos
 from ia import Extracao, IAOcupada
 from repositorio import Repositorio
@@ -40,8 +41,18 @@ class Pendente:
     itens: list[dict]
 
 
+@dataclass
+class Pergunta:
+    ref: str
+    lancamento: dict  # o lançamento em dúvida que está sendo perguntado
+    numero: int
+    total: int
+
+
 # (texto, audio, hoje) -> Extracao. Em produção é o ExtratorGemini; nos testes, uma função falsa.
 Extrator = Callable[[str | None, bytes | None, date], Extracao]
+# (texto, audio, pergunta) -> 'negocio' | 'casa' | None. Em produção é ExtratorGemini.gaveta.
+Classificador = Callable[[str | None, bytes | None, str], str | None]
 
 PALAVRAS_ACEITE = {"aceito", "aceitar", "sim", "concordo", "ok"}
 PALAVRAS_CERTO = {textos.BOTAO_CERTO.lower(), "👍", "certo", "sim", "isso", "ok", "confirmo", "pode gravar"}
@@ -65,9 +76,10 @@ def _normalizar(texto: str | None) -> str:
 
 class Nucleo:
     def __init__(self, repo: Repositorio, extrator: Extrator | None = None,
-                 hoje: Callable[[], date] = date.today):
+                 hoje: Callable[[], date] = date.today, classificador: Classificador | None = None):
         self.repo = repo
         self.extrator = extrator
+        self.classificador = classificador
         self.hoje = hoje
         # Itens esperando o 👍, por usuária. Só vão para o banco depois da confirmação.
         self.pendentes: dict[str, Pendente] = {}
@@ -75,6 +87,10 @@ class Nucleo:
         # Contatos que já receberam o texto de consentimento. Só eles podem aceitar:
         # um "ok" ou "sim" na primeira mensagem não vale como aceite.
         self.viu_consentimento: set[str] = set()
+        # Duas gavetas (#4): pergunta aberta, perguntas puladas nesta rodada e refs já usados.
+        self.perguntando: dict[str, Pergunta] = {}
+        self.pulados: dict[str, set[str]] = {}
+        self.refs_pergunta: set[str] = set()
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -101,6 +117,7 @@ class Nucleo:
             if texto == textos.BOTAO_APAGAR.lower():
                 self.repo.apagar_usuaria(usuaria_id)
                 self.pendentes.pop(usuaria_id, None)
+                self.perguntando.pop(usuaria_id, None)
                 return Resposta(textos.DADOS_APAGADOS)
             if texto == textos.BOTAO_CANCELAR.lower():
                 return Resposta(textos.APAGAR_CANCELADO)
@@ -110,10 +127,17 @@ class Nucleo:
             self.confirmando_apagar.add(usuaria_id)
             return Resposta(textos.CONFIRMAR_APAGAR, [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR])
 
-        # Botão de um resumo que já foi substituído: não confirma o resumo novo por engano.
+        # Botões: cada resumo e cada pergunta têm um ref. Botão antigo não age sobre o atual.
         if entrada.ref is not None:
+            pergunta = self.perguntando.get(usuaria_id)
+            if pergunta and pergunta.ref == entrada.ref:
+                if texto == textos.BOTAO_PULAR.lower():
+                    return self._responder_pergunta(usuaria_id, None)
+                return self._responder_pergunta(usuaria_id, PALAVRAS_GAVETA.get(texto))
             atual = self.pendentes.get(usuaria_id)
             if atual is None or atual.ref != entrada.ref:
+                if entrada.ref in self.refs_pergunta:
+                    return Resposta(textos.PERGUNTA_ANTIGA)
                 return Resposta(textos.RESUMO_ANTIGO)
 
         if not entrada.audio:
@@ -124,8 +148,16 @@ class Nucleo:
             if texto in PALAVRAS_CORRIGIR:
                 self.pendentes.pop(usuaria_id, None)
                 return Resposta(textos.PEDIR_CORRECAO)
-            if not texto:
-                return Resposta(textos.NAO_ENTENDI_VALOR)
+            if texto in textos.PALAVRAS_DUVIDAS or texto == textos.BOTAO_RESPONDER.lower():
+                return self._comecar_perguntas(usuaria_id)
+            if not texto:  # /start ou mensagem vazia
+                return self._com_oferta(usuaria_id, Resposta(textos.OLA))
+
+        # Pergunta das gavetas aberta: vê se a mensagem é a resposta dela.
+        if usuaria_id in self.perguntando and usuaria_id not in self.pendentes:
+            resposta = self._tentar_resposta(usuaria_id, entrada, texto)
+            if resposta:
+                return resposta
 
         resposta = self._registrar(usuaria_id, entrada)
 
@@ -152,6 +184,7 @@ class Nucleo:
         # O ref novo invalida os botões do resumo anterior.
         pendente = Pendente(ref=uuid.uuid4().hex[:6], itens=extracao.itens)
         self.pendentes[usuaria_id] = pendente
+        self.perguntando.pop(usuaria_id, None)  # contou algo novo: as perguntas ficam para depois
         transcricao = extracao.transcricao if entrada.audio else None
         if any(it["escopo"] == "duvida" for it in extracao.itens):
             botoes = [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_CORRIGIR]
@@ -188,5 +221,83 @@ class Nucleo:
             raise
         log.info("Gravados %d lançamentos", len(linhas))
         if any(l["status"] == "pendente" for l in linhas):
-            return Resposta(textos.ANOTADO_COM_DUVIDA)
-        return Resposta(textos.ANOTADO)
+            return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO_COM_DUVIDA))
+        return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO))
+
+    # --- Duas gavetas (#4) ---
+
+    def _com_oferta(self, usuaria_id: str, resposta: Resposta) -> Resposta:
+        """Se há dúvidas para responder, oferece o botão Responder no fim da resposta."""
+        if usuaria_id in self.perguntando or resposta.botoes:
+            return resposta
+        n = len(self.repo.listar_duvidas(usuaria_id))
+        if n:
+            resposta.texto += "\n\n" + textos.oferta_duvidas(n)
+            resposta.botoes = [textos.BOTAO_RESPONDER]
+        return resposta
+
+    def _comecar_perguntas(self, usuaria_id: str) -> Resposta:
+        self.pulados[usuaria_id] = set()
+        duvidas = self.repo.listar_duvidas(usuaria_id)
+        if not duvidas:
+            return Resposta(textos.SEM_DUVIDAS)
+        return self._perguntar(usuaria_id, duvidas[0], 1, len(duvidas))
+
+    def _perguntar(self, usuaria_id: str, lanc: dict, numero: int, total: int) -> Resposta:
+        p = Pergunta(ref=uuid.uuid4().hex[:6], lancamento=lanc, numero=numero, total=total)
+        self.perguntando[usuaria_id] = p
+        self.refs_pergunta.add(p.ref)
+        return Resposta(
+            duvidas.texto_pergunta(lanc, numero, total),
+            [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_PULAR],
+            p.ref,
+        )
+
+    def _tentar_resposta(self, usuaria_id: str, entrada: Entrada, texto: str) -> Resposta | None:
+        """Devolve a próxima pergunta se a mensagem respondeu; None se é outra coisa (ex.: venda nova)."""
+        if not entrada.audio:
+            if texto == textos.BOTAO_PULAR.lower():
+                return self._responder_pergunta(usuaria_id, None)
+            gaveta = duvidas.gaveta_do_texto(texto)
+            if gaveta:
+                return self._responder_pergunta(usuaria_id, gaveta)
+            if re.search(r"\d", texto):
+                return None  # tem valor: é um lançamento novo
+        if self.classificador is None:
+            return None if entrada.audio else Resposta(textos.NAO_ENTENDI_GAVETA)
+
+        pergunta = self.perguntando[usuaria_id]
+        enunciado = duvidas.texto_pergunta(pergunta.lancamento, pergunta.numero, pergunta.total)
+        try:
+            gaveta = self.classificador(entrada.texto, entrada.audio, enunciado)
+        except IAOcupada:
+            return Resposta(textos.IA_OCUPADA)
+        if gaveta:
+            return self._responder_pergunta(usuaria_id, gaveta)
+        if entrada.audio:
+            return None  # áudio que não é resposta: pode ser uma venda ou gasto novo
+        return Resposta(textos.NAO_ENTENDI_GAVETA, [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_PULAR],
+                        pergunta.ref)
+
+    def _responder_pergunta(self, usuaria_id: str, gaveta: str | None) -> Resposta:
+        """gaveta 'negocio'/'casa' grava a resposta; None pula a pergunta."""
+        pergunta = self.perguntando.pop(usuaria_id)
+        lanc_id = pergunta.lancamento["id"]
+        pulados = self.pulados.setdefault(usuaria_id, set())
+        if gaveta:
+            self.repo.resolver_duvida(lanc_id, gaveta)
+            prefixo = textos.anotado_gaveta(gaveta)
+        else:
+            pulados.add(lanc_id)
+            prefixo = ""
+
+        restantes = [d for d in self.repo.listar_duvidas(usuaria_id) if d["id"] not in pulados]
+        if not restantes:
+            if pulados:
+                return Resposta(f"{prefixo}\n\n{textos.DUVIDAS_PULADAS}".strip())
+            return Resposta(f"{prefixo}\n\n{textos.DUVIDAS_FIM}".strip())
+        numero = pergunta.numero + 1
+        proxima = self._perguntar(usuaria_id, restantes[0], numero, max(pergunta.total, numero))
+        if prefixo:
+            proxima.texto = f"{prefixo}\n\n{proxima.texto}"
+        return proxima

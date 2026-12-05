@@ -88,6 +88,41 @@ PEDIR_CORRECAO = (
 
 NADA_PENDENTE = "Não tenho nada esperando confirmação. Me conte uma venda ou um gasto."
 
+# Duas gavetas: perguntas sobre o que ficou em dúvida (issue #4)
+
+BOTAO_RESPONDER = "Responder"
+BOTAO_PULAR = "Pular"
+PALAVRAS_DUVIDAS = {"dúvidas", "duvidas", "dúvida", "duvida", "perguntas", "pergunta"}
+
+
+def oferta_duvidas(n: int) -> str:
+    if n == 1:
+        return "Tenho 1 pergunta rápida sobre o seu extrato. Toque em \"Responder\" quando puder."
+    return f"Tenho {n} perguntas rápidas sobre o seu extrato. Toque em \"Responder\" quando puder."
+
+
+OLA = "Oi! Me conte uma venda ou um gasto. Pode escrever ou mandar áudio."
+
+SEM_DUVIDAS ="Não tenho nenhuma pergunta para você agora. Pode me contar uma venda ou um gasto."
+
+DUVIDAS_FIM = "Pronto, respondeu tudo! ✅ Seu painel já está atualizado."
+
+DUVIDAS_PULADAS = (
+    "Por agora é só. As que você pulou ficam para depois: "
+    "é só escrever \"dúvidas\" quando quiser responder."
+)
+
+PERGUNTA_ANTIGA ="Essa pergunta já foi respondida ou pulada."
+
+NAO_ENTENDI_GAVETA = "Não entendi. Foi do negócio ou da casa? Pode tocar num botão."
+
+_GAVETA = {"negocio": "negócio", "casa": "casa"}
+
+
+def anotado_gaveta(escopo: str) -> str:
+    return f"Anotado como {_GAVETA[escopo]}. ✅"
+
+
 _ESCOPO = {"negocio": "negócio", "casa": "casa", "duvida": "negócio ou casa?"}
 _PAGAMENTO = {"pix": "no Pix", "dinheiro": "em dinheiro", "cartao": "no cartão", "boleto": "no boleto"}
 

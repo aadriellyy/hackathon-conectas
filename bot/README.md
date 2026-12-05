@@ -70,6 +70,19 @@ bot/.venv/Scripts/python bot/testar_frases.py --todas                # as 20 de 
 
 Para ter um `.ogg`: no Telegram Desktop, botão direito num áudio > "Salvar como". Só frases fictícias.
 
+## Duas gavetas: perguntas sobre o que ficou em dúvida (#4)
+
+O bot busca os lançamentos dela com `escopo = duvida` e `status = pendente` (do Open Finance ou do áudio)
+e pergunta um de cada vez, do mais novo para o mais antigo:
+"Pix de R$ 45,00 recebido do cliente_47 em 21/11. Foi venda ou coisa da casa?" (botões Negócio / Casa / Pular).
+
+- **Quando:** ela escreve "dúvidas"; ou toca em "Responder", que aparece depois do "Anotado!" e no `/start` quando há dúvidas.
+- **Resposta:** botão, texto curto ("foi venda", "da casa") ou áudio (a IA decide negócio/casa em `ia.ExtratorGemini.gaveta`).
+  Mensagem com valor ("vendi 60") no meio das perguntas é lançamento novo, não resposta.
+- **No banco:** `escopo` vira `negocio` ou `casa` e `status` vira `confirmado`. O painel lê direto de `lancamentos`.
+- Pulada fica para a próxima rodada. Botão de pergunta antiga não sobrescreve a resposta.
+- `duvidas.py`: texto da pergunta e leitura da resposta escrita.
+
 ## Consentimento (LGPD)
 
 Na primeira mensagem o bot explica o que guarda e avisa que nunca pede senha ou código.
