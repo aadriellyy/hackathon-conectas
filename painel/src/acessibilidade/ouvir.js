@@ -27,7 +27,9 @@ export function textoDoPainel({ usuaria, resumo, parcela, mapa, lancamentos }) {
       : `Você vendeu ${reais(resumo.faturamento_12m)}. Esse valor veio do banco e está verificado.`,
     `Foram ${resumo.clientes_distintos} clientes diferentes. ${resumo.clientes_recorrentes_pct} por cento voltaram a comprar.`,
     `${resumo.casa_pct} por cento do que saiu da sua conta foi para a casa.`,
-    resumo.das_em_dia ? 'O DAS, o imposto do MEI, está em dia.' : 'Atenção: o DAS, o imposto do MEI, está atrasado.',
+    resumo.das_em_dia
+      ? 'O DAS, o imposto do MEI, está em dia.'
+      : 'O DAS, o imposto do MEI, está em aberto. Dá para pagar no Portal do Empreendedor, em gov.br barra mei.',
     `Sua Nota de Constância é ${resumo.nota} de 100.`,
     ...resumo.nota_detalhe.filter((c) => c.explicacao).map((c) => `${c.criterio}: ${c.explicacao}`),
   ]
@@ -48,7 +50,8 @@ export function textoDoPainel({ usuaria, resumo, parcela, mapa, lancamentos }) {
   }
 
   const duvidas = lancamentos.filter((l) => l.escopo === 'duvida').length
-  if (duvidas) frases.push(`Você tem ${duvidas} lançamentos para confirmar no Zap.`)
+  if (duvidas === 1) frases.push('Você tem 1 lançamento para confirmar no Zap.')
+  else if (duvidas) frases.push(`Você tem ${duvidas} lançamentos para confirmar no Zap.`)
 
   return frases.join(' ')
 }
