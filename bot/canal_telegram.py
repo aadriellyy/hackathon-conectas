@@ -21,14 +21,26 @@ from nucleo import Entrada, Nucleo, Resposta
 
 log = logging.getLogger(__name__)
 
+SEP = "|"
+
 
 def _teclado(resposta: Resposta) -> InlineKeyboardMarkup | None:
     if not resposta.botoes:
         return None
-    # callback_data tem limite de 64 bytes; os rótulos dos botões são curtos.
+    # callback_data tem limite de 64 bytes; os rótulos são curtos e o ref tem 6 letras.
+    # O ref diz de qual resumo é o botão, para um botão antigo não confirmar o resumo novo.
+    prefixo = f"{resposta.ref}{SEP}" if resposta.ref else ""
     return InlineKeyboardMarkup(
-        [[InlineKeyboardButton(b, callback_data=b) for b in resposta.botoes]]
+        [[InlineKeyboardButton(b, callback_data=prefixo + b) for b in resposta.botoes]]
     )
+
+
+def _ler_botao(dados: str) -> tuple[str | None, str]:
+    """'a1b2c3|👍 Certo' -> ('a1b2c3', '👍 Certo'); 'Aceito' -> (None, 'Aceito')"""
+    if SEP in dados:
+        ref, rotulo = dados.split(SEP, 1)
+        return ref, rotulo
+    return None, dados
 
 
 class CanalTelegram:
@@ -61,7 +73,8 @@ class CanalTelegram:
         await query.answer()
         # Tira os botões da mensagem antiga para ela não tocar duas vezes.
         await query.edit_message_reply_markup(reply_markup=None)
-        entrada = Entrada(contato=str(update.effective_chat.id), texto=query.data)
+        ref, rotulo = _ler_botao(query.data)
+        entrada = Entrada(contato=str(update.effective_chat.id), texto=rotulo, ref=ref)
         await self._responder(update, context, entrada)
 
     async def _responder(self, update: Update, context: ContextTypes.DEFAULT_TYPE, entrada: Entrada) -> None:
