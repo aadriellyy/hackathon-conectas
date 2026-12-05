@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { reais, diaMes, nomeMesCompleto } from './dados.js'
-import { Oculto, SeloOrigem, Secao } from './pecas.jsx'
+import { Oculto, SeloOrigem, Secao, IconeBaixar } from './pecas.jsx'
+import { Extrato } from './extrato/Extrato.jsx'
+import { baixarCsv, nomeDoArquivo } from './csv.js'
 
 const POR_PAGINA = 15
 
@@ -16,6 +19,16 @@ const GAVETAS = [
 
 const FILTROS_INICIAIS = { gaveta: 'todas', mes: 'todos', origem: 'todas', tipo: 'todos' }
 
+// "Negócio, março de 2026, entradas": o que está filtrado, para o topo do PDF
+function descreverFiltros(f) {
+  const partes = []
+  if (f.gaveta !== 'todas') partes.push(GAVETAS.find((g) => g.valor === f.gaveta)?.rotulo)
+  if (f.mes !== 'todos') partes.push(nomeMesCompleto(f.mes))
+  if (f.tipo !== 'todos') partes.push(f.tipo === 'entrada' ? 'só entradas' : 'só saídas')
+  if (f.origem !== 'todas') partes.push(f.origem === 'audio' ? 'só declarados' : 'só verificados')
+  return partes.join(', ')
+}
+
 const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 function filtrar(lancamentos, f) {
@@ -28,9 +41,25 @@ function filtrar(lancamentos, f) {
   )
 }
 
-export function Lancamentos({ lancamentos }) {
+export function Lancamentos({ lancamentos, nome }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIAIS)
   const [limite, setLimite] = useState(POR_PAGINA)
+  const [imprimindo, setImprimindo] = useState(false)
+
+  // monta o extrato, imprime e desmonta quando a janela de impressão fecha
+  useEffect(() => {
+    if (!imprimindo) return
+    const html = document.documentElement
+    html.classList.add('imprimir-extrato')
+    const fim = () => setImprimindo(false)
+    window.addEventListener('afterprint', fim)
+    const t = setTimeout(() => window.print(), 50)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('afterprint', fim)
+      html.classList.remove('imprimir-extrato')
+    }
+  }, [imprimindo])
 
   // mais recentes primeiro
   const ordenados = useMemo(
@@ -166,6 +195,24 @@ export function Lancamentos({ lancamentos }) {
             Limpar filtros
           </button>
         )}
+        {resultado.length > 0 && (
+          <span className="baixar">
+            <button type="button" className="botao-baixar botao-baixar--pdf" onClick={() => setImprimindo(true)}>
+              <IconeBaixar />
+              Baixar PDF
+              {filtrando && <Oculto> com os lançamentos filtrados</Oculto>}
+            </button>
+            <button
+              type="button"
+              className="botao-baixar botao-baixar--planilha"
+              onClick={() => baixarCsv(resultado, nomeDoArquivo(nome, 'lancamentos'))}
+            >
+              <IconeBaixar />
+              Baixar planilha <span className="botao-baixar__extra">(CSV)</span>
+              {filtrando && <Oculto> com os lançamentos filtrados</Oculto>}
+            </button>
+          </span>
+        )}
       </div>
 
       {resultado.length === 0 ? (
@@ -210,6 +257,11 @@ export function Lancamentos({ lancamentos }) {
           )}
         </>
       )}
+      {imprimindo &&
+        createPortal(
+          <Extrato lancamentos={resultado} nome={nome} filtros={descreverFiltros(filtros)} />,
+          document.body,
+        )}
     </Secao>
   )
 }

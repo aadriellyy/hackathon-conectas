@@ -1,13 +1,22 @@
 import { useEffect, useState } from 'react'
-import { carregarPainel, usandoExemplo, reais, reaisInteiro, nomeMes, nomeMesCompleto, vendasDeclaradas } from './dados.js'
+import { usandoExemplo, carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto, vendasDeclaradas } from './dados.js'
 import { useContagem } from './animacao.js'
 import { Oculto, SeloOrigem, Secao } from './pecas.jsx'
 import { Lancamentos } from './Lancamentos.jsx'
 import { Acessibilidade } from './acessibilidade/Acessibilidade.jsx'
+import { Dossie } from './dossie/Dossie.jsx'
 
 export default function App() {
   const [painel, setPainel] = useState(null)
   const [erro, setErro] = useState(null)
+  const [tela, setTela] = useState(() => (window.location.hash === '#dossie' ? 'dossie' : 'painel'))
+
+  // #dossie no endereço abre o dossiê; o "voltar" do navegador volta ao painel
+  useEffect(() => {
+    const aoMudar = () => setTela(window.location.hash === '#dossie' ? 'dossie' : 'painel')
+    window.addEventListener('hashchange', aoMudar)
+    return () => window.removeEventListener('hashchange', aoMudar)
+  }, [])
 
   useEffect(() => {
     carregarPainel()
@@ -20,6 +29,8 @@ export default function App() {
 
   const { usuaria, resumo, meses, parcela, mapa, lancamentos } = painel
   const programaParcela = mapa.find((p) => p.programa_id === parcela?.programa_id)
+
+  if (tela === 'dossie') return <Dossie painel={painel} />
 
   return (
     <>
@@ -36,7 +47,8 @@ export default function App() {
         </div>
         {parcela && <Parcela parcela={parcela} nomePrograma={programaParcela?.nome} />}
         <Mapa mapa={mapa} />
-        <Lancamentos lancamentos={lancamentos} />
+        <ChamadaDossie />
+        <Lancamentos lancamentos={lancamentos} nome={usuaria.nome} />
       </main>
       <footer className="rodape">
         <span className="rodape__marca">caixa no zap</span>
@@ -154,6 +166,10 @@ function Abertura({ usuaria, resumo, lancamentos }) {
               Juntamos os Pix dos últimos 12 meses para mostrar o tamanho do seu negócio e o crédito que cabe
               no seu bolso.
             </p>
+            <a className="botao-dossie" href="#dossie">
+              Gerar meu dossiê
+              <span aria-hidden="true"> →</span>
+            </a>
           </div>
 
           <div className="arco">
@@ -425,6 +441,27 @@ function Parcela({ parcela, nomePrograma }) {
 }
 
 /* ---------- mapa do crédito ---------- */
+
+/* ---------- chamada para o dossiê ---------- */
+
+function ChamadaDossie() {
+  return (
+    <Secao className="chamada-dossie" aria-labelledby="titulo-dossie">
+      <div>
+        <h2 id="titulo-dossie" className="titulo-secao">
+          Leve sua prova <span className="manuscrito manuscrito--inline">ao banco</span>
+        </h2>
+        <p className="cartao__sub">
+          Uma folha com seus números, cada um marcado como verificado ou declarado. Salve em PDF ou imprima.
+        </p>
+      </div>
+      <a className="botao-dossie" href="#dossie">
+        Gerar meu dossiê
+        <span aria-hidden="true"> →</span>
+      </a>
+    </Secao>
+  )
+}
 
 function Mapa({ mapa }) {
   return (

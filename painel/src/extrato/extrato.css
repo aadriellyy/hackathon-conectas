@@ -1,0 +1,138 @@
+/* ================================================================
+   Lançamentos em PDF: só existe na impressão.
+   Página nomeada "extrato", com margem (o dossiê usa margem 0).
+   ================================================================ */
+
+.extrato {
+  display: none;
+}
+
+@page extrato {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
+@media print {
+  html.imprimir-extrato,
+  html.imprimir-extrato body {
+    background: #fff !important;
+    font-size: 100% !important;
+  }
+
+  html.imprimir-extrato #root,
+  html.imprimir-extrato #vlibras-access-wrapper,
+  html.imprimir-extrato #vlibras-app-root,
+  html.imprimir-extrato [vw] {
+    display: none !important;
+  }
+
+  html.imprimir-extrato .extrato {
+    display: block;
+    page: extrato;
+    color: #2b1a1f;
+    font-family: var(--fonte);
+    font-size: 8.5pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+.e-topo {
+  padding-bottom: 6pt;
+  margin-bottom: 6pt;
+  border-bottom: 2pt solid #c4381a;
+}
+
+.e-marca {
+  margin: 0 0 2pt;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 7.5pt;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c4381a;
+}
+
+.extrato h1 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 16pt;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.e-sub,
+.e-legenda {
+  margin: 2pt 0 0;
+  color: #5e4247;
+}
+
+.e-legenda {
+  font-size: 7.5pt;
+}
+
+.e-totais {
+  display: flex;
+  gap: 14pt;
+  margin: 4pt 0 0;
+  font-size: 10pt;
+}
+
+.e-entrada {
+  color: #176b43;
+}
+
+.e-tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.e-tabela thead {
+  display: table-header-group;
+}
+
+.e-tabela th {
+  padding: 3pt 4pt;
+  border-bottom: 1pt solid #2b1a1f;
+  font-size: 7pt;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5e4247;
+}
+
+.e-tabela td {
+  padding: 2.5pt 4pt;
+  border-bottom: 0.5pt solid #e8d9cf;
+  vertical-align: top;
+}
+
+.e-tabela tr {
+  break-inside: avoid;
+}
+
+.e-tabela .e-valor {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.e-data,
+.e-origem {
+  white-space: nowrap;
+}
+
+.e-contraparte {
+  color: #5e4247;
+}
+
+.e-duvida td {
+  background: #fff1e6;
+}
+
+.e-rodape {
+  margin: 8pt 0 0;
+  font-size: 7.5pt;
+  color: #5e4247;
+}
