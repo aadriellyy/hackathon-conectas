@@ -19,6 +19,7 @@ def joana(classificador=None):
     """Como no banco: 3 dúvidas do Open Finance simulado."""
     repo = RepositorioMemoria()
     nucleo = Nucleo(repo, extrator=None, hoje=lambda: HOJE, classificador=classificador)
+    nucleo.responder(Entrada("1", "oi"))
     nucleo.responder(Entrada("1", "aceito"))
     uid = repo.usuarias["1"]
     repo.lancamentos = [
@@ -51,6 +52,10 @@ def test_gaveta_do_texto():
     assert duvidas.gaveta_do_texto("vendi 60 no pix") is None  # tem valor: lançamento novo
     assert duvidas.gaveta_do_texto("não sei") is None
     assert duvidas.gaveta_do_texto("venda pra família") is None  # ambíguo
+    # Negação: a palavra "venda" ou "casa" não decide sozinha.
+    assert duvidas.gaveta_do_texto("não foi venda") is None
+    assert duvidas.gaveta_do_texto("nao é da casa") is None
+    assert duvidas.gaveta_do_texto("nem foi cliente") is None
 
 
 # --- fluxo ---
@@ -96,6 +101,28 @@ def test_resposta_por_audio_usa_a_ia():
     assert chamadas[0][1] == b"ogg" and "cliente_47" in chamadas[0][2]
 
 
+def test_resposta_com_nao_vai_para_a_ia():
+    chamadas = []
+
+    def classificador(texto, audio, pergunta):
+        chamadas.append(texto)
+        return "casa"
+
+    nucleo, repo = joana(classificador)
+    nucleo.responder(Entrada("1", "dúvidas"))
+    nucleo.responder(Entrada("1", "não foi venda"))
+    assert chamadas == ["não foi venda"]
+    assert estado(repo)["c"] == ("casa", "confirmado")
+
+
+def test_resposta_com_nao_sem_ia_pergunta_de_novo():
+    nucleo, repo = joana()
+    nucleo.responder(Entrada("1", "dúvidas"))
+    r = nucleo.responder(Entrada("1", "não foi venda"))
+    assert r.texto == textos.NAO_ENTENDI_GAVETA
+    assert estado(repo)["c"] == ("duvida", "pendente")
+
+
 def test_texto_que_nao_e_resposta_pede_de_novo():
     nucleo, repo = joana(lambda t, a, p: None)
     r1 = nucleo.responder(Entrada("1", "dúvidas"))
@@ -138,6 +165,7 @@ def test_botao_de_pergunta_antiga():
 def test_sem_duvidas():
     repo = RepositorioMemoria()
     nucleo = Nucleo(repo)
+    nucleo.responder(Entrada("1", "oi"))
     nucleo.responder(Entrada("1", "aceito"))
     assert nucleo.responder(Entrada("1", "dúvidas")).texto == textos.SEM_DUVIDAS
 
