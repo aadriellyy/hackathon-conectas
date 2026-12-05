@@ -1,0 +1,440 @@
+/* ================================================================
+   Acessibilidade: botões do topo, painel de ajustes e os modos
+   (alto contraste, letra simples, sem animação).
+   Os modos são classes no <html>, ligadas por preferencias.jsx.
+   ================================================================ */
+
+/* ---------- botões do topo ---------- */
+
+.botao-acesso {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  font: inherit;
+}
+
+.botao-acesso {
+  border: none;
+  background: var(--tinta);
+  color: var(--creme);
+}
+
+.botao-acesso:hover {
+  background: var(--laranja-texto);
+}
+
+.icone-acesso {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- painel lateral ---------- */
+
+.painel-acesso {
+  /* o painel de ajustes usa sempre cores fortes, mesmo no visual padrão */
+  --laranja-texto: #c4381a;
+  --laranja-escuro: #a8361a;
+  --tinta-suave: #5e4247;
+  --verde: #176b43;
+  --vermelho: #b02a1e;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(380px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--raio) 0 0 var(--raio);
+  background: var(--branco);
+  color: var(--tinta);
+  box-shadow: -10px 0 40px rgba(58, 26, 34, 0.2);
+}
+
+.painel-acesso[open] {
+  animation: entrar-lado 0.35s var(--suave);
+}
+
+.painel-acesso::backdrop {
+  background: rgba(58, 26, 34, 0.45);
+}
+
+.painel-acesso__dentro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  min-height: 100%;
+}
+
+.painel-acesso__topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.painel-acesso__topo h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.4rem;
+}
+
+.painel-acesso__fechar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--linha);
+  background: var(--branco);
+  color: var(--tinta);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.painel-acesso__fechar:hover {
+  background: var(--creme);
+}
+
+.ajuste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--linha);
+}
+
+.ajuste--linha {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.ajuste__rotulo {
+  display: block;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.ajuste__desc {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--tinta-suave);
+  line-height: 1.4;
+}
+
+.ajuste__erro {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--vermelho);
+}
+
+/* tamanho da letra: 4 botões lado a lado */
+.segmentos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.segmento {
+  min-height: 48px;
+  border: 2px solid var(--linha);
+  border-radius: 14px;
+  background: var(--branco);
+  color: var(--tinta);
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.segmento[aria-pressed='true'] {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--creme);
+}
+
+/* chave liga/desliga */
+.chave {
+  flex: 0 0 auto;
+  position: relative;
+  width: 56px;
+  height: 32px;
+  border: 2px solid var(--tinta-suave);
+  border-radius: 999px;
+  background: var(--branco);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.chave__bolinha {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tinta-suave);
+  transition: transform 0.25s var(--mola);
+}
+
+.chave[aria-checked='true'] {
+  background: var(--verde);
+  border-color: var(--verde);
+}
+
+.chave[aria-checked='true'] .chave__bolinha {
+  transform: translateX(24px);
+  background: var(--branco);
+}
+
+.botao-acao {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--laranja-texto);
+  color: var(--creme);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao-acao:hover {
+  background: var(--laranja-escuro);
+}
+
+.botao-acao:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.botao-restaurar {
+  margin-top: auto;
+  min-height: 44px;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes entrar-lado {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* ================================================================
+   Modo: sem animação
+   ================================================================ */
+
+.sem-animacao *,
+.sem-animacao *::before,
+.sem-animacao *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.sem-animacao .aparece,
+.sem-animacao .ladrilho,
+.sem-animacao .mes {
+  opacity: 1;
+  transform: none;
+}
+
+.sem-animacao .barra-g {
+  height: var(--h);
+}
+
+/* ================================================================
+   Modo: alto contraste
+   Branco e preto, um laranja bem escuro de destaque, bordas fortes
+   e sem enfeites. Todo texto passa de 4,5:1 (WCAG AA).
+   ================================================================ */
+
+.alto-contraste {
+  --laranja: #8a2a00;
+  --laranja-texto: #8a2a00;
+  --laranja-escuro: #6e2200;
+  --rosa: #000000;
+  --rosa-texto: #000000;
+  --rosa-claro: #ffffff;
+  --pessego: #ffffff;
+  --pessego-claro: #ffffff;
+  --creme: #ffffff;
+  --tinta: #000000;
+  --tinta-suave: #1a1a1a;
+  --linha: #000000;
+  --verde: #0a5a2c;
+  --verde-suave: #ffffff;
+  --vermelho: #8b0000;
+  --vermelho-suave: #ffffff;
+  --sombra: none;
+}
+
+.alto-contraste .flutua,
+.alto-contraste .faixa__brilho,
+.alto-contraste .selo-giro,
+.alto-contraste .botao-pilula__brilho {
+  display: none;
+}
+
+.alto-contraste .cartao,
+.alto-contraste .ladrilho,
+.alto-contraste .programa,
+.alto-contraste .mes,
+.alto-contraste .arco__forma,
+.alto-contraste .placar,
+.alto-contraste .selo,
+.alto-contraste .tag,
+.alto-contraste .pilula,
+.alto-contraste .lanc__data,
+.alto-contraste .mes__icone {
+  border: 2px solid currentColor;
+  box-shadow: none;
+}
+
+.alto-contraste .arco__forma {
+  background: #fff;
+  color: #000;
+  border-color: #000;
+}
+
+.alto-contraste .ladrilho--rosa,
+.alto-contraste .arco__forma {
+  background: #fff;
+  color: #000;
+}
+
+.alto-contraste .nota__barra span {
+  background: #000;
+}
+
+.alto-contraste .faixa {
+  background: #000;
+  color: #fff;
+}
+
+.alto-contraste .faixa .titulo-secao--claro {
+  color: #fff;
+}
+
+.alto-contraste .mes--nao {
+  border-width: 4px;
+}
+
+.alto-contraste .mes--nao .mes__icone {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+}
+
+.alto-contraste .barra-g--casa {
+  background: repeating-linear-gradient(45deg, #000 0 3px, #fff 3px 6px);
+  outline: 1.5px solid #000;
+}
+
+.alto-contraste .bolinha--casa {
+  background: repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 4px);
+  outline: 1.5px solid #000;
+}
+
+.alto-contraste .nota__fundo {
+  stroke: #ddd;
+}
+
+.alto-contraste .nota__barra {
+  outline: 1px solid #000;
+}
+
+.alto-contraste a {
+  text-decoration: underline;
+}
+
+.alto-contraste .chip,
+.alto-contraste .seletor select,
+.alto-contraste .aviso-duvidas,
+.alto-contraste .ver-mais {
+  border: 2px solid #000;
+}
+
+.alto-contraste .chip[aria-pressed='true'] {
+  background: #000;
+  color: #fff;
+}
+
+.alto-contraste .aviso-duvidas__numero,
+.alto-contraste .aviso-duvidas__bot {
+  background: #000;
+  border-color: #000;
+}
+
+.alto-contraste .aviso-duvidas__ver {
+  border-color: #000;
+}
+
+.alto-contraste .lancamentos .lanc--duvida {
+  background: #fff;
+  outline: 2px dashed #000;
+  outline-offset: -2px;
+}
+
+.alto-contraste .nav {
+  background: #fff;
+  border-bottom: 2px solid #000;
+}
+
+.alto-contraste .painel-acesso::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* ================================================================
+   Modo: letra mais simples
+   Uma fonte só, sem letra de mão, sem maiúsculas, mais espaço.
+   ================================================================ */
+
+.letra-simples {
+  --fonte-titulo: var(--fonte);
+  --fonte-mao: var(--fonte);
+}
+
+.letra-simples body {
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+}
+
+.letra-simples .titulo-grande,
+.letra-simples .titulo-secao,
+.letra-simples .logo,
+.letra-simples .rodape__marca,
+.letra-simples .botao-pilula,
+.letra-simples .lanc--cabecalho {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.letra-simples .titulo-grande {
+  font-size: clamp(2.4rem, 10vw, 4.2rem);
+  line-height: 1.05;
+}
+
+.letra-simples .manuscrito {
+  transform: none;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+.letra-simples .manuscrito--inline {
+  font-size: 1em;
+  margin-left: 0;
+}

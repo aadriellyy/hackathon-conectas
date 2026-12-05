@@ -1,0 +1,64 @@
+import exemplo from '../painel_exemplo.json'
+
+const API_URL = import.meta.env.VITE_API_URL
+
+// Com VITE_API_URL e ?id=<usuaria_id> na URL, lê da API.
+// Sem isso, usa o painel_exemplo.json (formato do CONTRATO.md, seção 4).
+const idDaUrl = () => new URLSearchParams(window.location.search).get('id')
+
+// true quando o painel mostra o painel_exemplo.json (pessoa fictícia), e não a API.
+export const usandoExemplo = () => !API_URL || !idDaUrl()
+
+export async function carregarPainel() {
+  const id = idDaUrl()
+  if (usandoExemplo()) return exemplo
+
+  const resp = await fetch(`${API_URL}/painel/${encodeURIComponent(id)}`)
+  if (!resp.ok) throw new Error(`API respondeu ${resp.status}`)
+  return resp.json()
+}
+
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const brlInteiro = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+})
+
+export const reais = (v) => brl.format(v)
+export const reaisInteiro = (v) => brlInteiro.format(v)
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+// "2026-02" -> "fev"
+export const nomeMes = (aaaaMm) => MESES[Number(aaaaMm.slice(5, 7)) - 1]
+
+const MESES_COMPLETOS = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+]
+
+// "2026-02" -> "fevereiro de 2026" (para leitor de tela)
+export const nomeMesCompleto = (aaaaMm) =>
+  `${MESES_COMPLETOS[Number(aaaaMm.slice(5, 7)) - 1]} de ${aaaaMm.slice(0, 4)}`
+
+// "2026-11-28" -> "28/11"
+export const diaMes = (data) => `${data.slice(8, 10)}/${data.slice(5, 7)}`
+
+// Quanto das vendas dos últimos 12 meses foi declarado (áudio ou texto), e não veio do banco.
+// O faturamento_12m da API soma os dois; o painel mostra cada parte com o seu selo.
+export function vendasDeclaradas(lancamentos, hoje = new Date()) {
+  const umAnoAntes = new Date(hoje)
+  umAnoAntes.setFullYear(hoje.getFullYear() - 1)
+  const desde = umAnoAntes.toISOString().slice(0, 10)
+  return lancamentos
+    .filter(
+      (l) =>
+        l.origem === 'audio' &&
+        l.escopo === 'negocio' &&
+        l.tipo === 'entrada' &&
+        l.status === 'confirmado' &&
+        l.data > desde,
+    )
+    .reduce((soma, l) => soma + l.valor, 0)
+}
