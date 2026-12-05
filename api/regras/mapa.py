@@ -90,12 +90,20 @@ def calcular_parcela(programa: dict | None, perfil: dict, meses_tab: list[dict],
     total = len(por_mes)
     taxa = programa.get("taxa_texto") or TAXA_SEM_FONTE
 
-    explicacao = (f"{reais(float(desejado), centavos=False)} em {PRAZO_SIMULADO} vezes dá "
-                  f"{reais(parcela)} por mês, sem os juros do banco. "
-                  f"Essa parcela cabe na sobra do seu negócio em {cabe} de {total} meses.")
-    if cabe < total:
-        apertados = [m["mes"] for m in por_mes if not m["cabe"]]
-        explicacao += f" Nos meses mais fracos ({_lista([_nome_mes(m) for m in apertados])}) não cabe."
+    valor = float(desejado)
+    explicacao = (f"{reais(valor, centavos=not valor.is_integer())} em {PRAZO_SIMULADO} vezes dá "
+                  f"{reais(parcela)} por mês, sem os juros do banco. ")
+    if cabe == 0:
+        explicacao += (f"Essa parcela não cabe na sobra do seu negócio em nenhum dos {total} meses. "
+                       "Tente um valor menor ou um prazo maior.")
+    else:
+        explicacao += f"Essa parcela cabe na sobra do seu negócio em {cabe} de {total} meses."
+    if 0 < cabe < total:
+        apertados = [_nome_mes(m["mes"]) for m in por_mes if not m["cabe"]]
+        if len(apertados) == 1:
+            explicacao += f" No mês mais fraco ({apertados[0]}) não cabe."
+        else:
+            explicacao += f" Nos meses mais fracos ({_lista(apertados)}) não cabe."
 
     pagos = juros_pagos(lancamentos, [m["mes"] for m in meses_tab])
     if pagos:

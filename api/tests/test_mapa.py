@@ -102,6 +102,21 @@ class TestRegras(unittest.TestCase):
         r = self.mapa({**JOANA, "valor_desejado": None}, programa())
         self.assertIsNone(r["parcela"])
 
+    def test_parcela_que_nao_cabe_em_nenhum_mes(self):
+        r = self.mapa({**JOANA, "valor_desejado": 50_000}, programa())
+        texto = r["parcela"]["explicacao"]
+        self.assertIn("não cabe na sobra do seu negócio em nenhum dos 1 meses", texto)
+        self.assertIn("Tente um valor menor ou um prazo maior.", texto)
+        self.assertNotIn("mais fraco", texto)
+
+    def test_um_mes_apertado_no_singular_e_centavos(self):
+        self.resumo["meses"] = [{"mes": "2026-10", "sobra": 100.0}, {"mes": "2026-11", "sobra": 500.0}]
+        r = self.mapa({**JOANA, "valor_desejado": 5000.50}, programa())
+        texto = r["parcela"]["explicacao"]
+        self.assertTrue(texto.startswith("R$ 5.000,50 em 18 vezes"))
+        self.assertIn("No mês mais fraco (outubro) não cabe.", texto)
+        self.assertTrue(self.mapa(JOANA, programa())["parcela"]["explicacao"].startswith("R$ 5.000 em"))
+
     def test_usa_o_exemplo_enquanto_nao_tem_programas_json(self):
         self.assertGreaterEqual(len(carregar_programas()), 2)
 

@@ -7,7 +7,7 @@
     "exige_cadunico": false,
     "valor_max": null,
     "taxa_texto": "taxa definida pelo banco, peça o CET",
-    "garantia": "O Sebrae é avalista de até 100% do valor.",
+    "garantia": "O Sebrae é avalista de até 80% do valor; para mulheres, até 100% em operações especiais até março de 2027.",
     "onde_pedir": "Num banco conveniado ao Sebrae.",
     "documentos": [],
     "inscricao_ate": null,
@@ -26,7 +26,7 @@
     "onde_pedir": "Numa agência de banco parceiro ou na Sala do Empreendedor do Sebrae.",
     "documentos": [],
     "inscricao_ate": null,
-    "fonte_url": "https://www.gov.br/mds/pt-br/acoes-e-programas/programa-acredita-no-primeiro-passo/perguntas-frequentes",
+    "fonte_url": "https://www.gov.br/mds/pt-br/acoes-e-programas/programa-acredita-no-primeiro-passo",
     "conferido_em": "2026-12-05"
   }
 ]
