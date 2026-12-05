@@ -1,0 +1,32 @@
+import exemplo from '../painel_exemplo.json'
+
+const API_URL = import.meta.env.VITE_API_URL
+
+// Com VITE_API_URL e ?id=<usuaria_id> na URL, lê da API.
+// Sem isso, usa o painel_exemplo.json (formato do CONTRATO.md, seção 4).
+export async function carregarPainel() {
+  const id = new URLSearchParams(window.location.search).get('id')
+  if (!API_URL || !id) return exemplo
+
+  const resp = await fetch(`${API_URL}/painel/${encodeURIComponent(id)}`)
+  if (!resp.ok) throw new Error(`API respondeu ${resp.status}`)
+  return resp.json()
+}
+
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const brlInteiro = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+})
+
+export const reais = (v) => brl.format(v)
+export const reaisInteiro = (v) => brlInteiro.format(v)
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+// "2026-02" -> "fev"
+export const nomeMes = (aaaaMm) => MESES[Number(aaaaMm.slice(5, 7)) - 1]
+
+// "2026-11-28" -> "28/11"
+export const diaMes = (data) => `${data.slice(8, 10)}/${data.slice(5, 7)}`

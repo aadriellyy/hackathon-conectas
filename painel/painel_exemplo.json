@@ -1,0 +1,661 @@
+{
+  "usuaria": {
+    "nome": "Joana",
+    "mei_ativo": true,
+    "cadunico": false
+  },
+  "resumo": {
+    "faturamento_12m": 14200.0,
+    "clientes_distintos": 52,
+    "clientes_recorrentes_pct": 60,
+    "casa_pct": 21,
+    "das_em_dia": true,
+    "projecao_ano": 15800.0,
+    "alerta_limite_mei": false,
+    "nota": 78,
+    "nota_detalhe": [
+      {
+        "criterio": "Regularidade",
+        "pontos": 25,
+        "max": 30
+      },
+      {
+        "criterio": "Clientes recorrentes",
+        "pontos": 18,
+        "max": 25
+      },
+      {
+        "criterio": "Separação casa x negócio",
+        "pontos": 20,
+        "max": 25
+      },
+      {
+        "criterio": "DAS em dia",
+        "pontos": 15,
+        "max": 20
+      }
+    ]
+  },
+  "meses": [
+    {
+      "mes": "2025-12",
+      "negocio_entrada": 1450.0,
+      "negocio_saida": 520.0,
+      "casa": 300.0,
+      "sobra": 930.0
+    },
+    {
+      "mes": "2026-01",
+      "negocio_entrada": 980.0,
+      "negocio_saida": 410.0,
+      "casa": 210.0,
+      "sobra": 570.0
+    },
+    {
+      "mes": "2026-02",
+      "negocio_entrada": 820.0,
+      "negocio_saida": 600.0,
+      "casa": 190.0,
+      "sobra": 220.0
+    },
+    {
+      "mes": "2026-03",
+      "negocio_entrada": 1150.0,
+      "negocio_saida": 430.0,
+      "casa": 240.0,
+      "sobra": 720.0
+    },
+    {
+      "mes": "2026-04",
+      "negocio_entrada": 1200.0,
+      "negocio_saida": 460.0,
+      "casa": 230.0,
+      "sobra": 740.0
+    },
+    {
+      "mes": "2026-05",
+      "negocio_entrada": 1250.0,
+      "negocio_saida": 480.0,
+      "casa": 260.0,
+      "sobra": 770.0
+    },
+    {
+      "mes": "2026-06",
+      "negocio_entrada": 1300.0,
+      "negocio_saida": 500.0,
+      "casa": 250.0,
+      "sobra": 800.0
+    },
+    {
+      "mes": "2026-07",
+      "negocio_entrada": 760.0,
+      "negocio_saida": 540.0,
+      "casa": 220.0,
+      "sobra": 220.0
+    },
+    {
+      "mes": "2026-08",
+      "negocio_entrada": 1100.0,
+      "negocio_saida": 420.0,
+      "casa": 240.0,
+      "sobra": 680.0
+    },
+    {
+      "mes": "2026-09",
+      "negocio_entrada": 1250.0,
+      "negocio_saida": 470.0,
+      "casa": 250.0,
+      "sobra": 780.0
+    },
+    {
+      "mes": "2026-10",
+      "negocio_entrada": 1350.0,
+      "negocio_saida": 490.0,
+      "casa": 270.0,
+      "sobra": 860.0
+    },
+    {
+      "mes": "2026-11",
+      "negocio_entrada": 1590.0,
+      "negocio_saida": 560.0,
+      "casa": 330.0,
+      "sobra": 1030.0
+    }
+  ],
+  "parcela": {
+    "programa_id": "fampe_mulher",
+    "valor_parcela": 280.0,
+    "meses_que_cabe": 10,
+    "meses_total": 12,
+    "por_mes": [
+      {
+        "mes": "2025-12",
+        "sobra": 930.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-01",
+        "sobra": 570.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-02",
+        "sobra": 220.0,
+        "cabe": false
+      },
+      {
+        "mes": "2026-03",
+        "sobra": 720.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-04",
+        "sobra": 740.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-05",
+        "sobra": 770.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-06",
+        "sobra": 800.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-07",
+        "sobra": 220.0,
+        "cabe": false
+      },
+      {
+        "mes": "2026-08",
+        "sobra": 680.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-09",
+        "sobra": 780.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-10",
+        "sobra": 860.0,
+        "cabe": true
+      },
+      {
+        "mes": "2026-11",
+        "sobra": 1030.0,
+        "cabe": true
+      }
+    ]
+  },
+  "mapa": [
+    {
+      "programa_id": "fampe_mulher",
+      "nome": "Fampe Mulher",
+      "elegivel": true,
+      "falta": [],
+      "fonte_url": null
+    },
+    {
+      "programa_id": "acredita_primeiro_passo",
+      "nome": "Acredita no Primeiro Passo",
+      "elegivel": false,
+      "falta": [
+        "estar no CadÚnico"
+      ],
+      "fonte_url": null
+    }
+  ],
+  "lancamentos": [
+    {
+      "id": "77d21e02-ff01-4f99-988c-24c961b1cd22",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-28",
+      "tipo": "entrada",
+      "valor": 150.0,
+      "escopo": "duvida",
+      "categoria": "outros",
+      "pagamento": "pix",
+      "contraparte": "cliente_31",
+      "descricao": "",
+      "origem": "open_finance",
+      "status": "pendente"
+    },
+    {
+      "id": "89fa6a68-8fb5-427b-beb7-99193f22faf8",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-27",
+      "tipo": "entrada",
+      "valor": 30.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_17",
+      "descricao": "bolo de cenoura",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "62801c45-1043-4a10-98ae-43346c12ace8",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-26",
+      "tipo": "saida",
+      "valor": 90.0,
+      "escopo": "duvida",
+      "categoria": "outros",
+      "pagamento": "pix",
+      "contraparte": "fornecedor_7",
+      "descricao": "",
+      "origem": "open_finance",
+      "status": "pendente"
+    },
+    {
+      "id": "ae340454-cac5-468c-a8f4-9481a0a04dc4",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-25",
+      "tipo": "entrada",
+      "valor": 45.0,
+      "escopo": "duvida",
+      "categoria": "outros",
+      "pagamento": "pix",
+      "contraparte": "cliente_12",
+      "descricao": "",
+      "origem": "open_finance",
+      "status": "pendente"
+    },
+    {
+      "id": "c17af08a-1745-46d8-be57-0ddf827050a8",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-23",
+      "tipo": "entrada",
+      "valor": 80.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "dinheiro",
+      "contraparte": "feira",
+      "descricao": "vendi 80 em dinheiro na feira",
+      "origem": "audio",
+      "status": "confirmado"
+    },
+    {
+      "id": "757750a9-a491-40b2-aa1f-ca65e27a984d",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-22",
+      "tipo": "entrada",
+      "valor": 120.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_32",
+      "descricao": "torta de limão",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "5cabcc97-663f-4c97-9562-69f0e5d7b875",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-20",
+      "tipo": "saida",
+      "valor": 75.9,
+      "escopo": "negocio",
+      "categoria": "das",
+      "pagamento": "boleto",
+      "contraparte": "receita_federal",
+      "descricao": "DAS do MEI",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "366eb16f-508e-4ad7-b7c9-3acfe059a0ee",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-17",
+      "tipo": "entrada",
+      "valor": 25.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_14",
+      "descricao": "3 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "27209bdf-1c11-4735-9c71-3d960c0fd195",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-16",
+      "tipo": "entrada",
+      "valor": 50.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "dinheiro",
+      "contraparte": "feira",
+      "descricao": "bolos na feira",
+      "origem": "audio",
+      "status": "confirmado"
+    },
+    {
+      "id": "448aaa9e-66b2-4c5b-90c1-87fcce177b4e",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-12",
+      "tipo": "entrada",
+      "valor": 25.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_15",
+      "descricao": "2 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "2369b584-ff5e-4ff0-bf50-bde4382567b8",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-10",
+      "tipo": "saida",
+      "valor": 140.0,
+      "escopo": "casa",
+      "categoria": "familia",
+      "pagamento": "pix",
+      "contraparte": "mercado_2",
+      "descricao": "compras do mês",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "d7c524a5-5304-417f-af42-e12f3838b326",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-08",
+      "tipo": "entrada",
+      "valor": 120.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_45",
+      "descricao": "3 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "6dadd6c7-95a7-4d79-bf3c-4c06434308bc",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-05",
+      "tipo": "saida",
+      "valor": 180.0,
+      "escopo": "negocio",
+      "categoria": "insumos",
+      "pagamento": "pix",
+      "contraparte": "fornecedor_3",
+      "descricao": "farinha, açúcar e ovos",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "ece66fa2-fd51-46e6-851b-4cf36123fdf7",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-11-03",
+      "tipo": "entrada",
+      "valor": 30.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_11",
+      "descricao": "torta de limão",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "35a240ae-5af3-4553-9ec4-2e0829a3b2e9",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-27",
+      "tipo": "entrada",
+      "valor": 60.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_41",
+      "descricao": "10 brigadeiros",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "47294739-614f-43d7-99db-3ad0ddd1dfb2",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-22",
+      "tipo": "entrada",
+      "valor": 45.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_6",
+      "descricao": "bolo de cenoura",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "9bf00273-1247-4f57-a5e5-a5abaefcfad8",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-20",
+      "tipo": "saida",
+      "valor": 75.9,
+      "escopo": "negocio",
+      "categoria": "das",
+      "pagamento": "boleto",
+      "contraparte": "receita_federal",
+      "descricao": "DAS do MEI",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "3a578a8e-a948-4d99-8bbb-259911ce5dd2",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-17",
+      "tipo": "entrada",
+      "valor": 80.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_13",
+      "descricao": "encomenda de aniversário",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "5c941cf0-dc98-42c1-a2ac-f72f9e574f7a",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-12",
+      "tipo": "entrada",
+      "valor": 80.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_19",
+      "descricao": "encomenda de aniversário",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "baa80dd4-88bd-4407-abcf-be01a28defe3",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-10",
+      "tipo": "saida",
+      "valor": 140.0,
+      "escopo": "casa",
+      "categoria": "familia",
+      "pagamento": "pix",
+      "contraparte": "mercado_2",
+      "descricao": "compras do mês",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "142c3fe8-60e7-4113-ac1b-8ca1f91e1d4c",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-08",
+      "tipo": "entrada",
+      "valor": 60.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_35",
+      "descricao": "2 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "efc89849-b3aa-4efe-8458-a885ab9099a4",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-05",
+      "tipo": "saida",
+      "valor": 180.0,
+      "escopo": "negocio",
+      "categoria": "insumos",
+      "pagamento": "pix",
+      "contraparte": "fornecedor_3",
+      "descricao": "farinha, açúcar e ovos",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "bacfb3d0-0b1f-4163-8e9f-f57f43b7a3a6",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-10-03",
+      "tipo": "entrada",
+      "valor": 45.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_23",
+      "descricao": "3 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "b2b9437a-28df-4ec4-8e4a-2bbdc241330b",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-27",
+      "tipo": "entrada",
+      "valor": 45.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_52",
+      "descricao": "2 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "96da1dac-72ff-4d2a-b86e-cbe06b65a6a4",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-22",
+      "tipo": "entrada",
+      "valor": 120.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_45",
+      "descricao": "3 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "562b0f79-c374-49ee-b50b-ea63371ecd7b",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-20",
+      "tipo": "saida",
+      "valor": 75.9,
+      "escopo": "negocio",
+      "categoria": "das",
+      "pagamento": "boleto",
+      "contraparte": "receita_federal",
+      "descricao": "DAS do MEI",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "b74d0fb1-32e7-4629-8fad-c1a606cb0fb3",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-17",
+      "tipo": "entrada",
+      "valor": 30.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_33",
+      "descricao": "3 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "37f8a88b-17fc-495a-87a0-ca6e0822e8f3",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-12",
+      "tipo": "entrada",
+      "valor": 25.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_38",
+      "descricao": "torta de limão",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "18c26797-6142-4a7d-97be-31111a2a73ed",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-10",
+      "tipo": "saida",
+      "valor": 140.0,
+      "escopo": "casa",
+      "categoria": "familia",
+      "pagamento": "pix",
+      "contraparte": "mercado_2",
+      "descricao": "compras do mês",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "8b9d2434-e465-4150-bd9c-66b3ad3c2d6d",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-08",
+      "tipo": "entrada",
+      "valor": 30.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_48",
+      "descricao": "2 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "27cd8130-4722-4389-971a-a8766c307511",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-05",
+      "tipo": "saida",
+      "valor": 180.0,
+      "escopo": "negocio",
+      "categoria": "insumos",
+      "pagamento": "pix",
+      "contraparte": "fornecedor_3",
+      "descricao": "farinha, açúcar e ovos",
+      "origem": "open_finance",
+      "status": "confirmado"
+    },
+    {
+      "id": "392456de-3eb1-4b90-8668-5257bdd640fb",
+      "usuaria_id": "00000000-0000-4000-8000-000000000001",
+      "data": "2026-09-03",
+      "tipo": "entrada",
+      "valor": 120.0,
+      "escopo": "negocio",
+      "categoria": "vendas",
+      "pagamento": "pix",
+      "contraparte": "cliente_8",
+      "descricao": "2 bolos de pote",
+      "origem": "open_finance",
+      "status": "confirmado"
+    }
+  ]
+}
