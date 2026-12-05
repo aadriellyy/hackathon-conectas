@@ -387,6 +387,18 @@ main:focus {
   color: var(--verde);
 }
 
+.selo--branco-declarado {
+  color: var(--laranja-escuro);
+}
+
+.arco__partes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
 .tag {
   display: inline-block;
   white-space: nowrap;
@@ -705,6 +717,13 @@ main:focus {
   border-radius: inherit;
   background: var(--rosa);
   transition: width 1.1s var(--suave) 0.4s;
+}
+
+.nota__explicacao {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--tinta-suave);
 }
 
 .nota__pontos {
@@ -1449,8 +1468,16 @@ main:focus {
     grid-template-columns: 1.8fr 1fr;
   }
 
+  /* o gráfico cresce até a altura da Nota ao lado */
+  .grade--grafico > .cartao:first-child {
+    display: flex;
+    flex-direction: column;
+  }
+
   .grafico {
-    height: 240px;
+    flex: 1;
+    height: auto;
+    min-height: 240px;
   }
 
   .nota__corpo {

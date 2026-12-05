@@ -1,3 +1,5 @@
+import { vendasDeclaradas } from '../dados.js'
+
 // Leitura em voz alta do resumo do painel, com a voz do próprio aparelho
 // (Web Speech API). Nada é enviado para fora.
 
@@ -17,13 +19,17 @@ function lista(itens) {
 
 // Texto curto, em frases simples, com o que importa do painel.
 export function textoDoPainel({ usuaria, resumo, parcela, mapa, lancamentos }) {
+  const declarado = vendasDeclaradas(lancamentos)
   const frases = [
     `Olá, ${usuaria.nome}. Este é o resumo do seu negócio nos últimos 12 meses.`,
-    `Você vendeu ${reais(resumo.faturamento_12m)}. Esse valor veio do banco e está verificado.`,
+    declarado > 0
+      ? `Você vendeu ${reais(resumo.faturamento_12m)}. ${reais(resumo.faturamento_12m - declarado)} vieram do banco e estão verificados. ${reais(declarado)} foram você que contou.`
+      : `Você vendeu ${reais(resumo.faturamento_12m)}. Esse valor veio do banco e está verificado.`,
     `Foram ${resumo.clientes_distintos} clientes diferentes. ${resumo.clientes_recorrentes_pct} por cento voltaram a comprar.`,
-    `${resumo.casa_pct} por cento do que entrou foi para a casa.`,
+    `${resumo.casa_pct} por cento do que saiu da sua conta foi para a casa.`,
     resumo.das_em_dia ? 'O DAS, o imposto do MEI, está em dia.' : 'Atenção: o DAS, o imposto do MEI, está atrasado.',
     `Sua Nota de Constância é ${resumo.nota} de 100.`,
+    ...resumo.nota_detalhe.filter((c) => c.explicacao).map((c) => `${c.criterio}: ${c.explicacao}`),
   ]
 
   if (parcela) {

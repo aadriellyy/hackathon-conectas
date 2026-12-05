@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto } from './dados.js'
+import { carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto, vendasDeclaradas } from './dados.js'
 import { useContagem } from './animacao.js'
 import { Oculto, SeloOrigem, Secao } from './pecas.jsx'
 import { Lancamentos } from './Lancamentos.jsx'
@@ -28,7 +28,7 @@ export default function App() {
       </a>
       <Navegacao painel={painel} />
       <main id="conteudo" className="pagina" tabIndex={-1}>
-        <Abertura usuaria={usuaria} resumo={resumo} />
+        <Abertura usuaria={usuaria} resumo={resumo} lancamentos={lancamentos} />
         <Numeros resumo={resumo} />
         <div className="grade grade--grafico">
           <GraficoMeses meses={meses} />
@@ -126,7 +126,10 @@ function Navegacao({ painel }) {
   )
 }
 
-function Abertura({ usuaria, resumo }) {
+function Abertura({ usuaria, resumo, lancamentos }) {
+  const declarado = vendasDeclaradas(lancamentos)
+  const verificado = resumo.faturamento_12m - declarado
+
   return (
     <Secao as="header" className="abertura">
       {(visivel) => (
@@ -152,7 +155,20 @@ function Abertura({ usuaria, resumo }) {
               <p className="arco__numero">
                 <Numero valor={resumo.faturamento_12m} ativo={visivel} formato={reaisInteiro} />
               </p>
-              <SeloOrigem origem="open_finance" claro />
+              {declarado > 0 ? (
+                <p className="arco__partes">
+                  <span className="selo selo--branco">
+                    <span aria-hidden="true">✅ </span>
+                    {reaisInteiro(verificado)} verificado
+                  </span>
+                  <span className="selo selo--branco selo--branco-declarado">
+                    <span aria-hidden="true">🗣️ </span>
+                    {reaisInteiro(declarado)} declarado
+                  </span>
+                </p>
+              ) : (
+                <SeloOrigem origem="open_finance" claro />
+              )}
             </div>
             <SeloGiratorio texto="veio do banco ✺ open finance ✺ " />
           </div>
@@ -182,7 +198,7 @@ function Numeros({ resumo }) {
       cor: 'rosa-claro',
       valor: resumo.casa_pct,
       sufixo: '%',
-      rotulo: 'do que entrou foi para a casa',
+      rotulo: 'do que saiu da conta foi para a casa',
     },
   ]
 
@@ -337,6 +353,7 @@ function Nota({ resumo }) {
                       {c.pontos} de {c.max} pontos
                     </Oculto>
                   </span>
+                  {c.explicacao && <span className="nota__explicacao">{c.explicacao}</span>}
                 </li>
               ))}
             </ul>
