@@ -52,6 +52,18 @@ ERRO_GERAL = "Ops, algo deu errado do meu lado. Tente de novo daqui a pouco."
 
 BOTAO_CERTO = "👍 Certo"
 BOTAO_CORRIGIR = "✏️ Corrigir"
+BOTAO_NEGOCIO = "💼 Negócio"
+BOTAO_CASA = "🏠 Casa"
+
+RESUMO_ANTIGO = (
+    "Esse resumo é antigo e eu não gravei nada dele. "
+    "Confira o último resumo que mandei."
+)
+
+ANOTADO_COM_DUVIDA = (
+    "Anotado! ✅\n"
+    "Depois eu pergunto se o que ficou em dúvida foi do negócio ou da casa."
+)
 
 IA_OCUPADA = (
     "Estou com muita gente falando comigo agora. 😅\n"
@@ -102,5 +114,8 @@ def resumo(itens: list[dict], transcricao: str | None = None, hoje: str | None =
             a, m, d = it["data"].split("-")
             linha += f" · dia {d}/{m}"
         linhas.append(linha)
-    linhas.append("\nEstá certo?")
+    if any(it["escopo"] == "duvida" for it in itens):
+        linhas.append("\nOs valores estão certos? Se sim, me diga: foi do negócio ou da casa?")
+    else:
+        linhas.append("\nEstá certo?")
     return "\n".join(linhas)

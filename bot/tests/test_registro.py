@@ -213,3 +213,74 @@ def test_apagar_limpa_pendente():
     nucleo.responder(Entrada("1", "apagar meus dados"))
     nucleo.responder(Entrada("1", textos.BOTAO_APAGAR))
     assert nucleo.pendentes == {} and repo.lancamentos == []
+
+
+# --- revisão da Dri no #18 ---
+
+def test_botao_de_resumo_antigo_nao_confirma_o_novo():
+    nucleo, repo, extrator = pronto([{**ITEM_BOLO, "valor": 20.0}])
+    r20 = nucleo.responder(Entrada("1", "vendi 20"))
+    extrator.itens = [{**ITEM_BOLO, "valor": 30.0}]
+    r30 = nucleo.responder(Entrada("1", "vendi 30"))
+    assert r20.ref and r30.ref and r20.ref != r30.ref
+    # Ela toca 👍 no resumo dos 20.
+    r = nucleo.responder(Entrada("1", textos.BOTAO_CERTO, ref=r20.ref))
+    assert r.texto == textos.RESUMO_ANTIGO
+    assert repo.lancamentos == []
+    # O 👍 do resumo certo grava os 30.
+    nucleo.responder(Entrada("1", textos.BOTAO_CERTO, ref=r30.ref))
+    assert [l["valor"] for l in repo.lancamentos] == [30.0]
+
+
+def test_botao_depois_de_gravado_nao_grava_de_novo():
+    nucleo, repo, _ = pronto()
+    r = nucleo.responder(Entrada("1", "vendi 60"))
+    nucleo.responder(Entrada("1", textos.BOTAO_CERTO, ref=r.ref))
+    assert nucleo.responder(Entrada("1", textos.BOTAO_CERTO, ref=r.ref)).texto == textos.RESUMO_ANTIGO
+    assert len(repo.lancamentos) == 1
+
+
+ITEM_DUVIDA = {**ITEM_BOLO, "tipo": "saida", "valor": 80.0, "escopo": "duvida",
+               "categoria": "juros", "pagamento": None, "descricao": "juros do cartão"}
+
+
+def test_duvida_mostra_botoes_negocio_e_casa():
+    nucleo, _, _ = pronto([ITEM_DUVIDA])
+    r = nucleo.responder(Entrada("1", "paguei 80 de juros do cartão"))
+    assert r.botoes == [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_CORRIGIR]
+    assert "negócio ou da casa?" in r.texto
+
+
+def test_duvida_resolvida_pelo_botao_casa():
+    nucleo, repo, _ = pronto([ITEM_BOLO, ITEM_DUVIDA])
+    r = nucleo.responder(Entrada("1", "vendi 60 e paguei 80 de juros"))
+    nucleo.responder(Entrada("1", textos.BOTAO_CASA, ref=r.ref))
+    escopos = {l["descricao"]: (l["escopo"], l["status"]) for l in repo.lancamentos}
+    assert escopos == {"3 bolos": ("negocio", "confirmado"), "juros do cartão": ("casa", "confirmado")}
+
+
+def test_duvida_resolvida_escrevendo():
+    nucleo, repo, _ = pronto([ITEM_DUVIDA])
+    nucleo.responder(Entrada("1", "paguei 80 de juros do cartão"))
+    nucleo.responder(Entrada("1", "do negócio"))
+    assert repo.lancamentos[0]["escopo"] == "negocio"
+
+
+def test_duvida_confirmada_sem_gaveta_fica_pendente():
+    nucleo, repo, _ = pronto([ITEM_BOLO, ITEM_DUVIDA])
+    nucleo.responder(Entrada("1", "vendi 60 e paguei 80 de juros"))
+    r = nucleo.responder(Entrada("1", "certo"))
+    assert r.texto == textos.ANOTADO_COM_DUVIDA
+    status = {l["descricao"]: (l["escopo"], l["status"]) for l in repo.lancamentos}
+    assert status == {"3 bolos": ("negocio", "confirmado"), "juros do cartão": ("duvida", "pendente")}
+
+
+def test_callback_cabe_em_64_bytes_e_volta_igual():
+    from canal_telegram import _ler_botao, _teclado
+    from nucleo import Resposta
+    rotulos = [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_CORRIGIR, textos.BOTAO_CERTO]
+    teclado = _teclado(Resposta("x", rotulos, "a1b2c3"))
+    for botao, rotulo in zip(teclado.inline_keyboard[0], rotulos):
+        assert len(botao.callback_data.encode()) <= 64
+        assert _ler_botao(botao.callback_data) == ("a1b2c3", rotulo)
+    assert _ler_botao(textos.BOTAO_ACEITO) == (None, textos.BOTAO_ACEITO)

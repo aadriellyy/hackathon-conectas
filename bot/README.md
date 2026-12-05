@@ -46,6 +46,13 @@ Só no 👍 grava em `lancamentos` (`origem = audio`, `status = confirmado`, `co
 Se ela mandar outra mensagem em vez de tocar no botão, a nova substitui a pendente: é o jeito de corrigir.
 Os pendentes ficam na memória do bot (se o bot reiniciar, ela precisa mandar de novo).
 
+Cada resumo tem um `ref` curto que vai no botão (`callback_data = "ref|rótulo"`). Botão de resumo antigo
+não grava nada: o bot avisa que o resumo é antigo.
+
+Item em dúvida (a IA não sabe se é negócio ou casa): os botões viram 💼 Negócio / 🏠 Casa / ✏️ Corrigir,
+e a escolha vale para os itens em dúvida daquela mensagem. Se ela confirmar escrevendo ("certo") sem escolher,
+o item vai com `escopo = duvida` e `status = pendente`, como no importador do Open Finance, e entra nas perguntas da #4.
+
 Precisa de `GEMINI_API_KEY` no `.env` (https://aistudio.google.com/apikey). O modelo principal é `gemini-3.5-flash-lite` (rápido, mais cota grátis)
 e o reserva é `gemini-3.8-flash`: se o principal der cota estourada (429) ou ficar ocupado (503),
 o bot tenta o reserva; se os dois falharem, pede para ela mandar de novo em 1 minuto.

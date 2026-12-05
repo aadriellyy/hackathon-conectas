@@ -7,6 +7,7 @@ e mostre a Resposta.
 
 import logging
 import re
+import uuid
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable
@@ -23,12 +24,20 @@ class Entrada:
     contato: str  # id da conversa no canal (chat_id do Telegram, número do WhatsApp)
     texto: str | None = None
     audio: bytes | None = None  # áudio .ogg, como chega do Telegram
+    ref: str | None = None  # quando ela toca um botão: o ref da Resposta que tinha o botão
 
 
 @dataclass
 class Resposta:
     texto: str
     botoes: list[str] = field(default_factory=list)  # o canal devolve o rótulo tocado como texto
+    ref: str | None = None  # o canal devolve junto com o botão, para saber de qual resumo ele é
+
+
+@dataclass
+class Pendente:
+    ref: str
+    itens: list[dict]
 
 
 # (texto, audio, hoje) -> Extracao. Em produção é o ExtratorGemini; nos testes, uma função falsa.
@@ -37,6 +46,11 @@ Extrator = Callable[[str | None, bytes | None, date], Extracao]
 PALAVRAS_ACEITE = {"aceito", "aceitar", "sim", "concordo", "ok"}
 PALAVRAS_CERTO = {textos.BOTAO_CERTO.lower(), "👍", "certo", "sim", "isso", "ok", "confirmo", "pode gravar"}
 PALAVRAS_CORRIGIR = {textos.BOTAO_CORRIGIR.lower(), "corrigir", "não", "nao", "errado", "tá errado", "ta errado"}
+PALAVRAS_GAVETA = {
+    textos.BOTAO_NEGOCIO.lower(): "negocio", "negócio": "negocio", "negocio": "negocio",
+    "do negócio": "negocio", "do negocio": "negocio",
+    textos.BOTAO_CASA.lower(): "casa", "casa": "casa", "da casa": "casa",
+}
 
 # Só termos de golpe: "código de barras" do boleto não conta.
 MENCIONA_SENHA = re.compile(
@@ -56,7 +70,7 @@ class Nucleo:
         self.extrator = extrator
         self.hoje = hoje
         # Itens esperando o 👍, por usuária. Só vão para o banco depois da confirmação.
-        self.pendentes: dict[str, list[dict]] = {}
+        self.pendentes: dict[str, Pendente] = {}
         self.confirmando_apagar: set[str] = set()  # usuárias que pediram para apagar
 
     def responder(self, entrada: Entrada) -> Resposta:
@@ -91,9 +105,17 @@ class Nucleo:
             self.confirmando_apagar.add(usuaria_id)
             return Resposta(textos.CONFIRMAR_APAGAR, [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR])
 
+        # Botão de um resumo que já foi substituído: não confirma o resumo novo por engano.
+        if entrada.ref is not None:
+            atual = self.pendentes.get(usuaria_id)
+            if atual is None or atual.ref != entrada.ref:
+                return Resposta(textos.RESUMO_ANTIGO)
+
         if not entrada.audio:
             if texto in PALAVRAS_CERTO:
                 return self._confirmar(usuaria_id)
+            if texto in PALAVRAS_GAVETA and usuaria_id in self.pendentes:
+                return self._confirmar(usuaria_id, gaveta=PALAVRAS_GAVETA[texto])
             if texto in PALAVRAS_CORRIGIR:
                 self.pendentes.pop(usuaria_id, None)
                 return Resposta(textos.PEDIR_CORRECAO)
@@ -122,31 +144,44 @@ class Nucleo:
             return Resposta(textos.NAO_ENTENDI_VALOR)
 
         # Mensagem nova substitui o que estava pendente: é assim que ela corrige.
-        self.pendentes[usuaria_id] = extracao.itens
+        # O ref novo invalida os botões do resumo anterior.
+        pendente = Pendente(ref=uuid.uuid4().hex[:6], itens=extracao.itens)
+        self.pendentes[usuaria_id] = pendente
         transcricao = extracao.transcricao if entrada.audio else None
-        return Resposta(
-            textos.resumo(extracao.itens, transcricao, hoje.isoformat()),
-            [textos.BOTAO_CERTO, textos.BOTAO_CORRIGIR],
-        )
+        if any(it["escopo"] == "duvida" for it in extracao.itens):
+            botoes = [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_CORRIGIR]
+        else:
+            botoes = [textos.BOTAO_CERTO, textos.BOTAO_CORRIGIR]
+        return Resposta(textos.resumo(extracao.itens, transcricao, hoje.isoformat()), botoes, pendente.ref)
 
-    def _confirmar(self, usuaria_id: str) -> Resposta:
-        itens = self.pendentes.pop(usuaria_id, None)
-        if not itens:
+    def _confirmar(self, usuaria_id: str, gaveta: str | None = None) -> Resposta:
+        """Grava a pendente. gaveta ('negocio' ou 'casa') resolve os itens em dúvida."""
+        pendente = self.pendentes.pop(usuaria_id, None)
+        if not pendente:
             return Resposta(textos.NADA_PENDENTE)
-        linhas = [
-            {
+        linhas = []
+        for it in pendente.itens:
+            linha = {
                 **it,
                 "usuaria_id": usuaria_id,
                 "contraparte": None,  # áudio/texto: nunca guardamos nome de cliente
                 "origem": "audio",  # vale para áudio e texto (CONTRATO.md)
                 "status": "confirmado",
             }
-            for it in itens
-        ]
+            if it["escopo"] == "duvida":
+                if gaveta:
+                    linha["escopo"] = gaveta
+                else:
+                    # Como no importador do Open Finance: dúvida fica pendente
+                    # e entra nas perguntas das duas gavetas (#4).
+                    linha["status"] = "pendente"
+            linhas.append(linha)
         try:
             self.repo.gravar_lancamentos(linhas)
         except Exception:
-            self.pendentes[usuaria_id] = itens  # deixa ela tentar o 👍 de novo
+            self.pendentes[usuaria_id] = pendente  # deixa ela tentar o 👍 de novo
             raise
         log.info("Gravados %d lançamentos", len(linhas))
+        if any(l["status"] == "pendente" for l in linhas):
+            return Resposta(textos.ANOTADO_COM_DUVIDA)
         return Resposta(textos.ANOTADO)
