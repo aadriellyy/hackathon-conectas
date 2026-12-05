@@ -242,14 +242,18 @@ function Numeros({ resumo }) {
                 <span className="ladrilho__rotulo">{b.rotulo}</span>
               </li>
             ))}
+            {/* Sem tom de bronca: "em aberto", cor neutra e onde pagar. */}
             <li
-              className={`ladrilho ${resumo.das_em_dia ? 'ladrilho--verde' : 'ladrilho--alerta'}`}
+              className={`ladrilho ${resumo.das_em_dia ? 'ladrilho--verde' : 'ladrilho--pessego'}`}
               style={{ '--i': 3 }}
             >
               <span className="ladrilho__numero ladrilho__numero--texto">
-                {resumo.das_em_dia ? 'Em dia' : 'Atrasado'}
+                {resumo.das_em_dia ? 'Em dia' : 'Em aberto'}
               </span>
-              <span className="ladrilho__rotulo">DAS, o imposto do MEI</span>
+              <span className="ladrilho__rotulo">
+                DAS, o imposto do MEI
+                {!resumo.das_em_dia && <span className="ladrilho__dica">Dá para pagar em gov.br/mei</span>}
+              </span>
             </li>
           </ul>
         </>

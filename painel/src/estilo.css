@@ -526,6 +526,12 @@ main:focus {
   color: var(--verde);
 }
 
+.ladrilho__dica {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
 .ladrilho--alerta {
   background: var(--vermelho-suave);
   color: var(--vermelho);
