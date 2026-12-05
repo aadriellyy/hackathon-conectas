@@ -8,6 +8,9 @@ import './ajuda.css'
 
 const AjudaContexto = createContext(() => {})
 
+// "R$ 81" nunca quebra entre o "R$" e o número
+const semQuebra = (t) => t.replace(/R\$ (?=\d)/g, 'R$\u00a0')
+
 export function AjudaProvider({ children }) {
   const dialogo = useRef(null)
 
@@ -99,11 +102,11 @@ function Pergunta({ p }) {
           Array.isArray(bloco) ? (
             <ul key={i}>
               {bloco.map((t) => (
-                <li key={t}>{t}</li>
+                <li key={t}>{semQuebra(t)}</li>
               ))}
             </ul>
           ) : (
-            <p key={i}>{bloco}</p>
+            <p key={i}>{semQuebra(bloco)}</p>
           ),
         )}
         {p.fontes?.length > 0 && (

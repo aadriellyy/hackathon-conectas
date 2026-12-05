@@ -47,7 +47,7 @@ O botão **Gerar meu dossiê** (na abertura e depois do Mapa) abre `#dossie`: um
 
 O botão **? Ajuda**, fixo no canto da tela (no painel e no dossiê), abre perguntas curtas que abrem e fecham: o que é o Caixa no Zap e o painel, Open Finance, verificado x declarado, Nota de Constância, faturamento x lucro, MEI, DAS, Bolsa Família, CET, garantia, Fampe e como fugir de dívida cara. Os **?** pequenos ao lado dos termos (MEI, DAS, CET, Fampe, Nota...) abrem direto a pergunta daquele termo.
 
-O texto fica em `src/ajuda/conteudo.js`: dá para editar sem mexer no layout. Regra de MEI, DAS, Fampe, Bolsa Família, CET e Open Finance só com fonte oficial, com link e data de conferência (campo `fontes`). Os valores mudam (salário mínimo, limite do MEI): confira de novo antes da demo.
+O texto fica em `src/ajuda/conteudo.json`: dá para editar sem mexer no layout. O bot lê o mesmo arquivo para responder "o que é DAS?" (pelo `id` ou pelos `outros_nomes` de cada pergunta). Regra de MEI, DAS, Fampe, Bolsa Família, CET e Open Finance só com fonte oficial, com link e data de conferência (campo `fontes`). Os valores mudam (salário mínimo, limite do MEI): confira de novo antes da demo.
 
 ## Acessibilidade
 
@@ -75,7 +75,7 @@ Para leitor de tela: o gráfico tem uma tabela escondida com os mesmos números,
 | `src/dados.js` | Carrega da API ou do exemplo; formata reais e meses |
 | `src/animacao.js` | Entrada das seções e números que contam |
 | `src/estilo.css` | Visual do painel |
-| `src/ajuda/` | Botão de ajuda, perguntas e o conteúdo (`conteudo.js`) |
+| `src/ajuda/` | Botão de ajuda, perguntas e o conteúdo (`conteudo.json`, lido também pelo bot) |
 | `src/acessibilidade/` | Painel de ajustes, preferências, voz (`ouvir.js`) e Libras (`libras.js`) |
 
 ## Sobre o `painel_exemplo.json`

@@ -346,10 +346,10 @@ function Nota({ resumo }) {
     <Secao className="cartao cartao--rosa nota" aria-labelledby="titulo-nota">
       {(visivel) => (
         <>
-          <h2 id="titulo-nota">
-            Nota de Constância
+          <div className="titulo-com-ajuda">
+            <h2 id="titulo-nota">Nota de Constância</h2>
             <TermoAjuda id="nota" />
-          </h2>
+          </div>
           <div className="nota__corpo">
             <div className="nota__anel">
               <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -410,10 +410,12 @@ function Parcela({ parcela, nomePrograma }) {
       <Brilho className="faixa__brilho" />
       <div className="faixa__cabeca">
         <div>
-          <h2 id="titulo-parcela" className="titulo-secao titulo-secao--claro">
-            A parcela cabe?
+          <div className="titulo-com-ajuda">
+            <h2 id="titulo-parcela" className="titulo-secao titulo-secao--claro">
+              A parcela cabe?
+            </h2>
             <TermoAjuda id="parcela" claro />
-          </h2>
+          </div>
           <p className="faixa__sub">
             Parcela de <strong>{reais(parcela.valor_parcela)}</strong>
             {nomePrograma && <> no {nomePrograma}</>}, testada com o que sobrou em cada mês.
@@ -493,10 +495,10 @@ function Mapa({ mapa }) {
             </span>
             <div className="programa__corpo">
               <div className="programa__topo">
-                <h3 id={`programa-${p.programa_id}`}>
-                  {p.nome}
+                <div className="titulo-com-ajuda">
+                  <h3 id={`programa-${p.programa_id}`}>{p.nome}</h3>
                   {/fampe/i.test(p.nome) && <TermoAjuda id="fampe" />}
-                </h3>
+                </div>
                 <span className={p.elegivel ? 'pilula pilula--verde' : 'pilula pilula--pessego'}>
                   {p.elegivel ? 'Você pode pedir' : 'Ainda falta'}
                 </span>
