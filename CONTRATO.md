@@ -97,7 +97,7 @@ Lista de programas de crédito. Preenchido a partir da tabela da Gabi, **só com
     "alerta_limite_mei": false,
     "nota": 78,
     "nota_detalhe": [
-      { "criterio": "Regularidade", "pontos": 25, "max": 30 }
+      { "criterio": "Regularidade", "pontos": 25, "max": 30, "explicacao": "Você vendeu em 46 de 53 semanas." }
     ]
   },
   "meses": [
@@ -120,5 +120,6 @@ Lista de programas de crédito. Preenchido a partir da tabela da Gabi, **só com
 
 - Valores em reais, números com ponto decimal.
 - `mes` no formato `AAAA-MM`, do mais antigo para o mais recente.
+- `nota_detalhe[].explicacao`: frase curta em português simples, que o painel mostra e lê em voz alta.
 - `sobra` = `negocio_entrada - negocio_saida`. Uma parcela "cabe" no mês se `valor_parcela <= sobra`.
 - A API gera um `painel/painel_exemplo.json` neste formato para o painel trabalhar sem depender dela.
