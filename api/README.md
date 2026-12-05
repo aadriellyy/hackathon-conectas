@@ -122,3 +122,49 @@ python -m unittest -v               # inclui janeiro e fevereiro conferidos à m
 Joana (MEI, sem CadÚnico, quer R$ 5.000): o mapa indica o **Fampe Mulher**, e o Acredita mostra "estar no CadÚnico". Parcela de **R$ 277,78**, que **cabe em 10 de 12 meses** (não cabe em janeiro e fevereiro). Ela pagou R$ 47,38 de juros do cartão. Antes de o bot confirmar o MEI, o Fampe mostra "virar MEI" e não há parcela.
 
 Campos que não estão no CONTRATO.md (precisam de PR no contrato): `mapa[].taxa_texto`, `parcela.prazo_meses`, `parcela.juros_pagos_12m`, `parcela.explicacao` e `parcela.comparacao`.
+
+## Endpoint `GET /painel/{usuaria_id}` (issue #9)
+
+```bash
+uvicorn main:app --reload        # de dentro de api/; abre em http://localhost:8000
+```
+
+- `GET /painel/{usuaria_id}` devolve `usuaria`, `resumo`, `meses`, `parcela`, `mapa` e `lancamentos`, no formato da seção 4 do [CONTRATO.md](../CONTRATO.md). A conta é feita em `painel.py` (`montar_painel`), que junta `regras/resumo.py` e `regras/mapa.py`.
+- `lancamentos`: do começo da janela de 12 meses até hoje, do mais recente para o mais antigo.
+- "Hoje" é a data de Brasília, mesmo que o servidor esteja em UTC. Para testar ou ensaiar a demo com números fixos, use `?hoje=2026-12-05`.
+- Respostas: `404` se a usuária não existe e `422` se o id não é um uuid.
+- **CORS** liberado para o painel chamar a API pelo navegador. Para restringir, coloque `CORS_ORIGINS=https://endereco-do-painel` no `.env`.
+- Documentação automática em `http://localhost:8000/docs`.
+- `parcela` vem `null` enquanto a usuária não pode pedir nenhum programa. A Joana do Supabase só passa a ter parcela depois de o bot confirmar o MEI (passo 4 do roteiro). O painel já trata isso.
+
+### `painel/painel_exemplo.json`
+
+Gerado pelo mesmo cálculo da API, sobre o extrato fictício da Joana mais o áudio da feira (declarado), com hoje = 05/12/2026 e o MEI já confirmado:
+
+```bash
+python -m painel                  # regrava painel/painel_exemplo.json
+```
+
+Um teste (`tests/test_painel.py`) falha se o arquivo commitado ficar diferente do que a API gera. Se ele falhar, rode o comando acima e commite o arquivo.
+
+### Colocar no ar para a integração
+
+**Opção 1, Render (fica no ar):** New > Web Service > este repositório, com:
+
+| Campo | Valor |
+| --- | --- |
+| Root Directory | `api` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Environment | `SUPABASE_URL` e `SUPABASE_SERVICE_KEY` (os mesmos do `.env`) |
+
+No plano grátis, o Render "dorme" depois de 15 minutos sem uso, e o primeiro pedido demora cerca de 1 minuto. Abra a URL uns minutos antes da demo.
+
+**Opção 2, ngrok (rápido, só enquanto o seu computador estiver ligado):**
+
+```bash
+uvicorn main:app --port 8000
+ngrok http 8000                   # em outro terminal; copie o endereço https://....ngrok-free.app
+```
+
+Depois, no painel, coloque `VITE_API_URL=<endereço da API>` no `.env` dele e abra com `?id=<usuaria_id>`. O bot usa o mesmo endereço em `API_URL`.
