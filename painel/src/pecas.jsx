@@ -42,3 +42,19 @@ export function IconeBaixar() {
     </svg>
   )
 }
+
+// Seta para a esquerda desenhada no centro do quadro (o caractere "←" fica torto conforme a fonte).
+export function IconeVoltar({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M19 12H5m0 0 6-6m-6 6 6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

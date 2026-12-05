@@ -56,6 +56,12 @@
   transition: transform 0.2s ease;
 }
 
+.dossie-voltar__icone {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
 .dossie-voltar:hover .dossie-voltar__seta {
   transform: translateX(-3px);
 }

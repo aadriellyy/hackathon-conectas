@@ -11,7 +11,7 @@ import {
   usandoExemplo,
 } from '../dados.js'
 import { baixarCsv, nomeDoArquivo } from '../csv.js'
-import { IconeBaixar } from '../pecas.jsx'
+import { IconeBaixar, IconeVoltar } from '../pecas.jsx'
 import './dossie.css'
 
 /* Selo de origem de um número do dossiê.
@@ -108,7 +108,7 @@ export function Dossie({ painel }) {
       <nav className="dossie-barra" aria-label="Ações do dossiê">
         <a className="dossie-voltar" href="#">
           <span className="dossie-voltar__seta" aria-hidden="true">
-            ←
+            <IconeVoltar className="dossie-voltar__icone" />
           </span>
           <span className="dossie-voltar__texto">Voltar ao painel</span>
         </a>
