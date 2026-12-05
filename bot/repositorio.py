@@ -1,0 +1,123 @@
+"""Acesso aos dados (tabelas do CONTRATO.md).
+
+Com SUPABASE_URL e SUPABASE_SERVICE_KEY no .env, usa o Supabase.
+Sem eles, guarda tudo em memória: serve para rodar o bot e os testes sem banco.
+"""
+
+import uuid
+from typing import Protocol
+
+
+class Repositorio(Protocol):
+    def usuaria_por_chat(self, chat_id: str) -> str | None:
+        """Devolve o id da usuária ou None se ela ainda não aceitou."""
+
+    def criar_usuaria(self, chat_id: str) -> str:
+        """Cria a usuária (só depois do aceite) e devolve o id."""
+
+    def gravar_lancamentos(self, linhas: list[dict]) -> None:
+        """Grava linhas na tabela lancamentos."""
+
+    def apagar_usuaria(self, usuaria_id: str) -> None:
+        """Apaga a usuária; os lançamentos dela vão junto (on delete cascade)."""
+
+    def listar_duvidas(self, usuaria_id: str) -> list[dict]:
+        """Lançamentos com escopo = duvida ainda sem resposta, do mais novo para o mais antigo."""
+
+    def resolver_duvida(self, lancamento_id: str, escopo: str) -> None:
+        """Grava a resposta dela: escopo negocio ou casa, status confirmado."""
+
+    def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
+        """Grava o CNPJ (só dígitos) e se ela é MEI ativa, conforme a BrasilAPI."""
+
+
+class RepositorioMemoria:
+    def __init__(self):
+        self.usuarias: dict[str, str] = {}  # chat_id -> id
+        self.lancamentos: list[dict] = []
+        self.perfis: dict[str, dict] = {}  # id -> {cnpj, mei_ativo}
+
+    def usuaria_por_chat(self, chat_id: str) -> str | None:
+        return self.usuarias.get(chat_id)
+
+    def criar_usuaria(self, chat_id: str) -> str:
+        if chat_id not in self.usuarias:
+            self.usuarias[chat_id] = str(uuid.uuid4())
+        return self.usuarias[chat_id]
+
+    def gravar_lancamentos(self, linhas: list[dict]) -> None:
+        self.lancamentos.extend({"id": str(uuid.uuid4()), **l} for l in linhas)
+
+    def apagar_usuaria(self, usuaria_id: str) -> None:
+        self.usuarias = {c: u for c, u in self.usuarias.items() if u != usuaria_id}
+        self.lancamentos = [l for l in self.lancamentos if l.get("usuaria_id") != usuaria_id]
+        self.perfis.pop(usuaria_id, None)  # CNPJ e MEI ativo também (no Supabase, ficam na linha apagada)
+
+    def listar_duvidas(self, usuaria_id: str) -> list[dict]:
+        duvidas = [l for l in self.lancamentos if l.get("usuaria_id") == usuaria_id
+                   and l.get("escopo") == "duvida" and l.get("status") == "pendente"]
+        return sorted(duvidas, key=lambda l: l["data"], reverse=True)
+
+    def resolver_duvida(self, lancamento_id: str, escopo: str) -> None:
+        for l in self.lancamentos:
+            if l["id"] == lancamento_id:
+                l.update(escopo=escopo, status="confirmado")
+
+    def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
+        self.perfis[usuaria_id] = {"cnpj": cnpj, "mei_ativo": mei_ativo}
+
+
+class RepositorioSupabase:
+    def __init__(self, url: str, chave: str):
+        from supabase import create_client
+
+        self.db = create_client(url, chave)
+
+    def usuaria_por_chat(self, chat_id: str) -> str | None:
+        r = self.db.table("usuarias").select("id").eq("chat_id", chat_id).limit(1).execute()
+        return r.data[0]["id"] if r.data else None
+
+    def criar_usuaria(self, chat_id: str) -> str:
+        r = (
+            self.db.table("usuarias")
+            .upsert({"chat_id": chat_id}, on_conflict="chat_id")
+            .execute()
+        )
+        return r.data[0]["id"]
+
+    def gravar_lancamentos(self, linhas: list[dict]) -> None:
+        if linhas:
+            self.db.table("lancamentos").insert(linhas).execute()
+
+    def apagar_usuaria(self, usuaria_id: str) -> None:
+        self.db.table("usuarias").delete().eq("id", usuaria_id).execute()
+
+    def listar_duvidas(self, usuaria_id: str) -> list[dict]:
+        r = (
+            self.db.table("lancamentos")
+            .select("id,data,tipo,valor,pagamento,contraparte,descricao")
+            .eq("usuaria_id", usuaria_id).eq("escopo", "duvida").eq("status", "pendente")
+            .order("data", desc=True)
+            .execute()
+        )
+        return r.data
+
+    def resolver_duvida(self, lancamento_id: str, escopo: str) -> None:
+        (
+            self.db.table("lancamentos")
+            .update({"escopo": escopo, "status": "confirmado"})
+            .eq("id", lancamento_id).eq("escopo", "duvida")  # não sobrescreve resposta já dada
+            .execute()
+        )
+
+    def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
+        self.db.table("usuarias").update({"cnpj": cnpj, "mei_ativo": mei_ativo}).eq("id", usuaria_id).execute()
+
+
+def criar_repositorio() -> Repositorio:
+    import config
+
+    if config.SUPABASE_URL and config.SUPABASE_SERVICE_KEY:
+        return RepositorioSupabase(config.SUPABASE_URL, config.SUPABASE_SERVICE_KEY)
+    print("Aviso: sem SUPABASE_URL/SUPABASE_SERVICE_KEY no .env. Dados só em memória.")
+    return RepositorioMemoria()

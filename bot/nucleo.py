@@ -1,0 +1,343 @@
+"""Núcleo do bot: não sabe nada de Telegram.
+
+Recebe uma Entrada (contato, texto, áudio) e devolve uma Resposta (texto e botões).
+Para ir para o WhatsApp, basta escrever outro canal que monte a Entrada
+e mostre a Resposta.
+"""
+
+import logging
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Callable
+
+import cnpj
+import duvidas
+import textos
+from api_cliente import programas
+from ia import Extracao, IAOcupada
+from repositorio import Repositorio
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class Entrada:
+    contato: str  # id da conversa no canal (chat_id do Telegram, número do WhatsApp)
+    texto: str | None = None
+    audio: bytes | None = None  # áudio .ogg, como chega do Telegram
+    ref: str | None = None  # quando ela toca um botão: o ref da Resposta que tinha o botão
+
+
+@dataclass
+class Resposta:
+    texto: str
+    botoes: list[str] = field(default_factory=list)  # o canal devolve o rótulo tocado como texto
+    ref: str | None = None  # o canal devolve junto com o botão, para saber de qual resumo ele é
+
+
+@dataclass
+class Pendente:
+    ref: str
+    itens: list[dict]
+
+
+@dataclass
+class Pergunta:
+    ref: str
+    lancamento: dict  # o lançamento em dúvida que está sendo perguntado
+    numero: int
+    total: int
+
+
+# (texto, audio, hoje) -> Extracao. Em produção é o ExtratorGemini; nos testes, uma função falsa.
+Extrator = Callable[[str | None, bytes | None, date], Extracao]
+# (texto, audio, pergunta) -> 'negocio' | 'casa' | None. Em produção é ExtratorGemini.gaveta.
+Classificador = Callable[[str | None, bytes | None, str], str | None]
+
+PALAVRAS_ACEITE = {"aceito", "aceitar", "sim", "concordo", "ok"}
+PALAVRAS_CERTO = {textos.BOTAO_CERTO.lower(), "👍", "certo", "sim", "isso", "ok", "confirmo", "pode gravar"}
+PALAVRAS_CORRIGIR = {textos.BOTAO_CORRIGIR.lower(), "corrigir", "não", "nao", "errado", "tá errado", "ta errado"}
+PALAVRAS_GAVETA = {
+    textos.BOTAO_NEGOCIO.lower(): "negocio", "negócio": "negocio", "negocio": "negocio",
+    "do negócio": "negocio", "do negocio": "negocio",
+    textos.BOTAO_CASA.lower(): "casa", "casa": "casa", "da casa": "casa",
+}
+
+# Só termos de golpe: "código de barras" do boleto não conta.
+MENCIONA_SENHA = re.compile(
+    r"\bsenhas?\b|\btoken\b"
+    r"|c[oó]digos? (?:d[oae]s? |de )?(?:banco|sms|verifica\w*|seguran\w*|acesso|confirma\w*)"
+)
+
+
+def _normalizar(texto: str | None) -> str:
+    return (texto or "").strip().lower().rstrip("!.")
+
+
+class Nucleo:
+    def __init__(self, repo: Repositorio, extrator: Extrator | None = None,
+                 hoje: Callable[[], date] = date.today, classificador: Classificador | None = None,
+                 consultar_cnpj: Callable[[str], cnpj.Consulta] | None = None, api=None):
+        self.repo = repo
+        self.consultar_cnpj = consultar_cnpj
+        self.api = api  # ClienteAPI: lê o Mapa do Crédito; None = API ainda não existe
+        self.extrator = extrator
+        self.classificador = classificador
+        self.hoje = hoje
+        # Itens esperando o 👍, por usuária. Só vão para o banco depois da confirmação.
+        self.pendentes: dict[str, Pendente] = {}
+        self.confirmando_apagar: set[str] = set()  # usuárias que pediram para apagar
+        # Contatos que já receberam o texto de consentimento. Só eles podem aceitar:
+        # um "ok" ou "sim" na primeira mensagem não vale como aceite.
+        self.viu_consentimento: set[str] = set()
+        # Duas gavetas (#4): pergunta aberta, perguntas puladas nesta rodada e refs já usados.
+        self.perguntando: dict[str, Pergunta] = {}
+        self.pulados: dict[str, set[str]] = {}
+        self.refs_pergunta: set[str] = set()
+
+    def responder(self, entrada: Entrada) -> Resposta:
+        usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
+
+        if usuaria_id is None:
+            return self._consentimento(entrada)
+
+        return self._conversa(usuaria_id, entrada)
+
+    def _consentimento(self, entrada: Entrada) -> Resposta:
+        if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
+            self.viu_consentimento.discard(entrada.contato)
+            self.repo.criar_usuaria(entrada.contato)
+            return Resposta(textos.BOAS_VINDAS)
+        # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
+        self.viu_consentimento.add(entrada.contato)
+        return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
+
+    def _conversa(self, usuaria_id: str, entrada: Entrada) -> Resposta:
+        texto = _normalizar(entrada.texto)
+
+        if usuaria_id in self.confirmando_apagar:
+            self.confirmando_apagar.discard(usuaria_id)
+            if texto == textos.BOTAO_APAGAR.lower():
+                self.repo.apagar_usuaria(usuaria_id)
+                self.pendentes.pop(usuaria_id, None)
+                self.perguntando.pop(usuaria_id, None)
+                return Resposta(textos.DADOS_APAGADOS)
+            if texto == textos.BOTAO_CANCELAR.lower():
+                return Resposta(textos.APAGAR_CANCELADO)
+            # Mandou outra coisa: não apaga e segue a conversa normal.
+
+        if texto == textos.COMANDO_APAGAR:
+            self.confirmando_apagar.add(usuaria_id)
+            return Resposta(textos.CONFIRMAR_APAGAR, [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR])
+
+        # Botões: cada resumo e cada pergunta têm um ref. Botão antigo não age sobre o atual.
+        if entrada.ref is not None:
+            pergunta = self.perguntando.get(usuaria_id)
+            if pergunta and pergunta.ref == entrada.ref:
+                if texto == textos.BOTAO_PULAR.lower():
+                    return self._responder_pergunta(usuaria_id, None)
+                return self._responder_pergunta(usuaria_id, PALAVRAS_GAVETA.get(texto))
+            atual = self.pendentes.get(usuaria_id)
+            if atual is None or atual.ref != entrada.ref:
+                if entrada.ref in self.refs_pergunta:
+                    return Resposta(textos.PERGUNTA_ANTIGA)
+                return Resposta(textos.RESUMO_ANTIGO)
+
+        if not entrada.audio:
+            numero_cnpj = cnpj.achar(texto)
+            if numero_cnpj and self.consultar_cnpj:
+                return self._cnpj(usuaria_id, numero_cnpj)
+            if texto in PALAVRAS_CERTO:
+                return self._confirmar(usuaria_id)
+            if texto in PALAVRAS_GAVETA and usuaria_id in self.pendentes:
+                return self._confirmar(usuaria_id, gaveta=PALAVRAS_GAVETA[texto])
+            if texto in PALAVRAS_CORRIGIR:
+                self.pendentes.pop(usuaria_id, None)
+                return Resposta(textos.PEDIR_CORRECAO)
+            if texto in textos.PALAVRAS_DUVIDAS or texto == textos.BOTAO_RESPONDER.lower():
+                return self._comecar_perguntas(usuaria_id)
+            if not texto:  # /start ou mensagem vazia
+                return self._com_oferta(usuaria_id, Resposta(textos.OLA))
+
+        # Pergunta das gavetas aberta: vê se a mensagem é a resposta dela.
+        if usuaria_id in self.perguntando and usuaria_id not in self.pendentes:
+            resposta = self._tentar_resposta(usuaria_id, entrada, texto)
+            if resposta:
+                return resposta
+
+        resposta = self._registrar(usuaria_id, entrada)
+
+        # O lembrete vem junto: a mensagem nunca é descartada por citar "código".
+        if MENCIONA_SENHA.search(texto):
+            if resposta.texto == textos.NAO_ENTENDI_VALOR:
+                return Resposta(textos.LEMBRETE_SENHA)  # só falou de senha, sem valor
+            resposta.texto += "\n\n" + textos.LEMBRETE_SENHA
+        return resposta
+
+    def _registrar(self, usuaria_id: str, entrada: Entrada) -> Resposta:
+        if self.extrator is None:
+            return Resposta(textos.REGISTRO_DESLIGADO)
+
+        hoje = self.hoje()
+        try:
+            extracao = self.extrator(entrada.texto, entrada.audio, hoje)
+        except IAOcupada:
+            return Resposta(textos.IA_OCUPADA)
+        if not extracao.itens:
+            return Resposta(textos.NAO_ENTENDI_VALOR)
+
+        # Mensagem nova substitui o que estava pendente: é assim que ela corrige.
+        # O ref novo invalida os botões do resumo anterior.
+        pendente = Pendente(ref=uuid.uuid4().hex[:6], itens=extracao.itens)
+        self.pendentes[usuaria_id] = pendente
+        self.perguntando.pop(usuaria_id, None)  # contou algo novo: as perguntas ficam para depois
+        transcricao = extracao.transcricao if entrada.audio else None
+        if any(it["escopo"] == "duvida" for it in extracao.itens):
+            botoes = [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_CORRIGIR]
+        else:
+            botoes = [textos.BOTAO_CERTO, textos.BOTAO_CORRIGIR]
+        return Resposta(textos.resumo(extracao.itens, transcricao, hoje.isoformat()), botoes, pendente.ref)
+
+    def _confirmar(self, usuaria_id: str, gaveta: str | None = None) -> Resposta:
+        """Grava a pendente. gaveta ('negocio' ou 'casa') resolve os itens em dúvida."""
+        pendente = self.pendentes.pop(usuaria_id, None)
+        if not pendente:
+            return Resposta(textos.NADA_PENDENTE)
+        linhas = []
+        for it in pendente.itens:
+            linha = {
+                **it,
+                "usuaria_id": usuaria_id,
+                "contraparte": None,  # áudio/texto: nunca guardamos nome de cliente
+                "origem": "audio",  # vale para áudio e texto (CONTRATO.md)
+                "status": "confirmado",
+            }
+            if it["escopo"] == "duvida":
+                if gaveta:
+                    linha["escopo"] = gaveta
+                else:
+                    # Como no importador do Open Finance: dúvida fica pendente
+                    # e entra nas perguntas das duas gavetas (#4).
+                    linha["status"] = "pendente"
+            linhas.append(linha)
+        try:
+            self.repo.gravar_lancamentos(linhas)
+        except Exception:
+            self.pendentes[usuaria_id] = pendente  # deixa ela tentar o 👍 de novo
+            raise
+        log.info("Gravados %d lançamentos", len(linhas))
+        if any(l["status"] == "pendente" for l in linhas):
+            return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO_COM_DUVIDA))
+        return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO))
+
+    # --- CNPJ e programa liberado (#5) ---
+
+    def _cnpj(self, usuaria_id: str, numero: str) -> Resposta:
+        try:
+            consulta = self.consultar_cnpj(numero)
+        except cnpj.CNPJInvalido:
+            return Resposta(textos.CNPJ_DIGITO_ERRADO)
+        except cnpj.CNPJNaoEncontrado:
+            return Resposta(textos.CNPJ_NAO_ACHEI)
+        except cnpj.ConsultaFalhou:
+            return Resposta(textos.CNPJ_FALHOU)
+
+        # O mapa de antes e o de depois dizem quais programas ficaram liberados agora.
+        antes = self.api.mapa(usuaria_id) if self.api else None
+        self.repo.atualizar_cnpj(usuaria_id, numero, consulta.mei_ativo)
+
+        if consulta.situacao != "ATIVA":
+            return Resposta(textos.CNPJ_NAO_ATIVO.format(situacao=consulta.situacao.lower() or "inativo"))
+        if not consulta.mei:
+            return Resposta(textos.CNPJ_NAO_MEI)
+
+        depois = self.api.mapa(usuaria_id) if self.api else None
+        if depois is None:
+            return Resposta(textos.MEI_ATIVA_SEM_MAPA)
+        ja_eram = {p["programa_id"] for p in (antes or []) if p.get("elegivel")}
+        liberados = [p for p in depois if p.get("elegivel") and p["programa_id"] not in ja_eram]
+        if not liberados:
+            return Resposta(textos.MEI_ATIVA)
+        detalhes = programas()
+        avisos = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
+        return Resposta("\n\n".join(avisos))
+
+    # --- Duas gavetas (#4) ---
+
+    def _com_oferta(self, usuaria_id: str, resposta: Resposta) -> Resposta:
+        """Se há dúvidas para responder, oferece o botão Responder no fim da resposta."""
+        if usuaria_id in self.perguntando or resposta.botoes:
+            return resposta
+        n = len(self.repo.listar_duvidas(usuaria_id))
+        if n:
+            resposta.texto += "\n\n" + textos.oferta_duvidas(n)
+            resposta.botoes = [textos.BOTAO_RESPONDER]
+        return resposta
+
+    def _comecar_perguntas(self, usuaria_id: str) -> Resposta:
+        self.pulados[usuaria_id] = set()
+        duvidas = self.repo.listar_duvidas(usuaria_id)
+        if not duvidas:
+            return Resposta(textos.SEM_DUVIDAS)
+        return self._perguntar(usuaria_id, duvidas[0], 1, len(duvidas))
+
+    def _perguntar(self, usuaria_id: str, lanc: dict, numero: int, total: int) -> Resposta:
+        p = Pergunta(ref=uuid.uuid4().hex[:6], lancamento=lanc, numero=numero, total=total)
+        self.perguntando[usuaria_id] = p
+        self.refs_pergunta.add(p.ref)
+        return Resposta(
+            duvidas.texto_pergunta(lanc, numero, total),
+            [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_PULAR],
+            p.ref,
+        )
+
+    def _tentar_resposta(self, usuaria_id: str, entrada: Entrada, texto: str) -> Resposta | None:
+        """Devolve a próxima pergunta se a mensagem respondeu; None se é outra coisa (ex.: venda nova)."""
+        if not entrada.audio:
+            if texto == textos.BOTAO_PULAR.lower():
+                return self._responder_pergunta(usuaria_id, None)
+            gaveta = duvidas.gaveta_do_texto(texto)
+            if gaveta:
+                return self._responder_pergunta(usuaria_id, gaveta)
+            if re.search(r"\d", texto):
+                return None  # tem valor: é um lançamento novo
+        if self.classificador is None:
+            return None if entrada.audio else Resposta(textos.NAO_ENTENDI_GAVETA)
+
+        pergunta = self.perguntando[usuaria_id]
+        enunciado = duvidas.texto_pergunta(pergunta.lancamento, pergunta.numero, pergunta.total)
+        try:
+            gaveta = self.classificador(entrada.texto, entrada.audio, enunciado)
+        except IAOcupada:
+            return Resposta(textos.IA_OCUPADA)
+        if gaveta:
+            return self._responder_pergunta(usuaria_id, gaveta)
+        if entrada.audio:
+            return None  # áudio que não é resposta: pode ser uma venda ou gasto novo
+        return Resposta(textos.NAO_ENTENDI_GAVETA, [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_PULAR],
+                        pergunta.ref)
+
+    def _responder_pergunta(self, usuaria_id: str, gaveta: str | None) -> Resposta:
+        """gaveta 'negocio'/'casa' grava a resposta; None pula a pergunta."""
+        pergunta = self.perguntando.pop(usuaria_id)
+        lanc_id = pergunta.lancamento["id"]
+        pulados = self.pulados.setdefault(usuaria_id, set())
+        if gaveta:
+            self.repo.resolver_duvida(lanc_id, gaveta)
+            prefixo = textos.anotado_gaveta(gaveta)
+        else:
+            pulados.add(lanc_id)
+            prefixo = ""
+
+        restantes = [d for d in self.repo.listar_duvidas(usuaria_id) if d["id"] not in pulados]
+        if not restantes:
+            if pulados:
+                return Resposta(f"{prefixo}\n\n{textos.DUVIDAS_PULADAS}".strip())
+            return Resposta(f"{prefixo}\n\n{textos.DUVIDAS_FIM}".strip())
+        numero = pergunta.numero + 1
+        proxima = self._perguntar(usuaria_id, restantes[0], numero, max(pergunta.total, numero))
+        if prefixo:
+            proxima.texto = f"{prefixo}\n\n{proxima.texto}"
+        return proxima
