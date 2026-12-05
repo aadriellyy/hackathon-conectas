@@ -5,7 +5,7 @@ from datetime import date
 
 from open_finance.importador import montar_lancamentos
 from open_finance.pluggy_mock import PluggyMock
-from regras.resumo import calcular_resumo, das_em_dia, janela, limite_mei
+from regras.resumo import calcular_resumo, das_em_dia, janela, limite_mei, nota_constancia, reais
 
 HOJE = date(2026, 12, 5)
 
@@ -97,6 +97,44 @@ class TestRegras(unittest.TestCase):
         depois = calcular_resumo(ls, HOJE)["resumo"]
         self.assertEqual(depois["faturamento_12m"], antes["faturamento_12m"] + 80)
         self.assertEqual(depois["nota"], antes["nota"])  # a nota usa meses fechados
+
+    def test_reserva_nao_conta_dinheiro_da_familia(self):
+        # mês fraco: vendeu 100, gastou 300 na casa, a mãe mandou 500
+        ls = [lanc("2026-11-03", "entrada", 100.0, contraparte="cliente_1"),
+              lanc("2026-11-05", "saida", 300.0, escopo="casa", categoria="contas"),
+              lanc("2026-11-06", "entrada", 500.0, escopo="casa", categoria="familia")]
+        detalhe = calcular_resumo(ls, HOJE)["resumo"]["nota_detalhe"]
+        reserva = next(d for d in detalhe if d["criterio"] == "Reserva")
+        self.assertEqual(reserva["pontos"], 0)
+
+    def test_responder_a_pergunta_dos_juros_nao_muda_a_nota(self):
+        ls = joana()
+        antes = calcular_resumo(ls, HOJE)["resumo"]["nota"]
+        for l in ls:
+            if l["categoria"] == "juros":
+                self.assertEqual((l["escopo"], l["status"]), ("duvida", "pendente"))
+                l.update(escopo="casa", status="confirmado")
+        self.assertEqual(calcular_resumo(ls, HOJE)["resumo"]["nota"], antes)
+
+    def test_textos_com_valor_em_reais_e_plural(self):
+        self.assertEqual(reais(47.38), "R$ 47,38")
+        self.assertEqual(reais(1187.92, centavos=False), "R$ 1.188")
+        ls = [lanc("2026-11-03", "entrada", 100.0, contraparte="cliente_1"),
+              lanc("2026-10-08", "saida", 47.38, escopo="duvida", categoria="juros", status="pendente"),
+              lanc("2026-11-08", "saida", 12.62, escopo="casa", categoria="juros")]
+        detalhe = calcular_resumo(ls, HOJE)["resumo"]["nota_detalhe"]
+        contas = next(d for d in detalhe if d["criterio"] == "Contas em dia")["explicacao"]
+        self.assertIn("Teve 2 cobranças de juros (R$ 60,00).", contas)
+
+    def test_meio_ponto_arredonda_para_cima(self):
+        # Separação com 1 de 30 movimentos na gaveta: 15 * 1/30 = 0,5 ponto -> 1
+        meses = ["2026-11"]
+        todos = [lanc("2026-11-01", "entrada", 10.0)] +                 [lanc("2026-11-02", "entrada", 1.0, escopo="duvida", status="pendente")] * 29
+        conf = todos[:1]
+        tab = [{"mes": "2026-11", "negocio_entrada": 10.0, "negocio_saida": 0.0, "casa": 0.0, "sobra": 10.0}]
+        _, detalhe = nota_constancia(conf, todos, tab, meses, 0)
+        separacao = next(d for d in detalhe if d["criterio"] == "Separação casa e negócio")
+        self.assertEqual(separacao["pontos"], 1)  # round() daria 0
 
     def test_pendente_nao_conta(self):
         ls = [lanc("2026-11-10", "entrada", 100.0, contraparte="cliente_1"),

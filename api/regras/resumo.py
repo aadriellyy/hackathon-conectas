@@ -30,6 +30,12 @@ LIMITE_MEI = {2026: 81_000.0, 2027: 110_000.0, 2028: 140_000.0}
 DIA_VENCIMENTO_DAS = 20  # o DAS vence no dia 20 do mês seguinte ao da competência
 
 
+def reais(valor: float, centavos: bool = True) -> str:
+    """1187.92 -> 'R$ 1.187,92' (ou 'R$ 1.188' sem centavos); 47.38 -> 'R$ 47,38'."""
+    s = f"{valor:,.2f}" if centavos else f"{valor:,.0f}"
+    return "R$ " + s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def limite_mei(ano: int) -> float:
     if ano >= 2028:
         return LIMITE_MEI[2028]
@@ -134,7 +140,8 @@ def nota_constancia(lancs_janela: list[dict], todos_janela: list[dict], meses_ta
     detalhe = []
 
     def criterio(nome: str, pontos: float, maximo: int, explicacao: str) -> None:
-        detalhe.append({"criterio": nome, "pontos": int(round(max(0.0, min(pontos, maximo)))),
+        # int(x + 0.5): 22,5 vira 23 (round() do Python arredondaria para o par, 22)
+        detalhe.append({"criterio": nome, "pontos": int(max(0.0, min(pontos, maximo)) + 0.5),
                         "max": maximo, "explicacao": explicacao})
 
     # 1. Regularidade: vendeu em quantas semanas?
@@ -150,7 +157,7 @@ def nota_constancia(lancs_janela: list[dict], todos_janela: list[dict], meses_ta
     estaveis = sum(1 for m in meses_tab if media and m["negocio_entrada"] >= media / 2)
     criterio("Faturamento estável", 25 * estaveis / n, 25,
              f"Em {estaveis} de {n} meses você vendeu pelo menos metade da sua média "
-             f"(R$ {media:.0f} por mês).")
+             f"({reais(media, centavos=False)} por mês).")
 
     # 3. Separação casa x negócio: quanto do extrato já está na gaveta certa
     duvidas = sum(1 for l in todos_janela if l["escopo"] == "duvida")
@@ -160,19 +167,25 @@ def nota_constancia(lancs_janela: list[dict], todos_janela: list[dict], meses_ta
              f"{separados} de {total} movimentos já estão na gaveta certa."
              + (f" Faltam {duvidas} para você responder." if duvidas else ""))
 
-    # 4. Reserva: meses em que entrou mais do que saiu (negócio e casa juntos)
+    # 4. Reserva: meses em que as VENDAS pagaram o negócio e a casa e ainda sobrou.
+    # Dinheiro que entrou na gaveta da casa (Pix da família) não conta como sobra.
     saldo = defaultdict(float)
     for l in lancs_janela:
-        saldo[mes_de(l["data"])] += float(l["valor"]) * (1 if l["tipo"] == "entrada" else -1)
+        if l["tipo"] == "entrada" and l["escopo"] == "negocio":
+            saldo[mes_de(l["data"])] += float(l["valor"])
+        elif l["tipo"] == "saida" and l["escopo"] in ("negocio", "casa"):
+            saldo[mes_de(l["data"])] -= float(l["valor"])
     positivos = sum(1 for m in meses if saldo[m] > 0)
     criterio("Reserva", 15 * positivos / n, 15,
-             f"Em {positivos} de {n} meses sobrou dinheiro depois de pagar o negócio e a casa.")
+             f"Em {positivos} de {n} meses as vendas pagaram o negócio e a casa e ainda sobrou dinheiro.")
 
-    # 5. Contas em dia: DAS no prazo; juros (cartão, cheque especial) tiram pontos
-    juros = [l for l in lancs_janela if l["categoria"] == "juros"]
+    # 5. Contas em dia: DAS no prazo; juros (cartão, cheque especial) tiram pontos.
+    # Olha juros com qualquer status: responder a pergunta do bot não pode mudar a nota.
+    juros = [l for l in todos_janela if l["categoria"] == "juros"]
     texto = f"DAS pago até o dia {DIA_VENCIMENTO_DAS} em {das_meses_ok} de {n} meses."
     if juros:
-        texto += f" Teve {len(juros)} cobrança de juros (R$ {sum(float(l['valor']) for l in juros):.2f})."
+        cobrancas = "1 cobrança" if len(juros) == 1 else f"{len(juros)} cobranças"
+        texto += f" Teve {cobrancas} de juros ({reais(sum(float(l['valor']) for l in juros))})."
     criterio("Contas em dia", 15 * das_meses_ok / n - (5 if juros else 0), 15, texto)
 
     return sum(d["pontos"] for d in detalhe), detalhe

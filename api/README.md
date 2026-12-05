@@ -43,9 +43,9 @@ Resultado esperado, calibrado para o roteiro da demo:
 
 - 12 meses, 496 lançamentos.
 - R$ 14.255 em vendas no Pix, de 52 clientes; 31 (60%) compraram mais de uma vez.
-- 3 Pix ambíguos para o bot perguntar: R$ 120 para a ajudante (dez), R$ 30 para a amiga (ago) e R$ 45 recebido da amiga (nov).
+- 4 dúvidas para o bot perguntar: 3 Pix ambíguos (R$ 120 para a ajudante em dez, R$ 30 para a amiga em ago, R$ 45 recebido da amiga em nov) e os juros do cartão.
 - Sobra do negócio: janeiro R$ 219 e fevereiro R$ 188 (férias); nos outros meses, de R$ 703 a R$ 1.386. Uma parcela de R$ 280 cabe em 10 de 12 meses.
-- Uma cobrança de juros do rotativo do cartão (jul, R$ 47,38) para comparar com o crédito barato.
+- Uma cobrança de juros do rotativo do cartão (jul, R$ 47,38), para comparar com o crédito barato. Ela vira dúvida porque o cartão é usado para o negócio e para a casa.
 
 ### Autorizar pelo celular (demo)
 
@@ -61,8 +61,7 @@ O bot manda o link `{API_URL}/open-finance/autorizar/{usuaria_id}`. Ela vê o qu
 | --- | --- |
 | Movimento entre contas dela (pagamento da fatura do cartão) | ignorado |
 | Guia "DAS - Simples Nacional" | `negocio` / `das` |
-| Juros do cartão de crédito | `casa` / `juros` |
-| Outros juros e encargos (cheque especial) | `duvida` / `juros` |
+| Juros e encargos (rotativo do cartão, cheque especial) | `duvida` / `juros` |
 | Compra em atacadista (CNAE 46xx) | `negocio` / `insumos`, `fornecedor_N` |
 | Luz, água, internet, celular, aluguel, farmácia, roupa | `casa` |
 | Mercadinho (pode ser ingrediente ou compra da casa) | `duvida` / `mercado` |
@@ -98,10 +97,10 @@ O bot manda o link `{API_URL}/open-finance/autorizar/{usuaria_id}`. Ela vê o qu
 | Regularidade | 30 | semanas com venda ÷ semanas da janela |
 | Faturamento estável | 25 | meses com venda ≥ metade da média ÷ 12 |
 | Separação casa e negócio | 15 | movimentos com gaveta ÷ total (dúvidas tiram ponto) |
-| Reserva | 15 | meses em que entrou mais do que saiu (negócio + casa) ÷ 12 |
-| Contas em dia | 15 | meses com DAS no prazo ÷ 12; −5 se teve cobrança de juros |
+| Reserva | 15 | meses em que as vendas pagaram o negócio e a casa e ainda sobrou ÷ 12 (Pix da família não conta) |
+| Contas em dia | 15 | meses com DAS no prazo ÷ 12; −5 se teve cobrança de juros (respondida ou não) |
 
-Cada item de `nota_detalhe` traz uma `explicacao` em português simples, por exemplo "Você vendeu em 50 de 53 semanas.". Joana: nota 83 (28 + 21 + 15 + 9 + 10).
+Cada item de `nota_detalhe` traz uma `explicacao` em português simples, por exemplo "Você vendeu em 50 de 53 semanas.". Os valores aparecem como "R$ 1.188" e "R$ 47,38". Os pontos arredondam meio ponto para cima (22,5 vira 23). Joana: nota 82 (28 + 21 + 15 + 8 + 10).
 
 ### Conferir à mão
 

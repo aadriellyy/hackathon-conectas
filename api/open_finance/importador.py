@@ -58,7 +58,6 @@ def garantir_usuaria(db, chat_id: str, nome: str) -> str:
         return achou.data[0]["id"]
     nova = db.table("usuarias").insert({
         "chat_id": chat_id, "nome": nome, "cnpj": "", "mei_ativo": False,  # o bot confirma na BrasilAPI
-       
         "cadunico": False, "valor_desejado": 5000,
     }).execute()
     return nova.data[0]["id"]
