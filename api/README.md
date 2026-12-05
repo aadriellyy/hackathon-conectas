@@ -53,7 +53,23 @@ Resultado esperado, calibrado para o roteiro da demo:
 uvicorn main:app --reload
 ```
 
-O bot manda o link `{API_URL}/open-finance/autorizar/{usuaria_id}`. Ela vê o que vai ser compartilhado, toca em **Autorizar** e o extrato é importado. Quem chama pelo código usa `conectar_open_finance(usuaria_id, db)`.
+O bot manda o link `{API_URL}/open-finance/autorizar/{usuaria_id}` quando ela toca em "🏦 Conectar meu banco". Ela vê o que vai ser compartilhado, toca em **Autorizar** e o extrato é importado para a usuária que o bot criou. A página manda ela voltar ao chat e tocar em "✅ Já autorizei"; o bot então lê o resumo em `GET /painel`. Quem chama pelo código usa `conectar_open_finance(usuaria_id, db)`.
+
+- Tocar em Autorizar de novo **não** importa outra vez, para não apagar as respostas dela às dúvidas. Para recomeçar o ensaio, use o importador pela linha de comando (`--usuaria-id`).
+- Para abrir no celular, a API precisa estar num endereço público (Render ou ngrok): é o `API_URL` do `.env` do bot.
+
+### Como os dados do bot chegam na API
+
+O bot grava direto no Supabase, e a API lê de lá a cada `GET /painel`. Não há fila nem cópia:
+
+| O bot grava | Onde | Na API |
+| --- | --- | --- |
+| Venda ou gasto por áudio/texto (👍) | `lancamentos`, `origem = audio` | soma no faturamento e aparece como declarado |
+| Resposta às dúvidas | `lancamentos.escopo` e `status` | entra no resumo e na nota |
+| CNPJ confirmado | `usuarias.cnpj`, `mei_ativo` | libera programas no mapa |
+| Quanto ela quer pedir | `usuarias.valor_desejado` | sem ele, `parcela` vem `null` |
+
+O teste `bot/tests/test_integracao.py` roda o roteiro da demo com o núcleo do bot e o `montar_painel` desta pasta.
 
 ### Como cada transação é classificada
 

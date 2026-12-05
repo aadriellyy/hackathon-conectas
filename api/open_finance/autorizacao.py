@@ -68,13 +68,28 @@ def pagina_consentimento(acao: str) -> str:
 </body></html>"""
 
 
-def pagina_pronto(meses: int, total: int, duvidas: int) -> str:
+BOTAO_DO_BOT = "✅ Já autorizei"  # o mesmo rótulo do bot (bot/textos.py)
+
+
+def _pagina(titulo: str, corpo: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Pronto</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{titulo}</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:420px;margin:0 auto;padding:24px}}</style>
-</head><body>
+</head><body>{corpo}</body></html>"""
+
+
+def pagina_pronto(meses: int, total: int, duvidas: int) -> str:
+    separar = "" if not duvidas else (
+        f"<p>{'1 movimento' if duvidas == 1 else f'{duvidas} movimentos'} a gente não soube separar. "
+        "No chat, eu te pergunto.</p>")
+    return _pagina("Pronto", f"""
 <h1>✅ Pronto!</h1>
-<p>Trouxemos {meses} meses do seu extrato ({total} movimentos).</p>
-<p>Tem {duvidas} que a gente não soube separar. Volte para o chat que eu te pergunto.</p>
-</body></html>"""
+<p>Trouxemos {meses} meses do seu extrato ({total} movimentos).</p>{separar}
+<p>Agora volte para o chat e toque em <b>{BOTAO_DO_BOT}</b>.</p>""")
+
+
+def pagina_ja_conectado() -> str:
+    return _pagina("Já conectado", f"""
+<h1>✅ Seu banco já está conectado</h1>
+<p>Não precisa autorizar de novo. Volte para o chat e toque em <b>{BOTAO_DO_BOT}</b>.</p>""")

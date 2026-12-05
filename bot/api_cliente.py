@@ -18,6 +18,10 @@ class ClienteAPI:
     def __init__(self, url: str):
         self.url = url.rstrip("/")
 
+    def link_autorizar(self, usuaria_id: str) -> str:
+        """Tela (simulada) do banco para ela autorizar o Open Finance. Ao autorizar, a API importa o extrato."""
+        return f"{self.url}/open-finance/autorizar/{usuaria_id}"
+
     def painel(self, usuaria_id: str) -> dict | None:
         """A resposta de GET /painel/{id} (mapa, parcela...), ou None se a API não respondeu."""
         try:

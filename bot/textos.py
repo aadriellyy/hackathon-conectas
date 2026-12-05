@@ -55,7 +55,9 @@ OLA = "Oi, que bom te ver! 😊 Olha como eu posso te ajudar:\n" + APRESENTACAO 
 BOTAO_ANOTAR = "📝 Anotar venda ou gasto"
 BOTAO_DUVIDAS = "🗂️ Responder dúvidas"
 BOTAO_CNPJ = "🏢 Mandar meu CNPJ"
-MENU = [BOTAO_ANOTAR, BOTAO_DUVIDAS, BOTAO_CNPJ]
+BOTAO_BANCO = "🏦 Conectar meu banco"
+BOTAO_PAINEL = "📊 Ver meu painel"
+MENU = [BOTAO_BANCO, BOTAO_ANOTAR, BOTAO_DUVIDAS, BOTAO_CNPJ, BOTAO_PAINEL]
 # Mensagens que só abrem o menu (sem valor para anotar).
 PALAVRAS_MENU = {"oi", "olá", "ola", "oie", "menu", "início", "inicio", "começar", "comecar",
                  "bom dia", "boa tarde", "boa noite"}
@@ -216,6 +218,16 @@ def programa_liberado(prog: dict, detalhes: dict | None) -> str:
     return "\n".join(linhas)
 
 
+# Quanto ela quer pedir (usuarias.valor_desejado). Sem ele, a API não testa a parcela.
+BOTAO_AGORA_NAO = "Agora não"
+PERGUNTA_VALOR = (
+    "Quer ver se uma parcela cabe no seu caixa?\n"
+    "Me manda quanto você pensa em pedir, só o valor. Por exemplo: 5000."
+)
+VALOR_DEPOIS = "Tudo bem! Quando quiser testar uma parcela, é só me mandar seu CNPJ de novo."
+VALOR_SEM_API = "Anotei o valor. ✅ Assim que eu conseguir consultar, te mostro se a parcela cabe no seu caixa."
+
+
 CREDITO_SEM_PRESSA = (
     "Pedir crédito é escolha sua, no seu tempo. "
     "Não pegar crédito agora também é uma opção."
@@ -234,6 +246,50 @@ def parcela_no_caixa(parcela: dict, nome: str) -> str | None:
         return f"{inicio}\nEla não coube em nenhum. Por enquanto, essa parcela não cabe no seu caixa, e tudo bem esperar."
     return (f"{inicio}\nEla coube em {cabe} e não coube em {total - cabe}: "
             "nesses meses, o que sobrou do negócio foi menor que a parcela.")
+
+
+# Open Finance (simulado na demo): o bot manda o link da API e lê o resultado em GET /painel.
+BOTAO_JA_AUTORIZEI = "✅ Já autorizei"
+PALAVRAS_JA_AUTORIZEI = {"já autorizei", "ja autorizei", "autorizei", "pronto, autorizei"}
+
+
+def conectar_banco(link: str) -> str:
+    return (
+        "Com o seu extrato do banco, eu monto sua prova de renda com números que o banco confirma.\n"
+        "Isso é feito pelo Open Finance, o sistema do Banco Central para você compartilhar seus dados.\n"
+        "• Eu só vejo o extrato. Não consigo fazer Pix nem pagamento.\n"
+        "• Você não me passa senha: a autorização é na tela do banco.\n"
+        "• Se não quiser, tudo bem: dá para anotar tudo por aqui.\n\n"
+        f"Para autorizar, toque no link:\n{link}\n\n"
+        f"Depois, volte aqui e toque em \"{BOTAO_JA_AUTORIZEI}\"."
+    )
+
+
+BANCO_SEM_API = "Não consegui abrir a conexão com o banco agora. Não foi nada que você fez. Tenta de novo daqui a pouco?"
+BANCO_AINDA_NAO = (
+    "Ainda não chegou nada do banco. 🤔\n"
+    "Você tocou em \"Autorizar\" na tela do link? Se sim, espera um pouquinho e toque de novo aqui."
+)
+
+
+def extrato_lido(resumo: dict) -> str:
+    """Devolve para ela, com números, o que o extrato mostrou."""
+    clientes = resumo.get("clientes_distintos") or 0
+    texto = (f"Pronto, li seu extrato! 🏦\n"
+             f"Nos últimos 12 meses, entraram {reais(resumo['faturamento_12m'])} de vendas")
+    if clientes:
+        texto += f", de {clientes} clientes diferentes"
+    texto += "."
+    if resumo.get("clientes_recorrentes_pct"):
+        texto += f" {resumo['clientes_recorrentes_pct']}% voltaram a comprar de você."
+    return texto + "\nIsso entra na sua prova de renda como verificado pelo banco."
+
+
+def link_painel(url: str) -> str:
+    return f"📊 Seu painel e sua prova de renda: {url}"
+
+
+PAINEL_INDISPONIVEL = "Seu painel ainda não está no ar. Assim que estiver, eu te mando o link."
 
 
 def progresso_semana(n: int, total: float) -> str:

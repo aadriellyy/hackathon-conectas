@@ -77,12 +77,29 @@ def _normalizar(texto: str | None) -> str:
     return (texto or "").strip().lower().rstrip("!.")
 
 
+# "5000", "5.000", "R$ 5.000,00", "5 mil", "5000 reais". Só o valor: "vendi 50" não é resposta.
+VALOR_SOZINHO = re.compile(r"^(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(mil)?\s*(?:reais)?$")
+
+
+def ler_valor(texto: str) -> float | None:
+    m = VALOR_SOZINHO.match(texto)
+    if not m:
+        return None
+    valor = float(m.group(1).replace(".", "") + "." + (m.group(2) or "0"))
+    if m.group(3):
+        valor *= 1000
+    return valor or None
+
+
 class Nucleo:
     def __init__(self, repo: Repositorio, extrator: Extrator | None = None,
                  hoje: Callable[[], date] = date.today, classificador: Classificador | None = None,
                  consultar_cnpj: Callable[[str], cnpj.Consulta] | None = None, api=None,
-                 termos_ajuda: dict[str, str] | None = None):
+                 termos_ajuda: dict[str, str] | None = None, painel_url: str | None = None):
         self.repo = repo
+        self.painel_url = painel_url.rstrip("/") if painel_url else None
+        # Usuárias a quem o bot perguntou quanto querem pedir (usuarias.valor_desejado).
+        self.perguntando_valor: set[str] = set()
         # Explicações dos termos, do mesmo arquivo da ajuda do painel (#25).
         self.termos = termos.carregar() if termos_ajuda is None else termos_ajuda
         self.consultar_cnpj = consultar_cnpj
@@ -132,6 +149,7 @@ class Nucleo:
                 self.perguntando.pop(usuaria_id, None)
                 self.avisar_das.discard(usuaria_id)
                 self.perguntou_das.discard(usuaria_id)
+                self.perguntando_valor.discard(usuaria_id)
                 return Resposta(textos.DADOS_APAGADOS)
             if texto == textos.BOTAO_CANCELAR.lower():
                 return Resposta(textos.APAGAR_CANCELADO)
@@ -160,6 +178,16 @@ class Nucleo:
                 return self._cnpj(usuaria_id, numero_cnpj)
             if not texto or texto in textos.PALAVRAS_MENU:  # /start, "oi", "menu"
                 return self._menu(usuaria_id)
+            if usuaria_id in self.perguntando_valor:
+                resposta = self._valor_desejado(usuaria_id, texto)
+                if resposta:
+                    return resposta
+            if texto == textos.BOTAO_BANCO.lower():
+                return self._conectar_banco(usuaria_id)
+            if texto == textos.BOTAO_JA_AUTORIZEI.lower() or texto in textos.PALAVRAS_JA_AUTORIZEI:
+                return self._extrato_lido(usuaria_id)
+            if texto == textos.BOTAO_PAINEL.lower():
+                return Resposta(self._texto_link_painel(usuaria_id) or textos.PAINEL_INDISPONIVEL)
             if texto == textos.BOTAO_ANOTAR.lower():
                 return Resposta(textos.COMO_ANOTAR)
             if texto == textos.BOTAO_CNPJ.lower():
@@ -305,14 +333,74 @@ class Nucleo:
             return self._oferecer_aviso_das(usuaria_id, Resposta(textos.MEI_ATIVA))
         detalhes = programas()
         partes = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
+        if painel.get("parcela") is None:
+            # A API só testa a parcela quando sabe quanto ela quer pedir (usuarias.valor_desejado).
+            self.perguntando_valor.add(usuaria_id)
+            partes.append(textos.PERGUNTA_VALOR)
+            return Resposta("\n\n".join(partes), [textos.BOTAO_AGORA_NAO])
+        partes += self._partes_parcela(painel)
+        return self._oferecer_aviso_das(usuaria_id, Resposta("\n\n".join(partes)))
+
+    def _partes_parcela(self, painel: dict) -> list[str]:
+        """A parcela testada nos meses dela, a comparação com os juros que ela já pagou e o 'sem pressa'."""
+        partes = []
         parcela = painel.get("parcela")
         if parcela:
-            nome = next((p["nome"] for p in depois if p["programa_id"] == parcela.get("programa_id")), "crédito")
-            texto_parcela = textos.parcela_no_caixa(parcela, nome)
+            nome = next((p["nome"] for p in painel.get("mapa") or []
+                         if p["programa_id"] == parcela.get("programa_id")), "crédito")
+            # A explicação da API diz o prazo, que é sem os juros do banco e quais meses ficam apertados.
+            if parcela.get("explicacao"):
+                texto_parcela = f"Testei o {nome} no seu caixa: {parcela['explicacao']}"
+            else:
+                texto_parcela = textos.parcela_no_caixa(parcela, nome)
             if texto_parcela:
                 partes.append(texto_parcela)
+            if parcela.get("comparacao"):
+                partes.append(parcela["comparacao"])
         partes.append(textos.CREDITO_SEM_PRESSA)
-        return self._oferecer_aviso_das(usuaria_id, Resposta("\n\n".join(partes)))
+        return partes
+
+    def _valor_desejado(self, usuaria_id: str, texto: str) -> Resposta | None:
+        """Resposta a 'quanto você pensa em pedir?'. None se a mensagem é outra coisa."""
+        if texto == textos.BOTAO_AGORA_NAO.lower():
+            self.perguntando_valor.discard(usuaria_id)
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.VALOR_DEPOIS))
+        valor = ler_valor(texto)
+        if valor is None:
+            self.perguntando_valor.discard(usuaria_id)  # mudou de assunto: segue a conversa normal
+            return None
+        self.perguntando_valor.discard(usuaria_id)
+        self.repo.atualizar_valor_desejado(usuaria_id, valor)
+        painel = self.api.painel(usuaria_id) if self.api else None
+        if not painel or not painel.get("parcela"):
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.VALOR_SEM_API))
+        return self._oferecer_aviso_das(usuaria_id, Resposta("\n\n".join(self._partes_parcela(painel))))
+
+    # --- Open Finance e painel ---
+
+    def _conectar_banco(self, usuaria_id: str) -> Resposta:
+        if not self.api:
+            return Resposta(textos.BANCO_SEM_API)
+        return Resposta(textos.conectar_banco(self.api.link_autorizar(usuaria_id)), [textos.BOTAO_JA_AUTORIZEI])
+
+    def _extrato_lido(self, usuaria_id: str) -> Resposta:
+        """Depois que ela autoriza na tela do banco, a API já importou: lê o resumo em GET /painel."""
+        painel = self.api.painel(usuaria_id) if self.api else None
+        if painel is None:
+            return Resposta(textos.BANCO_SEM_API)
+        resumo = painel.get("resumo") or {}
+        if not resumo.get("faturamento_12m"):
+            return Resposta(textos.BANCO_AINDA_NAO, [textos.BOTAO_JA_AUTORIZEI])
+        texto = textos.extrato_lido(resumo)
+        link = self._texto_link_painel(usuaria_id)
+        if link:
+            texto += "\n\n" + link
+        return self._com_oferta(usuaria_id, Resposta(texto))
+
+    def _texto_link_painel(self, usuaria_id: str) -> str | None:
+        if not self.painel_url:
+            return None
+        return textos.link_painel(f"{self.painel_url}/?id={usuaria_id}")
 
     # --- Aviso do DAS (#26): opcional, só para quem pedir ---
 

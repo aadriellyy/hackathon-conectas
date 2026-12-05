@@ -141,7 +141,7 @@ def test_botoes_do_menu():
 
 def test_teclado_longo_fica_um_botao_por_linha():
     menu = _teclado(Resposta("x", list(textos.MENU)))
-    assert [len(linha) for linha in menu.inline_keyboard] == [1, 1, 1]
+    assert [len(linha) for linha in menu.inline_keyboard] == [1] * len(textos.MENU)
     curto = _teclado(Resposta("x", [textos.BOTAO_CERTO, textos.BOTAO_CORRIGIR], "abc123"))
     assert [len(linha) for linha in curto.inline_keyboard] == [2]
     assert curto.inline_keyboard[0][0].callback_data == "abc123|" + textos.BOTAO_CERTO

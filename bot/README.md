@@ -97,6 +97,21 @@ Ela manda o CNPJ no meio da conversa ("meu cnpj é 12.345.678/0001-00"). O bot (
 **CNPJ da demo:** `12.345.678/0001-00` (ou `CNPJ_DEMO=...` no `.env`). É fictício, com dígito verificador errado de propósito,
 então não existe na Receita; o bot responde "MEI ativa" simulado sem consultar a BrasilAPI. Qualquer outro CNPJ é consultado de verdade.
 
+## Integração com a API: banco, quanto pedir e painel
+
+- **🏦 Conectar meu banco** (menu): manda o link `{API_URL}/open-finance/autorizar/{usuaria_id}` (Open Finance simulado da API).
+  Ela autoriza na página, volta e toca em **✅ Já autorizei**: o bot lê `GET /painel` e responde com faturamento,
+  clientes e quantas dúvidas há, mais o link do painel. Se ainda não chegou nada, diz isso; não inventa número.
+- **Quanto pedir:** depois do CNPJ, se um programa ficou liberado e a API ainda não tem `parcela`
+  (falta `usuarias.valor_desejado`), o bot pergunta "quanto você pensa em pedir?". Aceita "5000", "5.000", "5 mil".
+  Grava em `usuarias.valor_desejado`, lê o painel de novo e mostra a `explicacao` e a `comparacao` da parcela.
+  "Agora não" ou mudar de assunto não grava nada ("vendi 50" continua sendo venda).
+- **📊 Ver meu painel** (menu): manda `{PAINEL_URL}/?id={usuaria_id}`.
+- **Data:** o bot usa a data de Brasília (`config.hoje_brasilia`), igual à API. Com o servidor em UTC,
+  uma venda anotada depois das 21h ficaria com a data de amanhã e sumiria do painel até meia-noite.
+
+Teste de ponta a ponta (bot + cálculo da API, sem banco): `bot/tests/test_integracao.py`.
+
 ## Consentimento (LGPD)
 
 Na primeira mensagem o bot explica o que guarda e avisa que nunca pede senha ou código.

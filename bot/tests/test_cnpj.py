@@ -123,7 +123,8 @@ def test_mei_ativa_libera_programa(monkeypatch):
     nucleo, repo = novo()
     r = nucleo.responder(Entrada("1", "meu cnpj é 12.345.678/0001-00"))
     assert r.texto.startswith("Você é MEI ativa, então pode pedir o Pronampe Mulher.")
-    assert textos.CREDITO_SEM_PRESSA in r.texto  # mostra sem empurrar
+    assert r.texto.endswith(textos.PERGUNTA_VALOR)  # sem valor desejado, a API ainda não testou a parcela
+    assert r.botoes == [textos.BOTAO_AGORA_NAO]
     assert "Fampe" not in r.texto  # já era elegível antes: não é novidade
     assert "• CNPJ\n• RG" in r.texto and "peça o CET" in r.texto
     assert "Fonte oficial: https://fonte/pronampe" in r.texto
@@ -136,7 +137,7 @@ def test_sem_programas_json_mostra_nome_cet_e_fonte(monkeypatch):
     r = nucleo.responder(Entrada("1", DEMO))
     assert r.texto.startswith("Você é MEI ativa, então pode pedir o Pronampe Mulher.\n"
                               "Taxa: taxa definida pelo banco, peça o CET\n"
-                              "Fonte oficial: https://fonte/pronampe\n\n" + textos.CREDITO_SEM_PRESSA)
+                              "Fonte oficial: https://fonte/pronampe\n\n" + textos.PERGUNTA_VALOR)
 
 
 def test_taxa_null_na_fonte_mostra_o_cet(monkeypatch):
@@ -167,6 +168,7 @@ def test_api_fora_do_ar_confirma_so_o_mei():
 def test_ja_era_mei():
     nucleo, _ = novo()
     nucleo.responder(Entrada("1", DEMO))
+    nucleo.responder(Entrada("1", textos.BOTAO_AGORA_NAO))  # aqui ela já viu a pergunta do aviso do DAS
     assert nucleo.responder(Entrada("1", DEMO)).texto == textos.MEI_ATIVA
 
 
