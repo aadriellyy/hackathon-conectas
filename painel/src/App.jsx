@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto, diaMes } from './dados.js'
-import { useAparecer, useContagem } from './animacao.js'
+import { carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto } from './dados.js'
+import { useContagem } from './animacao.js'
+import { Oculto, SeloOrigem, Secao } from './pecas.jsx'
+import { Lancamentos } from './Lancamentos.jsx'
 import { Acessibilidade } from './acessibilidade/Acessibilidade.jsx'
 
 export default function App() {
@@ -56,10 +58,6 @@ function Aviso({ texto }) {
 
 /* ---------- peças pequenas ---------- */
 
-function Oculto({ children }) {
-  return <span className="visualmente-oculto">{children}</span>
-}
-
 function Brilho({ className }) {
   // asterisco de 8 pontas, como os do material de referência
   const pontas = Array.from({ length: 8 }, (_, i) => (
@@ -87,27 +85,6 @@ function SeloGiratorio({ texto }) {
       </svg>
       <Brilho className="selo-giro__centro" />
     </div>
-  )
-}
-
-function SeloOrigem({ origem, claro = false }) {
-  const verificado = origem === 'open_finance'
-  const classe = claro ? 'selo selo--branco' : verificado ? 'selo selo--verificado' : 'selo selo--declarado'
-  return (
-    <span className={classe}>
-      <span aria-hidden="true">{verificado ? '✅ ' : '🗣️ '}</span>
-      {verificado ? 'verificado' : 'declarado'}
-    </span>
-  )
-}
-
-/* Bloco que entra na tela com animação. */
-function Secao({ as: Tag = 'section', className = '', children, ...resto }) {
-  const [ref, visivel] = useAparecer()
-  return (
-    <Tag ref={ref} className={`${className} aparece ${visivel ? 'visivel' : ''}`} {...resto}>
-      {typeof children === 'function' ? children(visivel) : children}
-    </Tag>
   )
 }
 
@@ -467,61 +444,4 @@ function Mapa({ mapa }) {
       </div>
     </Secao>
   )
-}
-
-/* ---------- lançamentos ---------- */
-
-function Lancamentos({ lancamentos }) {
-  return (
-    <Secao className="cartao lancamentos-secao" aria-labelledby="titulo-lancamentos">
-      <div className="cartao__cabeca">
-        <h2 id="titulo-lancamentos">Seus lançamentos</h2>
-        <p className="legenda">
-          <span>
-            <span aria-hidden="true">✅ </span>verificado: veio do banco
-          </span>
-          <span>
-            <span aria-hidden="true">🗣️ </span>declarado: você contou
-          </span>
-        </p>
-      </div>
-      <div className="lanc lanc--cabecalho" aria-hidden="true">
-        <span>Data</span>
-        <span>Descrição</span>
-        <span>Gaveta</span>
-        <span>Origem</span>
-        <span className="lanc__valor">Valor</span>
-      </div>
-      <ul className="lancamentos">
-        {lancamentos.map((l) => (
-          <li key={l.id} className="lanc">
-            <span className="lanc__data">{diaMes(l.data)}</span>
-            <span className="lanc__desc">{l.descricao || l.contraparte}</span>
-            <span className="lanc__info">
-              <span className="lanc__escopo">
-                <Escopo escopo={l.escopo} />
-              </span>
-              <span className="lanc__origem">
-                <SeloOrigem origem={l.origem} />
-              </span>
-            </span>
-            <span className={l.tipo === 'entrada' ? 'lanc__valor lanc__valor--entrada' : 'lanc__valor'}>
-              <span aria-hidden="true">
-                {l.tipo === 'entrada' ? '+' : '−'} {reais(l.valor)}
-              </span>
-              <Oculto>
-                {l.tipo === 'entrada' ? 'entrou' : 'saiu'} {reais(l.valor)}
-              </Oculto>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Secao>
-  )
-}
-
-function Escopo({ escopo }) {
-  if (escopo === 'duvida') return <span className="tag tag--duvida">a confirmar</span>
-  if (escopo === 'casa') return <span className="tag tag--casa">casa</span>
-  return <span className="tag tag--negocio">negócio</span>
 }

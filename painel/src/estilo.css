@@ -1037,6 +1037,265 @@ main:focus {
   color: var(--verde);
 }
 
+/* ---------- filtros dos lançamentos ---------- */
+
+.aviso-duvidas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 2px dashed var(--laranja);
+  border-radius: 20px;
+  background: var(--pessego-claro);
+  color: var(--tinta);
+  font-size: 0.9rem;
+}
+
+.aviso-duvidas__numero {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 2.2rem;
+  height: 2.2rem;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--laranja);
+  color: var(--branco);
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.aviso-duvidas__texto {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.aviso-duvidas__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aviso-duvidas__ver,
+.aviso-duvidas__bot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s var(--mola);
+}
+
+.aviso-duvidas__ver {
+  border: 2px solid var(--laranja);
+  background: var(--branco);
+  color: var(--laranja-escuro);
+}
+
+.aviso-duvidas__bot {
+  border: 2px solid var(--laranja);
+  background: var(--laranja);
+  color: var(--branco);
+}
+
+.aviso-duvidas__ver:hover,
+.aviso-duvidas__bot:hover {
+  transform: translateY(-2px);
+}
+
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--linha);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.25s var(--mola);
+}
+
+.chip:hover {
+  border-color: var(--rosa);
+  transform: translateY(-1px);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--laranja);
+  border-color: var(--laranja);
+  color: var(--branco);
+}
+
+.chip__conta {
+  min-width: 1.5rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--creme);
+  color: var(--tinta-suave);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.chip[aria-pressed='true'] .chip__conta {
+  background: rgba(255, 255, 255, 0.25);
+  color: var(--branco);
+}
+
+.chip--duvida:not([aria-pressed='true']) {
+  border-style: dashed;
+  border-color: var(--laranja);
+}
+
+.seletores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 8px 12px;
+}
+
+.seletor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.seletor__rotulo {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--tinta-suave);
+}
+
+.seletor select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 36px 0 14px;
+  border: 2px solid var(--linha);
+  border-radius: 14px;
+  background-color: var(--branco);
+  background-image: linear-gradient(45deg, transparent 50%, var(--tinta) 50%),
+    linear-gradient(135deg, var(--tinta) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+
+.seletor select option {
+  background: var(--branco);
+  color: var(--tinta);
+}
+
+.seletor select:hover {
+  border-color: var(--rosa);
+}
+
+.resumo-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--linha);
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+.resumo-filtro strong {
+  color: var(--tinta);
+}
+
+.resumo-filtro__entrou {
+  color: var(--verde);
+  font-weight: 700;
+}
+
+.limpar {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--laranja-escuro);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vazio {
+  margin: 0;
+  padding: 28px 0;
+  text-align: center;
+  color: var(--tinta-suave);
+}
+
+.lancamentos .lanc--duvida {
+  background: var(--pessego-claro);
+}
+
+.ver-mais {
+  display: block;
+  margin: 14px auto 0;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--laranja);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--laranja-escuro);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.25s var(--mola);
+}
+
+.ver-mais:hover {
+  background: var(--pessego-claro);
+  transform: translateY(-2px);
+}
+
+.ver-mais__resto {
+  font-weight: 500;
+  color: var(--tinta-suave);
+}
+
 /* ---------- lançamentos em tabela ----------
    Vira tabela só quando o cartão tem espaço para ela, medido em rem.
    Assim, com a letra aumentada, ela volta a ser lista em vez de encavalar. */
