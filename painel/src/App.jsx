@@ -5,6 +5,7 @@ import { Oculto, SeloOrigem, Secao } from './pecas.jsx'
 import { Lancamentos } from './Lancamentos.jsx'
 import { Acessibilidade } from './acessibilidade/Acessibilidade.jsx'
 import { Dossie } from './dossie/Dossie.jsx'
+import { TermoAjuda } from './ajuda/Ajuda.jsx'
 
 export default function App() {
   const [painel, setPainel] = useState(null)
@@ -130,6 +131,7 @@ function Navegacao({ painel }) {
           {painel.usuaria.mei_ativo && (
             <span className="botao-pilula">
               MEI ativo <Brilho className="botao-pilula__brilho" />
+              <TermoAjuda id="mei" claro />
             </span>
           )}
         </div>
@@ -174,7 +176,10 @@ function Abertura({ usuaria, resumo, lancamentos }) {
 
           <div className="arco">
             <div className="arco__forma">
-              <p className="arco__rotulo">Você vendeu em 12 meses</p>
+              <p className="arco__rotulo">
+                Você vendeu em 12 meses
+                <TermoAjuda id="faturamento" claro />
+              </p>
               <p className="arco__numero">
                 <Numero valor={resumo.faturamento_12m} ativo={visivel} formato={reaisInteiro} />
               </p>
@@ -252,6 +257,7 @@ function Numeros({ resumo }) {
               </span>
               <span className="ladrilho__rotulo">
                 DAS, o imposto do MEI
+                <TermoAjuda id="das" />
                 {!resumo.das_em_dia && <span className="ladrilho__dica">Dá para pagar em gov.br/mei</span>}
               </span>
             </li>
@@ -340,7 +346,10 @@ function Nota({ resumo }) {
     <Secao className="cartao cartao--rosa nota" aria-labelledby="titulo-nota">
       {(visivel) => (
         <>
-          <h2 id="titulo-nota">Nota de Constância</h2>
+          <h2 id="titulo-nota">
+            Nota de Constância
+            <TermoAjuda id="nota" />
+          </h2>
           <div className="nota__corpo">
             <div className="nota__anel">
               <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -403,6 +412,7 @@ function Parcela({ parcela, nomePrograma }) {
         <div>
           <h2 id="titulo-parcela" className="titulo-secao titulo-secao--claro">
             A parcela cabe?
+            <TermoAjuda id="parcela" claro />
           </h2>
           <p className="faixa__sub">
             Parcela de <strong>{reais(parcela.valor_parcela)}</strong>
@@ -483,7 +493,10 @@ function Mapa({ mapa }) {
             </span>
             <div className="programa__corpo">
               <div className="programa__topo">
-                <h3 id={`programa-${p.programa_id}`}>{p.nome}</h3>
+                <h3 id={`programa-${p.programa_id}`}>
+                  {p.nome}
+                  {/fampe/i.test(p.nome) && <TermoAjuda id="fampe" />}
+                </h3>
                 <span className={p.elegivel ? 'pilula pilula--verde' : 'pilula pilula--pessego'}>
                   {p.elegivel ? 'Você pode pedir' : 'Ainda falta'}
                 </span>
@@ -495,7 +508,13 @@ function Mapa({ mapa }) {
                   ))}
                 </ul>
               )}
-              {p.elegivel && <p className="programa__taxa">Taxa definida pelo banco, peça o CET.</p>}
+              {p.elegivel && (
+                <p className="programa__taxa">
+                  Taxa definida pelo banco, peça o CET.
+                  <TermoAjuda id="cet" />
+                </p>
+              )}
+
               {p.fonte_url ? (
                 <a className="programa__fonte" href={p.fonte_url} target="_blank" rel="noreferrer">
                   Ver regra oficial <Oculto>do {p.nome} (abre em outra aba)</Oculto>
