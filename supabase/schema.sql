@@ -35,3 +35,8 @@ create index if not exists lancamentos_usuaria_data on lancamentos (usuaria_id, 
 -- O painel nunca acessa o Supabase direto: ele lê da API.
 alter table usuarias enable row level security;
 alter table lancamentos enable row level security;
+
+-- Projetos novos do Supabase não dão acesso automático às tabelas pela API.
+-- Libera só para a service_role (bot e API). anon e authenticated continuam sem acesso.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table usuarias, lancamentos to service_role;
