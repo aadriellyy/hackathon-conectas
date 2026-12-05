@@ -21,6 +21,12 @@ class Repositorio(Protocol):
     def apagar_usuaria(self, usuaria_id: str) -> None:
         """Apaga a usuária; os lançamentos dela vão junto (on delete cascade)."""
 
+    def listar_duvidas(self, usuaria_id: str) -> list[dict]:
+        """Lançamentos com escopo = duvida ainda sem resposta, do mais novo para o mais antigo."""
+
+    def resolver_duvida(self, lancamento_id: str, escopo: str) -> None:
+        """Grava a resposta dela: escopo negocio ou casa, status confirmado."""
+
 
 class RepositorioMemoria:
     def __init__(self):
@@ -36,11 +42,21 @@ class RepositorioMemoria:
         return self.usuarias[chat_id]
 
     def gravar_lancamentos(self, linhas: list[dict]) -> None:
-        self.lancamentos.extend(linhas)
+        self.lancamentos.extend({"id": str(uuid.uuid4()), **l} for l in linhas)
 
     def apagar_usuaria(self, usuaria_id: str) -> None:
         self.usuarias = {c: u for c, u in self.usuarias.items() if u != usuaria_id}
         self.lancamentos = [l for l in self.lancamentos if l.get("usuaria_id") != usuaria_id]
+
+    def listar_duvidas(self, usuaria_id: str) -> list[dict]:
+        duvidas = [l for l in self.lancamentos if l.get("usuaria_id") == usuaria_id
+                   and l.get("escopo") == "duvida" and l.get("status") == "pendente"]
+        return sorted(duvidas, key=lambda l: l["data"], reverse=True)
+
+    def resolver_duvida(self, lancamento_id: str, escopo: str) -> None:
+        for l in self.lancamentos:
+            if l["id"] == lancamento_id:
+                l.update(escopo=escopo, status="confirmado")
 
 
 class RepositorioSupabase:
@@ -67,6 +83,24 @@ class RepositorioSupabase:
 
     def apagar_usuaria(self, usuaria_id: str) -> None:
         self.db.table("usuarias").delete().eq("id", usuaria_id).execute()
+
+    def listar_duvidas(self, usuaria_id: str) -> list[dict]:
+        r = (
+            self.db.table("lancamentos")
+            .select("id,data,tipo,valor,pagamento,contraparte,descricao")
+            .eq("usuaria_id", usuaria_id).eq("escopo", "duvida").eq("status", "pendente")
+            .order("data", desc=True)
+            .execute()
+        )
+        return r.data
+
+    def resolver_duvida(self, lancamento_id: str, escopo: str) -> None:
+        (
+            self.db.table("lancamentos")
+            .update({"escopo": escopo, "status": "confirmado"})
+            .eq("id", lancamento_id).eq("escopo", "duvida")  # não sobrescreve resposta já dada
+            .execute()
+        )
 
 
 def criar_repositorio() -> Repositorio:

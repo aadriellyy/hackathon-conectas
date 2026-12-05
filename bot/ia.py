@@ -70,6 +70,25 @@ SCHEMA = {
 }
 
 
+PROMPT_GAVETA = """Uma mulher que tem um pequeno negócio está respondendo a esta pergunta:
+"{pergunta}"
+
+Diga se a resposta dela é "negocio" (venda, cliente, coisa do trabalho) ou "casa"
+(família, gasto pessoal, coisa da casa).
+Responda "nao_sei" se ela não respondeu a pergunta, se ficou em dúvida,
+ou se ela está contando outra venda ou gasto com valor em dinheiro.
+"""
+
+SCHEMA_GAVETA = {
+    "type": "object",
+    "properties": {
+        "transcricao": {"type": "string"},
+        "gaveta": {"type": "string", "enum": ["negocio", "casa", "nao_sei"]},
+    },
+    "required": ["transcricao", "gaveta"],
+}
+
+
 @dataclass
 class Extracao:
     transcricao: str
@@ -144,6 +163,18 @@ class ExtratorGemini:
     def extrair_bruto(self, texto: str | None, audio: bytes | None, hoje: date,
                       mime: str = "audio/ogg") -> dict:
         """Chama a IA e devolve o JSON cru. Separado para os scripts de teste."""
+        instrucao = PROMPT.format(hoje=hoje.isoformat(), categorias=", ".join(sorted(CATEGORIAS)))
+        return self._chamar(instrucao, SCHEMA, texto, audio, mime)
+
+    def gaveta(self, texto: str | None, audio: bytes | None, pergunta: str) -> str | None:
+        """Resposta dela à pergunta das duas gavetas: 'negocio', 'casa' ou None (não deu para saber)."""
+        bruto = self._chamar(PROMPT_GAVETA.format(pergunta=pergunta), SCHEMA_GAVETA, texto, audio)
+        g = bruto.get("gaveta")
+        return g if g in ("negocio", "casa") else None
+
+    def _chamar(self, instrucao: str, schema: dict, texto: str | None, audio: bytes | None,
+                mime: str = "audio/ogg") -> dict:
+        """Uma chamada com JSON fixo; cota estourada ou servidor ocupado passa para o modelo reserva."""
         from google.genai import errors, types
 
         partes = []
@@ -152,9 +183,9 @@ class ExtratorGemini:
         if texto:
             partes.append(texto)
         config = types.GenerateContentConfig(
-            system_instruction=PROMPT.format(hoje=hoje.isoformat(), categorias=", ".join(sorted(CATEGORIAS))),
+            system_instruction=instrucao,
             response_mime_type="application/json",
-            response_json_schema=SCHEMA,
+            response_json_schema=schema,
             temperature=0,
         )
 
