@@ -110,7 +110,7 @@ export function Dossie({ painel }) {
           <span className="dossie-voltar__seta" aria-hidden="true">
             ←
           </span>
-          Voltar ao painel
+          <span className="dossie-voltar__texto">Voltar ao painel</span>
         </a>
         <div className="dossie-barra__baixar">
           <button type="button" className="dossie-botao dossie-botao--pdf" onClick={() => window.print()}>

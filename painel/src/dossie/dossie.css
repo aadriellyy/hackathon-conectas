@@ -60,7 +60,17 @@
   transform: translateX(-3px);
 }
 
-.dossie-voltar:hover {
+/* O sublinhado fica só no texto: no link inteiro, ele passaria também pela seta do círculo. */
+.dossie-voltar:hover .dossie-voltar__texto {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alto-contraste .dossie-voltar {
+  text-decoration: none;
+}
+
+.alto-contraste .dossie-voltar__texto {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
