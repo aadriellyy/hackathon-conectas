@@ -41,3 +41,10 @@ Para ir para o WhatsApp: escrever um `canal_whatsapp.py` que faz o mesmo; o núc
 
 Na primeira mensagem o bot explica o que guarda e avisa que nunca pede senha ou código.
 A linha em `usuarias` só é criada quando ela aceita. Antes disso, nada é gravado (nem áudio).
+O texto diz que os áudios e mensagens passam por uma IA do Google.
+
+**Apagar:** ela escreve `apagar meus dados`, o bot pede confirmação (botão "Apagar tudo") e apaga a linha em `usuarias`;
+os lançamentos vão junto (`on delete cascade`). Se ela mandar outra coisa em vez de confirmar, nada é apagado.
+
+**Lembrete de golpe:** se a mensagem fala de senha, token ou código do banco/SMS/verificação, o lembrete vai
+**junto** com a resposta normal. A mensagem nunca é descartada ("código de barras" do boleto não dispara).

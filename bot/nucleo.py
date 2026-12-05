@@ -5,6 +5,7 @@ Para ir para o WhatsApp, basta escrever outro canal que monte a Entrada
 e mostre a Resposta.
 """
 
+import re
 from dataclasses import dataclass, field
 
 import textos
@@ -25,7 +26,11 @@ class Resposta:
 
 
 PALAVRAS_ACEITE = {"aceito", "aceitar", "sim", "concordo", "ok"}
-PALAVRAS_SENHA = ("senha", "código", "codigo", "token")
+# Só termos de golpe: "código de barras" do boleto não conta.
+MENCIONA_SENHA = re.compile(
+    r"\bsenhas?\b|\btoken\b"
+    r"|c[oó]digos? (?:d[oae]s? |de )?(?:banco|sms|verifica\w*|seguran\w*|acesso|confirma\w*)"
+)
 
 
 def _normalizar(texto: str | None) -> str:
@@ -35,6 +40,7 @@ def _normalizar(texto: str | None) -> str:
 class Nucleo:
     def __init__(self, repo: Repositorio):
         self.repo = repo
+        self.confirmando_apagar: set[str] = set()  # usuárias que pediram para apagar
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -53,7 +59,26 @@ class Nucleo:
 
     def _conversa(self, usuaria_id: str, entrada: Entrada) -> Resposta:
         texto = _normalizar(entrada.texto)
-        if any(p in texto for p in PALAVRAS_SENHA):
-            return Resposta(textos.LEMBRETE_SENHA)
+
+        if usuaria_id in self.confirmando_apagar:
+            self.confirmando_apagar.discard(usuaria_id)
+            if texto == textos.BOTAO_APAGAR.lower():
+                self.repo.apagar_usuaria(usuaria_id)
+                return Resposta(textos.DADOS_APAGADOS)
+            if texto == textos.BOTAO_CANCELAR.lower():
+                return Resposta(textos.APAGAR_CANCELADO)
+            # Mandou outra coisa: não apaga e segue a conversa normal.
+
+        if texto == textos.COMANDO_APAGAR:
+            self.confirmando_apagar.add(usuaria_id)
+            return Resposta(textos.CONFIRMAR_APAGAR, [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR])
+
+        resposta = self._registrar(usuaria_id, entrada)
+        # O lembrete vem junto: a mensagem nunca é descartada por citar "código".
+        if MENCIONA_SENHA.search(texto):
+            resposta.texto += "\n\n" + textos.LEMBRETE_SENHA
+        return resposta
+
+    def _registrar(self, usuaria_id: str, entrada: Entrada) -> Resposta:
         # Registro de lançamentos entra na issue #3.
         return Resposta("Recebi! Logo eu vou saber registrar isso para você.")

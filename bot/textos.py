@@ -1,6 +1,9 @@
 """Textos que a usuária lê. Português simples, frases curtas."""
 
 BOTAO_ACEITO = "Aceito"
+COMANDO_APAGAR = "apagar meus dados"
+BOTAO_APAGAR = "Apagar tudo"
+BOTAO_CANCELAR = "Cancelar"
 
 CONSENTIMENTO = (
     "Oi! Eu sou o Caixa no Zap. 👋\n"
@@ -9,9 +12,9 @@ CONSENTIMENTO = (
     "Antes de começar:\n"
     "• Eu guardo o que você me contar sobre vendas e gastos.\n"
     "• Não guardo o nome dos seus clientes.\n"
-    "• Seus dados servem só para montar o seu relatório. "
-    "Não vendo e não passo para ninguém.\n"
-    "• Você pode pedir para apagar tudo quando quiser.\n\n"
+    "• Para entender seus áudios e mensagens, uso uma IA do Google.\n"
+    "• Seus dados não são vendidos.\n"
+    f"• Para apagar tudo, é só escrever: {COMANDO_APAGAR}\n\n"
     "⚠️ Eu nunca peço senha, código do banco ou código que chega por SMS. "
     "Se alguém pedir em meu nome, é golpe.\n\n"
     f"Para continuar, toque em \"{BOTAO_ACEITO}\" ou escreva aceito."
@@ -30,7 +33,17 @@ AINDA_SEM_ACEITE = (
 )
 
 LEMBRETE_SENHA = (
-    "Lembrete: eu nunca peço senha nem código. Não mande para ninguém."
+    "🔒 Lembrete: eu nunca peço senha nem código do banco ou do SMS. "
+    "Não mande para ninguém."
 )
+
+CONFIRMAR_APAGAR = (
+    "Isso apaga tudo o que você me contou e não dá para desfazer.\n"
+    f"Para confirmar, toque em \"{BOTAO_APAGAR}\"."
+)
+
+DADOS_APAGADOS = "Pronto, apaguei tudo. Se quiser voltar, é só mandar oi."
+
+APAGAR_CANCELADO = "Tudo bem, não apaguei nada."
 
 ERRO_GERAL = "Ops, algo deu errado do meu lado. Tente de novo daqui a pouco."
