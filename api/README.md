@@ -108,3 +108,17 @@ Cada item de `nota_detalhe` traz uma `explicacao` em português simples, por exe
 python -m regras.conferir 2026-01   # lista o mês, transação por transação, e os totais
 python -m unittest -v               # inclui janeiro e fevereiro conferidos à mão
 ```
+
+## Mapa do Crédito e parcela que cabe (issue #8)
+
+`regras/mapa.py` → `calcular_mapa_e_parcela(perfil, resumo_e_meses, lancamentos, hoje)` devolve os blocos `mapa` e `parcela` de `GET /painel/{usuaria_id}`. O `perfil` são os campos de `usuarias` (`mei_ativo`, `cadunico`, `cnpj`, `valor_desejado`). `resumo_e_meses` é a saída de `calcular_resumo`.
+
+- **Programas:** lê `api/programas.json` (a tabela oficial da Gabi). Enquanto ele não existir, usa `api/programas_exemplo.json`, com 2 programas tirados de fonte oficial (Fampe Mulher, no Sebrae, e Acredita no Primeiro Passo, no MDS), conferidos em 05/12/2026. O que a fonte não diz fica `null`.
+- **O que falta** (`mapa[].falta`): "virar MEI", "deixar o MEI ativo", "faturar dentro do limite do MEI", "estar no CadÚnico", "pedir até R$ X" (quando há `valor_max`) e "esperar abrir nova inscrição" (quando `inscricao_ate` já passou). Lista vazia significa que ela pode pedir. Os programas que ela pode pedir aparecem primeiro.
+- **Parcela que cabe:** é a do primeiro programa que ela pode pedir. O valor desejado é dividido em 18 vezes **sem juros**, porque não temos a taxa (cada banco define a sua), e a `explicacao` diz isso para ela. A parcela cabe no mês se `valor_parcela <= sobra`.
+- **Comparação com o cartão:** soma os juros de cartão e cheque especial dos 12 meses (vêm do extrato) e mostra ao lado da taxa do programa. **Nunca inventa taxa:** usa o `taxa_texto` do `programas.json` ou "taxa definida pelo banco, peça o CET".
+- Sem programa disponível ou sem `valor_desejado`, `parcela` é `null`.
+
+Joana (MEI, sem CadÚnico, quer R$ 5.000): o mapa indica o **Fampe Mulher**, e o Acredita mostra "estar no CadÚnico". Parcela de **R$ 277,78**, que **cabe em 10 de 12 meses** (não cabe em janeiro e fevereiro). Ela pagou R$ 47,38 de juros do cartão. Antes de o bot confirmar o MEI, o Fampe mostra "virar MEI" e não há parcela.
+
+Campos que não estão no CONTRATO.md (precisam de PR no contrato): `mapa[].taxa_texto`, `parcela.prazo_meses`, `parcela.juros_pagos_12m`, `parcela.explicacao` e `parcela.comparacao`.
