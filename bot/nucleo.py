@@ -41,6 +41,9 @@ class Nucleo:
     def __init__(self, repo: Repositorio):
         self.repo = repo
         self.confirmando_apagar: set[str] = set()  # usuárias que pediram para apagar
+        # Contatos que já receberam o texto de consentimento. Só eles podem aceitar:
+        # um "ok" ou "sim" na primeira mensagem não vale como aceite.
+        self.viu_consentimento: set[str] = set()
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -51,10 +54,12 @@ class Nucleo:
         return self._conversa(usuaria_id, entrada)
 
     def _consentimento(self, entrada: Entrada) -> Resposta:
-        if _normalizar(entrada.texto) in PALAVRAS_ACEITE:
+        if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
+            self.viu_consentimento.discard(entrada.contato)
             self.repo.criar_usuaria(entrada.contato)
             return Resposta(textos.BOAS_VINDAS)
         # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
+        self.viu_consentimento.add(entrada.contato)
         return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
 
     def _conversa(self, usuaria_id: str, entrada: Entrada) -> Resposta:
