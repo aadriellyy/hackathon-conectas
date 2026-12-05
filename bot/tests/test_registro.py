@@ -30,6 +30,7 @@ def pronto(itens=(ITEM_BOLO,)):
     repo = RepositorioMemoria()
     extrator = ExtratorFalso(list(itens))
     nucleo = Nucleo(repo, extrator, hoje=lambda: HOJE)
+    nucleo.responder(Entrada("1", "oi"))
     nucleo.responder(Entrada("1", "aceito"))
     return nucleo, repo, extrator
 
@@ -110,6 +111,7 @@ def test_texto_sem_valor():
 
 def test_sem_ia_avisa():
     nucleo = Nucleo(RepositorioMemoria())
+    nucleo.responder(Entrada("1", "oi"))
     nucleo.responder(Entrada("1", "aceito"))
     assert nucleo.responder(Entrada("1", "vendi 60")).texto == textos.REGISTRO_DESLIGADO
 
@@ -175,6 +177,7 @@ def test_ia_ocupada_avisa_e_nao_guarda():
 
     repo = RepositorioMemoria()
     nucleo = Nucleo(repo, ocupada, hoje=lambda: HOJE)
+    nucleo.responder(Entrada("1", "oi"))
     nucleo.responder(Entrada("1", "aceito"))
     assert nucleo.responder(Entrada("1", "vendi 60")).texto == textos.IA_OCUPADA
     assert nucleo.pendentes == {}
