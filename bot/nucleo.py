@@ -9,11 +9,12 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Callable
 
 import cnpj
 import duvidas
+import termos
 import textos
 from api_cliente import programas
 from ia import Extracao, IAOcupada
@@ -79,8 +80,11 @@ def _normalizar(texto: str | None) -> str:
 class Nucleo:
     def __init__(self, repo: Repositorio, extrator: Extrator | None = None,
                  hoje: Callable[[], date] = date.today, classificador: Classificador | None = None,
-                 consultar_cnpj: Callable[[str], cnpj.Consulta] | None = None, api=None):
+                 consultar_cnpj: Callable[[str], cnpj.Consulta] | None = None, api=None,
+                 termos_ajuda: dict[str, str] | None = None):
         self.repo = repo
+        # Explicações dos termos, do mesmo arquivo da ajuda do painel (#25).
+        self.termos = termos.carregar() if termos_ajuda is None else termos_ajuda
         self.consultar_cnpj = consultar_cnpj
         self.api = api  # ClienteAPI: lê o Mapa do Crédito; None = API ainda não existe
         self.extrator = extrator
@@ -96,6 +100,9 @@ class Nucleo:
         self.perguntando: dict[str, Pergunta] = {}
         self.pulados: dict[str, set[str]] = {}
         self.refs_pergunta: set[str] = set()
+        # Aviso do DAS (#26): só para quem pediu. Fica na memória do bot (demo).
+        self.avisar_das: set[str] = set()
+        self.perguntou_das: set[str] = set()
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -109,7 +116,7 @@ class Nucleo:
         if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
             self.viu_consentimento.discard(entrada.contato)
             self.repo.criar_usuaria(entrada.contato)
-            return Resposta(textos.BOAS_VINDAS)
+            return Resposta(textos.BOAS_VINDAS, list(textos.MENU))
         # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
         self.viu_consentimento.add(entrada.contato)
         return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
@@ -123,6 +130,8 @@ class Nucleo:
                 self.repo.apagar_usuaria(usuaria_id)
                 self.pendentes.pop(usuaria_id, None)
                 self.perguntando.pop(usuaria_id, None)
+                self.avisar_das.discard(usuaria_id)
+                self.perguntou_das.discard(usuaria_id)
                 return Resposta(textos.DADOS_APAGADOS)
             if texto == textos.BOTAO_CANCELAR.lower():
                 return Resposta(textos.APAGAR_CANCELADO)
@@ -149,6 +158,18 @@ class Nucleo:
             numero_cnpj = cnpj.achar(texto)
             if numero_cnpj and self.consultar_cnpj:
                 return self._cnpj(usuaria_id, numero_cnpj)
+            if not texto or texto in textos.PALAVRAS_MENU:  # /start, "oi", "menu"
+                return self._menu(usuaria_id)
+            if texto == textos.BOTAO_ANOTAR.lower():
+                return Resposta(textos.COMO_ANOTAR)
+            if texto == textos.BOTAO_CNPJ.lower():
+                return Resposta(textos.PEDIR_CNPJ)
+            resposta = self._aviso_das(usuaria_id, texto)
+            if resposta:
+                return resposta
+            termo = termos.termo_perguntado(texto)
+            if termo:
+                return Resposta(termos.explicar(termo, self.termos) or textos.TERMO_DESCONHECIDO)
             if texto in PALAVRAS_CERTO:
                 return self._confirmar(usuaria_id)
             if texto in PALAVRAS_GAVETA and usuaria_id in self.pendentes:
@@ -156,10 +177,9 @@ class Nucleo:
             if texto in PALAVRAS_CORRIGIR:
                 self.pendentes.pop(usuaria_id, None)
                 return Resposta(textos.PEDIR_CORRECAO)
-            if texto in textos.PALAVRAS_DUVIDAS or texto == textos.BOTAO_RESPONDER.lower():
+            if texto in textos.PALAVRAS_DUVIDAS or texto in (textos.BOTAO_RESPONDER.lower(),
+                                                              textos.BOTAO_DUVIDAS.lower()):
                 return self._comecar_perguntas(usuaria_id)
-            if not texto:  # /start ou mensagem vazia
-                return self._com_oferta(usuaria_id, Resposta(textos.OLA))
 
         # Pergunta das gavetas aberta: vê se a mensagem é a resposta dela.
         if usuaria_id in self.perguntando and usuaria_id not in self.pendentes:
@@ -228,9 +248,24 @@ class Nucleo:
             self.pendentes[usuaria_id] = pendente  # deixa ela tentar o 👍 de novo
             raise
         log.info("Gravados %d lançamentos", len(linhas))
-        if any(l["status"] == "pendente" for l in linhas):
-            return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO_COM_DUVIDA))
-        return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO))
+        texto = textos.ANOTADO_COM_DUVIDA if any(l["status"] == "pendente" for l in linhas) else textos.ANOTADO
+        if any(l["tipo"] == "entrada" and l["escopo"] == "negocio" for l in linhas):
+            texto += "\n" + self._progresso(usuaria_id)
+        return self._com_oferta(usuaria_id, Resposta(texto))
+
+    def _progresso(self, usuaria_id: str) -> str:
+        """Devolve para ela o que ela já fez: vendas anotadas desde segunda-feira."""
+        hoje = self.hoje()
+        segunda = (hoje - timedelta(days=hoje.weekday())).isoformat()
+        vendas = self.repo.vendas_anotadas(usuaria_id, segunda)
+        return textos.progresso_semana(len(vendas), sum(vendas))
+
+    def _menu(self, usuaria_id: str) -> Resposta:
+        texto = textos.OLA
+        n = len(self.repo.listar_duvidas(usuaria_id))
+        if n:
+            texto += "\n\n" + textos.perguntas_rapidas(n)
+        return Resposta(texto, list(textos.MENU))
 
     # --- CNPJ e programa liberado (#5) ---
 
@@ -255,14 +290,53 @@ class Nucleo:
 
         depois = self.api.mapa(usuaria_id) if self.api else None
         if depois is None:
-            return Resposta(textos.MEI_ATIVA_SEM_MAPA)
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.MEI_ATIVA_SEM_MAPA))
         ja_eram = {p["programa_id"] for p in (antes or []) if p.get("elegivel")}
         liberados = [p for p in depois if p.get("elegivel") and p["programa_id"] not in ja_eram]
         if not liberados:
-            return Resposta(textos.MEI_ATIVA)
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.MEI_ATIVA))
         detalhes = programas()
-        avisos = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
-        return Resposta("\n\n".join(avisos))
+        partes = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
+        parcela = self.api.parcela(usuaria_id)
+        if parcela:
+            nome = next((p["nome"] for p in depois if p["programa_id"] == parcela.get("programa_id")), "crédito")
+            texto_parcela = textos.parcela_no_caixa(parcela, nome)
+            if texto_parcela:
+                partes.append(texto_parcela)
+        partes.append(textos.CREDITO_SEM_PRESSA)
+        return self._oferecer_aviso_das(usuaria_id, Resposta("\n\n".join(partes)))
+
+    # --- Aviso do DAS (#26): opcional, só para quem pedir ---
+
+    def _oferecer_aviso_das(self, usuaria_id: str, resposta: Resposta) -> Resposta:
+        """MEI ativa: pergunta uma vez se ela quer o aviso. Ela escolhe; nada é ligado sozinho."""
+        if usuaria_id in self.perguntou_das or usuaria_id in self.avisar_das:
+            return resposta
+        self.perguntou_das.add(usuaria_id)
+        resposta.texto += "\n\n" + textos.PERGUNTA_AVISO_DAS
+        resposta.botoes = [textos.BOTAO_AVISO_SIM, textos.BOTAO_AVISO_NAO]
+        return resposta
+
+    def _aviso_das(self, usuaria_id: str, texto: str) -> Resposta | None:
+        """Botões e comandos do aviso. None se a mensagem não é sobre o aviso."""
+        if texto == textos.BOTAO_AVISO_SIM.lower():
+            self.avisar_das.add(usuaria_id)
+            return Resposta(textos.AVISO_DAS_LIGADO)
+        if texto == textos.BOTAO_AVISO_NAO.lower():
+            self.avisar_das.discard(usuaria_id)
+            return Resposta(textos.AVISO_DAS_RECUSADO)
+        if texto == textos.COMANDO_PARAR_AVISO_DAS:
+            self.avisar_das.discard(usuaria_id)
+            return Resposta(textos.AVISO_DAS_PARADO)
+        if texto == textos.COMANDO_AVISO_DAS:
+            # Na demo, este comando faz o papel do envio agendado antes do dia 20.
+            if usuaria_id not in self.avisar_das:
+                self.perguntou_das.add(usuaria_id)
+                return Resposta(textos.PERGUNTA_AVISO_DAS, [textos.BOTAO_AVISO_SIM, textos.BOTAO_AVISO_NAO])
+            return Resposta(textos.aviso_das(self.hoje()), [textos.BOTAO_DAS_CURTO])
+        if texto == textos.BOTAO_DAS_CURTO.lower() or texto in textos.PALAVRAS_DAS_CURTO:
+            return Resposta(textos.DAS_CURTO)
+        return None
 
     # --- Duas gavetas (#4) ---
 

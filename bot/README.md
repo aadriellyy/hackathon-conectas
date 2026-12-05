@@ -1,6 +1,6 @@
 # bot/
 
-Bot do Telegram. Responsável: Giovanna. Issues: #2, #3, #4, #5.
+Bot do Telegram. Responsável: Giovanna. Issues: #2, #3, #4, #5, #26.
 
 - Python, `python-telegram-bot`, rodando por polling (não precisa de URL pública).
 - Grava em `lancamentos` com `origem = audio` (vale para áudio e texto) e lê `GET /painel/{usuaria_id}` da API.
@@ -29,7 +29,8 @@ Testes: `bot/.venv/Scripts/python -m pytest bot/tests`
 | `nucleo.py` | **Núcleo**: regras da conversa. Não importa nada do Telegram |
 | `ia.py` | Gemini: transcreve áudio, extrai JSON e valida |
 | `repositorio.py` | Supabase (ou memória, sem chave) |
-| `textos.py` | Tudo o que a usuária lê |
+| `textos.py` | Tudo o que a usuária lê (as regras de tom estão no topo do arquivo) |
+| `termos.py` | Responde "o que é DAS?" com o texto da ajuda do painel |
 | `config.py` | Lê o `.env` |
 
 O núcleo recebe `Entrada(contato, texto, audio)` e devolve `Resposta(texto, botoes)`.
@@ -107,3 +108,29 @@ os lançamentos vão junto (`on delete cascade`). Se ela mandar outra coisa em v
 
 **Lembrete de golpe:** se a mensagem fala de senha, token ou código do banco/SMS/verificação, o lembrete vai
 **junto** com a resposta normal. A mensagem nunca é descartada ("código de barras" do boleto não dispara).
+
+## Tom, apresentação e aviso do DAS (#26)
+
+Princípios de design tirados da síntese de evidência do grupo. Quase nenhum estudo foi feito com
+brasileiras de baixa renda, então são princípios, não promessa de resultado.
+
+- **Tom** (`textos.py`): jeito de amigo, nunca de cobrança. Convida ("quando puder", "se quiser") em vez de mandar,
+  e quando algo dá errado a culpa nunca é dela. Fala da ação, não da pessoa; gasto com a família não é "supérfluo".
+  Amigo no jeito, não na identidade: o bot diz que é um assistente automático. Consentimento e pedido de dados em tom sóbrio.
+  O teste `test_tom.py` barra palavras de culpa ("supérfluo", "gastou demais"), de cobrança ("você precisa", "pague",
+  "regularize") e de pressão para o crédito.
+- **Crédito sem empurrar:** o aviso de programa não tem festa ("Você é MEI ativa, então pode pedir o..."),
+  mostra a parcela testada nos meses dela (`parcela` da API) e diz quando não cabe. Sempre termina com
+  "Não pegar crédito agora também é uma opção."
+- **Elogio com número:** depois de anotar uma venda, o bot diz quantas vendas ela anotou na semana (de segunda até hoje) e quanto deu.
+  Só conta o que ela anotou (`origem = audio`, confirmado), não o Open Finance.
+- **/start:** apresenta o bot em 3 linhas com os botões Anotar venda ou gasto / Responder dúvidas / Mandar meu CNPJ.
+  "oi", "menu" e "bom dia" também abrem o menu.
+- **Termos:** "o que é DAS?" responde com o texto de `painel/src/ajuda/termos.json`, o mesmo da ajuda do painel (#25),
+  sem escrever o conteúdo duas vezes. Formato: `[{"termo": "DAS", "outros_nomes": ["imposto do mei"], "texto": "..."}]`.
+  Enquanto o arquivo não existe, o bot responde que ainda não tem a explicação.
+- **Aviso do DAS (opcional):** quando a Receita confirma que ela é MEI ativa, o bot pergunta uma vez se ela quer o aviso.
+  Só quem toca em "Sim, quero" recebe. O aviso não diz só "pague": oferece "Tá curto esse mês", que mostra pagar com atraso,
+  parcelar DAS atrasado e comparar o custo antes de usar cheque especial (fonte: Receita Federal, com link no texto).
+  **Na demo**, o aviso dispara com `/das` (ou escrevendo `aviso do das`), sem depender de horário.
+  Quem pediu o aviso fica na memória do bot: some se o bot reiniciar. Para parar: `parar aviso do das`.

@@ -174,8 +174,9 @@ def test_start_oferece_as_perguntas():
     nucleo, _ = joana()
     r = nucleo.responder(Entrada("1", None))  # /start
     assert r.texto.startswith(textos.OLA)
-    assert textos.oferta_duvidas(3) in r.texto
-    assert r.botoes == [textos.BOTAO_RESPONDER]
+    assert textos.perguntas_rapidas(3) in r.texto
+    assert r.botoes == textos.MENU
+    assert nucleo.responder(Entrada("1", textos.BOTAO_DUVIDAS)).texto.startswith("Pergunta 1 de 3:")
     assert nucleo.responder(Entrada("1", textos.BOTAO_RESPONDER)).texto.startswith("Pergunta 1 de 3:")
 
 

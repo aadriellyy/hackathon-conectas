@@ -30,6 +30,14 @@ class Repositorio(Protocol):
     def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
         """Grava o CNPJ (só dígitos) e se ela é MEI ativa, conforme a BrasilAPI."""
 
+    def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
+        """Valores das vendas que ela anotou (áudio/texto, confirmadas) com data >= desde (AAAA-MM-DD)."""
+
+
+def _e_venda_anotada(l: dict) -> bool:
+    return (l.get("tipo") == "entrada" and l.get("escopo") == "negocio"
+            and l.get("origem") == "audio" and l.get("status") == "confirmado")
+
 
 class RepositorioMemoria:
     def __init__(self):
@@ -65,6 +73,10 @@ class RepositorioMemoria:
 
     def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
         self.perfis[usuaria_id] = {"cnpj": cnpj, "mei_ativo": mei_ativo}
+
+    def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
+        return [float(l["valor"]) for l in self.lancamentos
+                if l.get("usuaria_id") == usuaria_id and l["data"] >= desde and _e_venda_anotada(l)]
 
 
 class RepositorioSupabase:
@@ -112,6 +124,16 @@ class RepositorioSupabase:
 
     def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
         self.db.table("usuarias").update({"cnpj": cnpj, "mei_ativo": mei_ativo}).eq("id", usuaria_id).execute()
+
+    def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
+        r = (
+            self.db.table("lancamentos")
+            .select("valor")
+            .eq("usuaria_id", usuaria_id).gte("data", desde)
+            .eq("tipo", "entrada").eq("escopo", "negocio").eq("origem", "audio").eq("status", "confirmado")
+            .execute()
+        )
+        return [float(l["valor"]) for l in r.data]
 
 
 def criar_repositorio() -> Repositorio:

@@ -36,6 +36,7 @@ def test_aceite_pelo_botao_cria_usuaria():
     nucleo.responder(Entrada(contato="1", texto="oi"))
     r = nucleo.responder(Entrada(contato="1", texto=textos.BOTAO_ACEITO))
     assert r.texto == textos.BOAS_VINDAS
+    assert r.botoes == textos.MENU
     assert "1" in repo.usuarias
 
 

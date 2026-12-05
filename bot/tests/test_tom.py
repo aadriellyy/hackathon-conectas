@@ -1,0 +1,227 @@
+"""Issue #26: tom do bot, apresentação no /start, termos e aviso opcional do DAS."""
+
+import json
+import re
+from datetime import date
+
+import pytest
+
+import termos
+import textos
+from canal_telegram import COMANDOS, _teclado
+from nucleo import Entrada, Nucleo, Resposta
+from repositorio import RepositorioMemoria
+from tests.test_cnpj import DEMO, novo as novo_cnpj
+
+HOJE = date(2026, 12, 5)  # sábado
+
+
+def todos_os_textos() -> list[str]:
+    """Todas as strings de textos.py, incluindo as geradas por funções."""
+    fixos = [v for k, v in vars(textos).items() if isinstance(v, str) and not k.startswith("_")]
+    parcela = {"programa_id": "x", "valor_parcela": 280.0, "meses_total": 12}
+    gerados = [
+        textos.oferta_duvidas(1), textos.oferta_duvidas(3), textos.progresso_semana(6, 480.0),
+        textos.aviso_das(HOJE),
+        *(textos.parcela_no_caixa({**parcela, "meses_que_cabe": n}, "Fampe Mulher") for n in (0, 10, 12)),
+    ]
+    return fixos + gerados
+
+
+def pronta(termos_ajuda=None):
+    repo = RepositorioMemoria()
+    nucleo = Nucleo(repo, hoje=lambda: HOJE, termos_ajuda=termos_ajuda or {})
+    nucleo.responder(Entrada("1", "oi"))
+    nucleo.responder(Entrada("1", "aceito"))
+    return nucleo, repo
+
+
+# --- tom ---
+
+@pytest.mark.parametrize("proibido", [
+    "supérfluo", "superfluo", "impulso", "gastou demais", "você gastou", "irresponsável",
+    "aproveite", "não perca", "imperdível",  # crédito sem empurrar
+    "eu também", "já passei",  # sem fingir ser gente
+    "você precisa", "você deve", "regularize", "pague", "urgente",  # amigo, não cobrança
+])
+def test_nenhum_texto_culpa_ou_empurra(proibido):
+    padrao = re.compile(rf"\b{re.escape(proibido)}\b")  # palavra inteira: "apaguei" não é "pague"
+    for t in todos_os_textos():
+        assert not padrao.search(t.lower()), t
+
+
+def test_se_apresenta_como_assistente_automatico():
+    assert "assistente automático" in textos.CONSENTIMENTO
+    assert "não uma pessoa" in textos.CONSENTIMENTO
+
+
+def test_programa_liberado_sem_festa():
+    t = textos.programa_liberado({"nome": "Fampe Mulher"}, None)
+    assert "🎉" not in t and "!" not in t
+
+
+def test_parcela_que_nao_cabe_diz_que_nao_cabe():
+    p = {"programa_id": "fampe_mulher", "valor_parcela": 280.0, "meses_total": 12}
+    assert "coube em todos" in textos.parcela_no_caixa({**p, "meses_que_cabe": 12}, "Fampe Mulher")
+    t = textos.parcela_no_caixa({**p, "meses_que_cabe": 10}, "Fampe Mulher")
+    assert "coube em 10 e não coube em 2" in t
+    t = textos.parcela_no_caixa({**p, "meses_que_cabe": 0}, "Fampe Mulher")
+    assert "não cabe no seu caixa" in t
+    assert textos.parcela_no_caixa({**p, "meses_total": 0, "meses_que_cabe": 0}, "x") is None
+
+
+def test_cnpj_mostra_parcela_e_que_nao_pegar_e_opcao(monkeypatch):
+    monkeypatch.setattr("nucleo.programas", lambda: {})
+    parcela = {"programa_id": "fampe_mulher", "valor_parcela": 280.0, "meses_que_cabe": 3, "meses_total": 12}
+    nucleo, _ = novo_cnpj(parcela=parcela)
+    r = nucleo.responder(Entrada("1", DEMO))
+    assert "parcela de R$ 280,00 do Fampe Mulher" in r.texto
+    assert "coube em 3 e não coube em 9" in r.texto
+    assert "Não pegar crédito agora também é uma opção." in r.texto
+
+
+# --- elogio com números ---
+
+def test_anotado_devolve_o_que_ela_fez_na_semana():
+    from ia import Extracao
+
+    item = {"data": "2026-12-05", "tipo": "entrada", "valor": 60.0, "escopo": "negocio",
+            "categoria": "vendas", "pagamento": "pix", "descricao": "bolo"}
+    nucleo, repo = pronta()
+    uid = repo.usuarias["1"]
+    repo.lancamentos = [
+        # segunda-feira da mesma semana: conta
+        {"id": "a", "usuaria_id": uid, "data": "2026-11-30", "tipo": "entrada", "valor": 420.0,
+         "escopo": "negocio", "origem": "audio", "status": "confirmado"},
+        # semana passada: não conta
+        {"id": "b", "usuaria_id": uid, "data": "2026-11-29", "tipo": "entrada", "valor": 999.0,
+         "escopo": "negocio", "origem": "audio", "status": "confirmado"},
+        # veio do Open Finance: não foi ela que anotou
+        {"id": "c", "usuaria_id": uid, "data": "2026-12-01", "tipo": "entrada", "valor": 50.0,
+         "escopo": "negocio", "origem": "open_finance", "status": "confirmado"},
+    ]
+    nucleo.extrator = lambda texto, audio, hoje: Extracao(texto or "", [dict(item)])
+    nucleo.responder(Entrada("1", "vendi 60 no pix"))
+    r = nucleo.responder(Entrada("1", "👍"))
+    assert "Essa semana você anotou 2 vendas, R$ 480,00. Isso entra na sua prova de renda." in r.texto
+
+
+def test_gasto_nao_ganha_contagem_de_vendas():
+    from ia import Extracao
+
+    item = {"data": "2026-12-05", "tipo": "saida", "valor": 40.0, "escopo": "casa",
+            "categoria": "familia", "pagamento": "pix", "descricao": "remédio do filho"}
+    nucleo, _ = pronta()
+    nucleo.extrator = lambda texto, audio, hoje: Extracao(texto or "", [dict(item)])
+    nucleo.responder(Entrada("1", "paguei 40 de remédio do meu filho"))
+    assert nucleo.responder(Entrada("1", "👍")).texto == textos.ANOTADO
+
+
+# --- /start e menu ---
+
+@pytest.mark.parametrize("mensagem", [None, "oi", "Menu", "bom dia!"])
+def test_start_e_oi_mostram_o_menu(mensagem):
+    nucleo, _ = pronta()
+    r = nucleo.responder(Entrada("1", mensagem))
+    assert r.texto == textos.OLA
+    assert r.botoes == textos.MENU
+
+
+def test_apresentacao_tem_ate_3_linhas():
+    assert len(textos.APRESENTACAO.splitlines()) <= 3
+
+
+def test_botoes_do_menu():
+    nucleo, _ = pronta()
+    assert nucleo.responder(Entrada("1", textos.BOTAO_ANOTAR)).texto == textos.COMO_ANOTAR
+    assert nucleo.responder(Entrada("1", textos.BOTAO_CNPJ)).texto == textos.PEDIR_CNPJ
+    assert nucleo.responder(Entrada("1", textos.BOTAO_DUVIDAS)).texto == textos.SEM_DUVIDAS
+
+
+def test_teclado_longo_fica_um_botao_por_linha():
+    menu = _teclado(Resposta("x", list(textos.MENU)))
+    assert [len(linha) for linha in menu.inline_keyboard] == [1, 1, 1]
+    curto = _teclado(Resposta("x", [textos.BOTAO_CERTO, textos.BOTAO_CORRIGIR], "abc123"))
+    assert [len(linha) for linha in curto.inline_keyboard] == [2]
+    assert curto.inline_keyboard[0][0].callback_data == "abc123|" + textos.BOTAO_CERTO
+
+
+# --- termos (texto da ajuda do painel, #25) ---
+
+def test_pergunta_de_termo():
+    assert termos.termo_perguntado("o que é das?") == "das"
+    assert termos.termo_perguntado("que é o cet") == "cet"
+    assert termos.termo_perguntado("o que significa prova de renda?") == "prova de renda"
+    assert termos.termo_perguntado("vendi 3 bolos") is None
+
+
+def test_termos_lidos_do_arquivo_da_ajuda(tmp_path):
+    arq = tmp_path / "termos.json"
+    arq.write_text(json.dumps([{"termo": "DAS", "outros_nomes": ["Imposto do MEI"],
+                                "texto": "TEXTO DA AJUDA DO PAINEL"}]), encoding="utf-8")
+    indice = termos.carregar(arq)
+    nucleo, _ = pronta(termos_ajuda=indice)
+    assert nucleo.responder(Entrada("1", "O que é DAS?")).texto == "TEXTO DA AJUDA DO PAINEL"
+    assert nucleo.responder(Entrada("1", "o que é o imposto do mei?")).texto == "TEXTO DA AJUDA DO PAINEL"
+    assert nucleo.responder(Entrada("1", "o que é pronampe?")).texto == textos.TERMO_DESCONHECIDO
+
+
+def test_sem_arquivo_de_ajuda_nao_inventa(tmp_path):
+    assert termos.carregar(tmp_path / "nao_existe.json") == {}
+    nucleo, _ = pronta()
+    assert nucleo.responder(Entrada("1", "o que é DAS?")).texto == textos.TERMO_DESCONHECIDO
+
+
+# --- aviso do DAS (opcional) ---
+
+def test_mei_ativa_recebe_a_pergunta_uma_vez():
+    nucleo, _ = novo_cnpj(fora_do_ar=True)
+    r = nucleo.responder(Entrada("1", DEMO))
+    assert textos.PERGUNTA_AVISO_DAS in r.texto
+    assert r.botoes == [textos.BOTAO_AVISO_SIM, textos.BOTAO_AVISO_NAO]
+    r = nucleo.responder(Entrada("1", DEMO))
+    assert textos.PERGUNTA_AVISO_DAS not in r.texto
+
+
+def test_sem_pedir_nao_tem_aviso():
+    nucleo, _ = pronta()
+    r = nucleo.responder(Entrada("1", textos.COMANDO_AVISO_DAS))
+    assert r.texto == textos.PERGUNTA_AVISO_DAS  # pergunta em vez de avisar
+    assert nucleo.responder(Entrada("1", textos.BOTAO_AVISO_NAO)).texto == textos.AVISO_DAS_RECUSADO
+    assert nucleo.responder(Entrada("1", textos.COMANDO_AVISO_DAS)).texto == textos.PERGUNTA_AVISO_DAS
+
+
+def test_aviso_nao_diz_so_pague_e_oferece_opcoes():
+    nucleo, _ = pronta()
+    assert nucleo.responder(Entrada("1", textos.BOTAO_AVISO_SIM)).texto == textos.AVISO_DAS_LIGADO
+    r = nucleo.responder(Entrada("1", textos.COMANDO_AVISO_DAS))
+    assert "o DAS vence dia 20/12." in r.texto
+    assert "Se o dinheiro estiver curto" in r.texto
+    assert r.botoes == [textos.BOTAO_DAS_CURTO]
+    r = nucleo.responder(Entrada("1", textos.BOTAO_DAS_CURTO))
+    assert r.texto == textos.DAS_CURTO
+    assert "cheque especial" in r.texto and textos.FONTE_DAS in r.texto
+    assert nucleo.responder(Entrada("1", textos.COMANDO_PARAR_AVISO_DAS)).texto == textos.AVISO_DAS_PARADO
+    assert nucleo.responder(Entrada("1", textos.COMANDO_AVISO_DAS)).texto == textos.PERGUNTA_AVISO_DAS
+
+
+@pytest.mark.parametrize("hoje,esperado", [
+    (date(2026, 12, 5), date(2026, 12, 20)),
+    (date(2026, 12, 20), date(2026, 12, 20)),
+    (date(2026, 12, 21), date(2027, 1, 20)),
+    (date(2026, 3, 25), date(2026, 4, 20)),
+])
+def test_vencimento_das(hoje, esperado):
+    assert textos.vencimento_das(hoje) == esperado
+
+
+def test_apagar_desliga_o_aviso():
+    nucleo, repo = pronta()
+    nucleo.responder(Entrada("1", textos.BOTAO_AVISO_SIM))
+    nucleo.responder(Entrada("1", textos.COMANDO_APAGAR))
+    nucleo.responder(Entrada("1", textos.BOTAO_APAGAR))
+    assert nucleo.avisar_das == set()
+
+
+def test_comando_das_do_telegram_vira_texto_do_nucleo():
+    assert COMANDOS["/das"] == textos.COMANDO_AVISO_DAS
