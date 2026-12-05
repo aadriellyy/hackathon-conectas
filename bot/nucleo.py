@@ -84,6 +84,9 @@ class Nucleo:
         # Itens esperando o 👍, por usuária. Só vão para o banco depois da confirmação.
         self.pendentes: dict[str, Pendente] = {}
         self.confirmando_apagar: set[str] = set()  # usuárias que pediram para apagar
+        # Contatos que já receberam o texto de consentimento. Só eles podem aceitar:
+        # um "ok" ou "sim" na primeira mensagem não vale como aceite.
+        self.viu_consentimento: set[str] = set()
         # Duas gavetas (#4): pergunta aberta, perguntas puladas nesta rodada e refs já usados.
         self.perguntando: dict[str, Pergunta] = {}
         self.pulados: dict[str, set[str]] = {}
@@ -98,10 +101,12 @@ class Nucleo:
         return self._conversa(usuaria_id, entrada)
 
     def _consentimento(self, entrada: Entrada) -> Resposta:
-        if _normalizar(entrada.texto) in PALAVRAS_ACEITE:
+        if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
+            self.viu_consentimento.discard(entrada.contato)
             self.repo.criar_usuaria(entrada.contato)
             return Resposta(textos.BOAS_VINDAS)
         # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
+        self.viu_consentimento.add(entrada.contato)
         return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
 
     def _conversa(self, usuaria_id: str, entrada: Entrada) -> Resposta:
