@@ -8,6 +8,13 @@ def novo():
     return Nucleo(repo), repo
 
 
+def aceita():
+    nucleo, repo = novo()
+    nucleo.responder(Entrada(contato="1", texto="oi"))
+    nucleo.responder(Entrada(contato="1", texto="aceito"))
+    return nucleo, repo
+
+
 def test_primeira_mensagem_pede_consentimento_e_nao_guarda_nada():
     nucleo, repo = novo()
     r = nucleo.responder(Entrada(contato="1", texto="oi"))
@@ -34,13 +41,13 @@ def test_aceite_pelo_botao_cria_usuaria():
 
 def test_aceite_escrito_com_pontuacao():
     nucleo, repo = novo()
+    nucleo.responder(Entrada(contato="1", texto="oi"))
     nucleo.responder(Entrada(contato="1", texto="  Aceito! "))
     assert "1" in repo.usuarias
 
 
 def test_depois_do_aceite_nao_pede_de_novo():
-    nucleo, _ = novo()
-    nucleo.responder(Entrada(contato="1", texto="aceito"))
+    nucleo, _ = aceita()
     r = nucleo.responder(Entrada(contato="1", texto="oi"))
     assert r.texto != textos.CONSENTIMENTO
 
@@ -51,10 +58,22 @@ def test_consentimento_diz_que_usa_ia_e_como_apagar():
     assert "não passo para ninguém" not in textos.CONSENTIMENTO
 
 
-def aceita():
-    nucleo, repo = novo()
-    nucleo.responder(Entrada(contato="1", texto="aceito"))
-    return nucleo, repo
+def test_primeira_mensagem_ok_nao_conta_como_aceite():
+    # Ela precisa ver o texto do consentimento antes de aceitar.
+    for palavra in ("ok", "sim", "aceito"):
+        nucleo, repo = novo()
+        r = nucleo.responder(Entrada(contato="1", texto=palavra))
+        assert r.texto == textos.CONSENTIMENTO, palavra
+        assert repo.usuarias == {}, palavra
+
+
+def test_depois_de_apagar_precisa_ver_o_consentimento_de_novo():
+    nucleo, repo = aceita()
+    nucleo.responder(Entrada(contato="1", texto="apagar meus dados"))
+    nucleo.responder(Entrada(contato="1", texto=textos.BOTAO_APAGAR))
+    r = nucleo.responder(Entrada(contato="1", texto="ok"))
+    assert r.texto == textos.CONSENTIMENTO
+    assert repo.usuarias == {}
 
 
 def test_lembrete_vem_junto_e_nao_descarta_a_mensagem():
