@@ -12,6 +12,8 @@ CONSENTIMENTO = (
     "Antes de começar:\n"
     "• Eu guardo o que você me contar sobre vendas e gastos.\n"
     "• Não guardo o nome dos seus clientes.\n"
+    "• Se você me mandar seu CNPJ, eu guardo o número e confiro na Receita "
+    "por um serviço público na internet (BrasilAPI).\n"
     "• Para entender seus áudios e mensagens, uso uma IA do Google. "
     "Nesta versão de teste, o Google pode usar o que você manda para melhorar a IA dele.\n"
     "• Seus dados não são vendidos.\n"
@@ -25,7 +27,9 @@ BOAS_VINDAS = (
     "Combinado! ✅\n"
     "Agora é só me contar o que entrou e o que saiu. "
     "Pode escrever ou mandar áudio.\n"
-    "Exemplo: \"vendi 3 bolos, 60 no Pix\"."
+    "Exemplo: \"vendi 3 bolos, 60 no Pix\".\n\n"
+    "Se você tem CNPJ, me mande o número: eu confiro na Receita se você é MEI "
+    "e vejo quais programas de crédito estão liberados para você."
 )
 
 AINDA_SEM_ACEITE = (
@@ -121,6 +125,47 @@ _GAVETA = {"negocio": "negócio", "casa": "casa"}
 
 def anotado_gaveta(escopo: str) -> str:
     return f"Anotado como {_GAVETA[escopo]}. ✅"
+
+
+# CNPJ e programa liberado (issue #5)
+
+CNPJ_DIGITO_ERRADO = "Esse CNPJ tem algum número errado. Confere e me manda de novo?"
+CNPJ_NAO_ACHEI = "Não achei esse CNPJ na Receita. Confere os números e me manda de novo?"
+CNPJ_FALHOU = "Não consegui consultar a Receita agora. Tente de novo daqui a pouco."
+CNPJ_NAO_ATIVO = (
+    "Seu CNPJ aparece como {situacao} na Receita.\n"
+    "Para pedir os programas de crédito, ele precisa estar ativo. "
+    "Você pode regularizar no Portal do Empreendedor (gov.br/mei)."
+)
+CNPJ_NAO_MEI = (
+    "Seu CNPJ está ativo, mas não aparece como MEI.\n"
+    "Alguns programas de crédito são só para MEI. Os outros eu mostro no seu painel."
+)
+MEI_ATIVA = "Confirmei na Receita: você é MEI ativa. ✅"
+MEI_ATIVA_SEM_MAPA = (
+    MEI_ATIVA + "\nIsso abre portas para crédito mais barato. "
+    "Logo eu te mostro os programas que você pode pedir."
+)
+
+
+# Regra do projeto: se a fonte oficial não diz a taxa, é isto que aparece.
+TAXA_SEM_FONTE = "taxa definida pelo banco, peça o CET"
+
+
+def programa_liberado(prog: dict, detalhes: dict | None) -> str:
+    """prog vem do mapa da API; detalhes, do api/programas.json. Nada aqui é inventado."""
+    linhas = [f"🎉 Você é MEI ativa: o {prog['nome']} está liberado para você!"]
+    if detalhes and detalhes.get("onde_pedir"):
+        linhas.append(f"Onde pedir: {detalhes['onde_pedir']}")
+    # A taxa sempre aparece: a da fonte oficial ou o aviso do CET. Nunca uma estimativa.
+    linhas.append(f"Taxa: {(detalhes or {}).get('taxa_texto') or TAXA_SEM_FONTE}")
+    if detalhes:
+        if detalhes.get("documentos"):
+            linhas.append("O que levar:")
+            linhas += [f"• {d}" for d in detalhes["documentos"]]
+    if prog.get("fonte_url"):
+        linhas.append(f"Fonte oficial: {prog['fonte_url']}")
+    return "\n".join(linhas)
 
 
 _ESCOPO = {"negocio": "negócio", "casa": "casa", "duvida": "negócio ou casa?"}
