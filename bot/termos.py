@@ -17,8 +17,10 @@ TERMOS_JSON = Path(__file__).resolve().parent.parent / "painel" / "src" / "ajuda
 
 # "o que é DAS?", "que é o CET", "o que significa MEI", "o que quer dizer prova de renda"
 PERGUNTA = re.compile(
-    r"^(?:mas )?(?:o )?que (?:é|e|eh|significa|quer dizer) (?:o |a |os |as |um |uma |esse |essa )?(.+?)\??$"
+    r"^(?:mas )?(?:o )?que (?:é|e|eh|significa|quer dizer) (?:o |a |os |as |um |uma )?(.+?)\??$"
 )
+# "o que é isso?", "o que é esse pix de 45?": fala de uma coisa da conversa, não de um termo.
+_APONTA = {"isso", "isto", "aquilo", "esse", "essa", "este", "esta", "aquele", "aquela"}
 
 
 def _chave(texto: str) -> str:
@@ -48,3 +50,12 @@ def termo_perguntado(texto: str) -> str | None:
 
 def explicar(termo: str, indice: dict[str, str]) -> str | None:
     return indice.get(_chave(termo))
+
+
+def parece_termo(termo: str) -> bool:
+    """'das', 'capital de giro' sim; 'isso', 'esse pix', 'pix de 45' não.
+
+    Fora do índice, só um termo de verdade recebe "ainda não sei explicar". O resto segue a conversa.
+    """
+    palavras = termo.split()
+    return 0 < len(palavras) <= 3 and palavras[0] not in _APONTA and not re.search(r"\d", termo)

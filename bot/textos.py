@@ -156,7 +156,7 @@ def oferta_duvidas(n: int) -> str:
 
 SEM_DUVIDAS = "Por agora não tenho nenhuma pergunta para você. Quer me contar uma venda ou um gasto?"
 
-DUVIDAS_FIM = "Pronto, respondeu tudo! ✅ Obrigado. Seu painel já está atualizado."
+DUVIDAS_FIM = "Pronto, respondeu tudo! ✅ Valeu! Seu painel já está atualizado."
 
 DUVIDAS_PULADAS = (
     "Por agora é só. As que você pulou ficam guardadas: "

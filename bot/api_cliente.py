@@ -18,7 +18,8 @@ class ClienteAPI:
     def __init__(self, url: str):
         self.url = url.rstrip("/")
 
-    def _painel(self, usuaria_id: str) -> dict | None:
+    def painel(self, usuaria_id: str) -> dict | None:
+        """A resposta de GET /painel/{id} (mapa, parcela...), ou None se a API não respondeu."""
         try:
             r = httpx.get(f"{self.url}/painel/{usuaria_id}", timeout=15)
             r.raise_for_status()
@@ -26,16 +27,6 @@ class ClienteAPI:
         except (httpx.HTTPError, ValueError) as e:
             log.warning("API do painel indisponível: %s", e)
             return None
-
-    def mapa(self, usuaria_id: str) -> list[dict] | None:
-        """O 'mapa' de GET /painel/{id}, ou None se a API não respondeu."""
-        painel = self._painel(usuaria_id)
-        return painel.get("mapa") if painel else None
-
-    def parcela(self, usuaria_id: str) -> dict | None:
-        """A 'parcela' de GET /painel/{id} (a parcela testada nos meses dela), ou None."""
-        painel = self._painel(usuaria_id)
-        return painel.get("parcela") if painel else None
 
 
 def programas() -> dict[str, dict]:

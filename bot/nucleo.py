@@ -169,7 +169,12 @@ class Nucleo:
                 return resposta
             termo = termos.termo_perguntado(texto)
             if termo:
-                return Resposta(termos.explicar(termo, self.termos) or textos.TERMO_DESCONHECIDO)
+                explicacao = termos.explicar(termo, self.termos)
+                if explicacao:
+                    return Resposta(explicacao)
+                if termos.parece_termo(termo):
+                    return Resposta(textos.TERMO_DESCONHECIDO)
+                # "o que é esse pix de 45?": não é termo, segue o fluxo normal.
             if texto in PALAVRAS_CERTO:
                 return self._confirmar(usuaria_id)
             if texto in PALAVRAS_GAVETA and usuaria_id in self.pendentes:
@@ -280,7 +285,9 @@ class Nucleo:
             return Resposta(textos.CNPJ_FALHOU)
 
         # O mapa de antes e o de depois dizem quais programas ficaram liberados agora.
-        antes = self.api.mapa(usuaria_id) if self.api else None
+        # Uma chamada antes e uma depois: o mapa e a parcela vêm da mesma resposta.
+        painel_antes = self.api.painel(usuaria_id) if self.api else None
+        antes = (painel_antes or {}).get("mapa")
         self.repo.atualizar_cnpj(usuaria_id, numero, consulta.mei_ativo)
 
         if consulta.situacao != "ATIVA":
@@ -288,7 +295,8 @@ class Nucleo:
         if not consulta.mei:
             return Resposta(textos.CNPJ_NAO_MEI)
 
-        depois = self.api.mapa(usuaria_id) if self.api else None
+        painel = self.api.painel(usuaria_id) if self.api else None
+        depois = (painel or {}).get("mapa")
         if depois is None:
             return self._oferecer_aviso_das(usuaria_id, Resposta(textos.MEI_ATIVA_SEM_MAPA))
         ja_eram = {p["programa_id"] for p in (antes or []) if p.get("elegivel")}
@@ -297,7 +305,7 @@ class Nucleo:
             return self._oferecer_aviso_das(usuaria_id, Resposta(textos.MEI_ATIVA))
         detalhes = programas()
         partes = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
-        parcela = self.api.parcela(usuaria_id)
+        parcela = painel.get("parcela")
         if parcela:
             nome = next((p["nome"] for p in depois if p["programa_id"] == parcela.get("programa_id")), "crédito")
             texto_parcela = textos.parcela_no_caixa(parcela, nome)

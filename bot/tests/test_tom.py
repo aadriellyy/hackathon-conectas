@@ -78,6 +78,7 @@ def test_cnpj_mostra_parcela_e_que_nao_pegar_e_opcao(monkeypatch):
     assert "parcela de R$ 280,00 do Fampe Mulher" in r.texto
     assert "coube em 3 e não coube em 9" in r.texto
     assert "Não pegar crédito agora também é uma opção." in r.texto
+    assert nucleo.api.chamadas == 2  # antes e depois; a parcela vem na mesma resposta
 
 
 # --- elogio com números ---
@@ -170,6 +171,22 @@ def test_sem_arquivo_de_ajuda_nao_inventa(tmp_path):
     assert termos.carregar(tmp_path / "nao_existe.json") == {}
     nucleo, _ = pronta()
     assert nucleo.responder(Entrada("1", "o que é DAS?")).texto == textos.TERMO_DESCONHECIDO
+
+
+@pytest.mark.parametrize("termo,esperado", [
+    ("das", True), ("capital de giro", True), ("cadúnico", True),
+    ("isso", False), ("esse pix", False), ("pix de 45", False),
+    ("o dinheiro que entrou ontem na conta", False),
+])
+def test_parece_termo(termo, esperado):
+    assert termos.parece_termo(termo) is esperado
+
+
+@pytest.mark.parametrize("mensagem", ["o que é isso?", "o que é esse pix de 45?", "o que é esse pix?"])
+def test_pergunta_sobre_a_conversa_nao_vira_termo(mensagem):
+    # Não é termo: segue o fluxo normal (aqui, sem IA, o registro está desligado).
+    nucleo, _ = pronta()
+    assert nucleo.responder(Entrada("1", mensagem)).texto == textos.REGISTRO_DESLIGADO
 
 
 # --- aviso do DAS (opcional) ---

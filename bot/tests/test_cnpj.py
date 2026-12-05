@@ -86,20 +86,20 @@ PRONAMPE = {"programa_id": "pronampe_mulher", "nome": "Pronampe Mulher", "fonte_
 
 
 class APIFalsa:
-    """Imita o mapa da API: Pronampe só é elegível para MEI ativa."""
+    """Imita GET /painel: Pronampe só é elegível para MEI ativa."""
 
     def __init__(self, repo, fora_do_ar=False, parcela=None):
-        self.repo, self.fora_do_ar, self._parcela = repo, fora_do_ar, parcela
+        self.repo, self.fora_do_ar, self.parcela = repo, fora_do_ar, parcela
+        self.chamadas = 0
 
-    def parcela(self, usuaria_id):
-        return None if self.fora_do_ar else self._parcela
-
-    def mapa(self, usuaria_id):
+    def painel(self, usuaria_id):
+        self.chamadas += 1
         if self.fora_do_ar:
             return None
         mei = self.repo.perfis.get(usuaria_id, {}).get("mei_ativo", False)
-        return [{**FAMPE, "elegivel": True, "falta": []},
+        mapa = [{**FAMPE, "elegivel": True, "falta": []},
                 {**PRONAMPE, "elegivel": mei, "falta": [] if mei else ["virar MEI"]}]
+        return {"mapa": mapa, "parcela": self.parcela}
 
 
 def novo(consulta=None, fora_do_ar=False, excecao=None, parcela=None):
