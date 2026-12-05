@@ -5,8 +5,13 @@ virar lançamento, e a usuária sempre confirma antes de gravar.
 """
 
 import json
+import logging
 from dataclasses import dataclass
 from datetime import date
+
+import httpx
+
+log = logging.getLogger(__name__)
 
 TIPOS = {"entrada", "saida"}
 ESCOPOS = {"negocio", "casa", "duvida"}
@@ -26,7 +31,8 @@ Devolva JSON com:
 
 Cada item:
 - "tipo": "entrada" (dinheiro que chegou para ela) ou "saida" (dinheiro que ela pagou).
-- "valor": número em reais, positivo. "80 conto" = 80. "1 mil e 200" = 1200. "15 e 50" = 15.5.
+- "valor": número em reais, positivo. "80 conto" = 80. "1 mil e 200" = 1200.
+  Centavos: "15 e 50" = 15.5 e "75 e 90" = 75.9 (é UM valor só, não dois).
   Se ela diz preço unitário e quantidade ("3 bolos a 20"), o valor é o total (60).
 - "escopo": "negocio" (vendas, insumos, coisas do negócio), "casa" (gastos pessoais e da família)
   ou "duvida" (se não dá para saber).
@@ -117,35 +123,53 @@ def validar_itens(bruto: list, hoje: date) -> list[dict]:
     return itens
 
 
-class ExtratorGemini:
-    def __init__(self, chave: str, modelo: str):
-        from google import genai
+class IAOcupada(Exception):
+    """Todos os modelos deram cota estourada (429) ou servidor ocupado (503)."""
 
-        self.client = genai.Client(api_key=chave)
-        self.modelo = modelo
+
+class ExtratorGemini:
+    def __init__(self, chave: str, modelos: list[str]):
+        from google import genai
+        from google.genai import types
+
+        # Uma tentativa por modelo, com prazo curto: se falhar, passa para o reserva
+        # em vez de deixar a usuária esperando o SDK tentar de novo por minutos.
+        self.client = genai.Client(
+            api_key=chave,
+            http_options=types.HttpOptions(timeout=30_000, retry_options=types.HttpRetryOptions(attempts=1)),
+        )
+        self.modelos = [m for m in modelos if m]
+        self.ultimo_modelo = None
 
     def extrair_bruto(self, texto: str | None, audio: bytes | None, hoje: date,
                       mime: str = "audio/ogg") -> dict:
         """Chama a IA e devolve o JSON cru. Separado para os scripts de teste."""
-        from google.genai import types
+        from google.genai import errors, types
 
         partes = []
         if audio:
             partes.append(types.Part.from_bytes(data=audio, mime_type=mime))
         if texto:
             partes.append(texto)
-
-        r = self.client.models.generate_content(
-            model=self.modelo,
-            contents=partes,
-            config=types.GenerateContentConfig(
-                system_instruction=PROMPT.format(hoje=hoje.isoformat(), categorias=", ".join(sorted(CATEGORIAS))),
-                response_mime_type="application/json",
-                response_json_schema=SCHEMA,
-                temperature=0,
-            ),
+        config = types.GenerateContentConfig(
+            system_instruction=PROMPT.format(hoje=hoje.isoformat(), categorias=", ".join(sorted(CATEGORIAS))),
+            response_mime_type="application/json",
+            response_json_schema=SCHEMA,
+            temperature=0,
         )
-        return json.loads(r.text)
+
+        for modelo in self.modelos:
+            try:
+                r = self.client.models.generate_content(model=modelo, contents=partes, config=config)
+                self.ultimo_modelo = modelo
+                return json.loads(r.text)
+            except errors.APIError as e:
+                if e.code not in (429, 500, 503, 504):
+                    raise
+                log.warning("Modelo %s indisponível (%s), tentando o próximo", modelo, e.code)
+            except httpx.TimeoutException:
+                log.warning("Modelo %s demorou demais, tentando o próximo", modelo)
+        raise IAOcupada()
 
     def __call__(self, texto: str | None, audio: bytes | None, hoje: date) -> Extracao:
         bruto = self.extrair_bruto(texto, audio, hoje)
@@ -161,4 +185,4 @@ def criar_extrator():
     if not config.GEMINI_API_KEY:
         print("Aviso: sem GEMINI_API_KEY no .env. O registro por texto e áudio fica desligado.")
         return None
-    return ExtratorGemini(config.GEMINI_API_KEY, config.GEMINI_MODEL)
+    return ExtratorGemini(config.GEMINI_API_KEY, [config.GEMINI_MODEL, config.GEMINI_MODEL_RESERVA])

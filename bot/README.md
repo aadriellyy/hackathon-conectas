@@ -46,8 +46,11 @@ Só no 👍 grava em `lancamentos` (`origem = audio`, `status = confirmado`, `co
 Se ela mandar outra mensagem em vez de tocar no botão, a nova substitui a pendente: é o jeito de corrigir.
 Os pendentes ficam na memória do bot (se o bot reiniciar, ela precisa mandar de novo).
 
-Precisa de `GEMINI_API_KEY` no `.env` (https://aistudio.google.com/apikey). O modelo padrão é `gemini-2.5-flash`;
-para trocar, ponha `GEMINI_MODEL=...` no `.env`.
+Precisa de `GEMINI_API_KEY` no `.env` (https://aistudio.google.com/apikey). O modelo principal é `gemini-3.5-flash-lite` (rápido, mais cota grátis)
+e o reserva é `gemini-3.8-flash`: se o principal der cota estourada (429) ou ficar ocupado (503),
+o bot tenta o reserva; se os dois falharem, pede para ela mandar de novo em 1 minuto.
+Para trocar: `GEMINI_MODEL=...` e `GEMINI_MODEL_RESERVA=...` no `.env`.
+O `gemini-2.5-flash` não serve: não está mais disponível para chaves novas.
 
 Testes com a IA de verdade (sem Telegram nem banco):
 

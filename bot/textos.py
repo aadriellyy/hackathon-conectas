@@ -40,6 +40,11 @@ ERRO_GERAL = "Ops, algo deu errado do meu lado. Tente de novo daqui a pouco."
 BOTAO_CERTO = "👍 Certo"
 BOTAO_CORRIGIR = "✏️ Corrigir"
 
+IA_OCUPADA = (
+    "Estou com muita gente falando comigo agora. 😅\n"
+    "Me manda de novo daqui a 1 minuto?"
+)
+
 REGISTRO_DESLIGADO = "Ainda não consigo anotar valores. Tente de novo mais tarde."
 
 NAO_ENTENDI_VALOR = (

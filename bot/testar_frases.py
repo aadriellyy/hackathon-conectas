@@ -2,14 +2,20 @@
 
     python bot/testar_frases.py            # só as 5 básicas
     python bot/testar_frases.py --todas    # as 20
+
+Espera alguns segundos entre as frases: o plano gratuito do Gemini
+limita os pedidos por minuto.
 """
 
 import sys
+import time
 from datetime import date
 
 import config
 from frases_teste import FRASES
-from ia import ExtratorGemini
+from ia import ExtratorGemini, IAOcupada
+
+PAUSA_SEGUNDOS = 6
 
 
 def conferir(itens: list[dict], esperado: list[tuple]) -> list[str]:
@@ -36,20 +42,26 @@ def main() -> None:
     if not config.GEMINI_API_KEY:
         sys.exit("Falta GEMINI_API_KEY no .env.")
     frases = FRASES if "--todas" in sys.argv else FRASES[:5]
-    extrator = ExtratorGemini(config.GEMINI_API_KEY, config.GEMINI_MODEL)
+    extrator = ExtratorGemini(config.GEMINI_API_KEY, [config.GEMINI_MODEL, config.GEMINI_MODEL_RESERVA])
 
     acertos = 0
-    for frase, esperado in frases:
+    for n, (frase, esperado) in enumerate(frases):
+        if n:
+            time.sleep(PAUSA_SEGUNDOS)
+        extrator.ultimo_modelo = None
+        inicio = time.time()
         try:
             itens = extrator(frase, None, date.today()).itens
             erros = conferir(itens, esperado)
+        except IAOcupada:
+            itens, erros = [], ["IA sem cota ou ocupada (não é erro de entendimento)"]
         except Exception as e:  # um erro da API não para o teste inteiro
             itens, erros = [], [f"erro: {e}"]
         acertos += not erros
-        print(("✅ " if not erros else "❌ ") + frase)
+        print(("✅ " if not erros else "❌ ") + frase + f"  [{extrator.ultimo_modelo or '-'}, {time.time() - inicio:.0f}s]")
         for e in erros:
             print("     " + e)
-        if erros:
+        if erros and itens:
             print("     veio:", [(i["tipo"], i["valor"], i["pagamento"], i["escopo"]) for i in itens])
 
     print(f"\n{acertos}/{len(frases)} certas")

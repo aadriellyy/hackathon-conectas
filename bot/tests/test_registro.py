@@ -165,3 +165,16 @@ def test_reais():
 def test_conferir_do_script_de_frases():
     assert conferir([ITEM_BOLO], [("entrada", 60, "pix", "negocio")]) == []
     assert conferir([ITEM_BOLO], [("saida", 60, None, None)]) == ["tipo entrada (esperava saida)"]
+
+
+def test_ia_ocupada_avisa_e_nao_guarda():
+    from ia import IAOcupada
+
+    def ocupada(texto, audio, hoje):
+        raise IAOcupada()
+
+    repo = RepositorioMemoria()
+    nucleo = Nucleo(repo, ocupada, hoje=lambda: HOJE)
+    nucleo.responder(Entrada("1", "aceito"))
+    assert nucleo.responder(Entrada("1", "vendi 60")).texto == textos.IA_OCUPADA
+    assert nucleo.pendentes == {}

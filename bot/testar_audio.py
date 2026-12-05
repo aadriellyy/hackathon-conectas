@@ -31,10 +31,10 @@ def main() -> None:
         texto, audio, mime = None, Path(arg).read_bytes(), mime_do_audio(arg)
         print(f"Áudio: {arg} ({len(audio) // 1024} KB, {mime})")
 
-    extrator = ExtratorGemini(config.GEMINI_API_KEY, config.GEMINI_MODEL)
+    extrator = ExtratorGemini(config.GEMINI_API_KEY, [config.GEMINI_MODEL, config.GEMINI_MODEL_RESERVA])
     inicio = time.time()
     bruto = extrator.extrair_bruto(texto, audio, date.today(), mime)
-    print(f"Modelo {config.GEMINI_MODEL}, {time.time() - inicio:.1f}s\n")
+    print(f"Modelo {extrator.ultimo_modelo},{time.time() - inicio:.1f}s\n")
     print("JSON cru:")
     print(json.dumps(bruto, ensure_ascii=False, indent=2))
     print("\nDepois da validação:")

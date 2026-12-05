@@ -11,7 +11,7 @@ from datetime import date
 from typing import Callable
 
 import textos
-from ia import Extracao
+from ia import Extracao, IAOcupada
 from repositorio import Repositorio
 
 log = logging.getLogger(__name__)
@@ -88,7 +88,10 @@ class Nucleo:
             return Resposta(textos.REGISTRO_DESLIGADO)
 
         hoje = self.hoje()
-        extracao = self.extrator(entrada.texto, entrada.audio, hoje)
+        try:
+            extracao = self.extrator(entrada.texto, entrada.audio, hoje)
+        except IAOcupada:
+            return Resposta(textos.IA_OCUPADA)
         if not extracao.itens:
             return Resposta(textos.NAO_ENTENDI_VALOR)
 
