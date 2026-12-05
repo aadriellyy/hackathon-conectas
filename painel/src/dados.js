@@ -28,5 +28,14 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 // "2026-02" -> "fev"
 export const nomeMes = (aaaaMm) => MESES[Number(aaaaMm.slice(5, 7)) - 1]
 
+const MESES_COMPLETOS = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+]
+
+// "2026-02" -> "fevereiro de 2026" (para leitor de tela)
+export const nomeMesCompleto = (aaaaMm) =>
+  `${MESES_COMPLETOS[Number(aaaaMm.slice(5, 7)) - 1]} de ${aaaaMm.slice(0, 4)}`
+
 // "2026-11-28" -> "28/11"
 export const diaMes = (data) => `${data.slice(8, 10)}/${data.slice(5, 7)}`

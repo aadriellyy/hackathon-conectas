@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { carregarPainel, reais, reaisInteiro, nomeMes, diaMes } from './dados.js'
+import { carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto, diaMes } from './dados.js'
 import { useAparecer, useContagem } from './animacao.js'
+import { Acessibilidade } from './acessibilidade/Acessibilidade.jsx'
 
 export default function App() {
   const [painel, setPainel] = useState(null)
   const [erro, setErro] = useState(null)
 
   useEffect(() => {
-    carregarPainel().then(setPainel).catch((e) => setErro(e.message))
+    carregarPainel()
+      .then(setPainel)
+      .catch((e) => setErro(e.message))
   }, [])
 
   if (erro) return <Aviso texto={`Não deu para abrir o painel agora. (${erro})`} />
@@ -18,8 +21,11 @@ export default function App() {
 
   return (
     <>
-      <Navegacao usuaria={usuaria} />
-      <main className="pagina">
+      <a className="pular" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <Navegacao painel={painel} />
+      <main id="conteudo" className="pagina" tabIndex={-1}>
         <Abertura usuaria={usuaria} resumo={resumo} />
         <Numeros resumo={resumo} />
         <div className="grade grade--grafico">
@@ -29,11 +35,11 @@ export default function App() {
         {parcela && <Parcela parcela={parcela} nomePrograma={programaParcela?.nome} />}
         <Mapa mapa={mapa} />
         <Lancamentos lancamentos={lancamentos} />
-        <footer className="rodape">
-          <span className="rodape__marca">caixa no zap</span>
-          <span>dados de exemplo, pessoa fictícia</span>
-        </footer>
       </main>
+      <footer className="rodape">
+        <span className="rodape__marca">caixa no zap</span>
+        <span>Dados de exemplo, pessoa fictícia.</span>
+      </footer>
     </>
   )
 }
@@ -41,12 +47,18 @@ export default function App() {
 function Aviso({ texto }) {
   return (
     <main className="pagina">
-      <p className="aviso">{texto}</p>
+      <p className="aviso" role="status">
+        {texto}
+      </p>
     </main>
   )
 }
 
-/* ---------- peças decorativas ---------- */
+/* ---------- peças pequenas ---------- */
+
+function Oculto({ children }) {
+  return <span className="visualmente-oculto">{children}</span>
+}
 
 function Brilho({ className }) {
   // asterisco de 8 pontas, como os do material de referência
@@ -54,7 +66,7 @@ function Brilho({ className }) {
     <rect key={i} x="46" y="6" width="8" height="44" rx="4" transform={`rotate(${i * 45} 50 50)`} />
   ))
   return (
-    <svg className={className} viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+    <svg className={className} viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" focusable="false">
       {pontas}
     </svg>
   )
@@ -63,7 +75,7 @@ function Brilho({ className }) {
 function SeloGiratorio({ texto }) {
   return (
     <div className="selo-giro" aria-hidden="true">
-      <svg viewBox="0 0 120 120" className="selo-giro__texto">
+      <svg viewBox="0 0 120 120" className="selo-giro__texto" focusable="false">
         <defs>
           <path id="circulo" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" />
         </defs>
@@ -78,6 +90,17 @@ function SeloGiratorio({ texto }) {
   )
 }
 
+function SeloOrigem({ origem, claro = false }) {
+  const verificado = origem === 'open_finance'
+  const classe = claro ? 'selo selo--branco' : verificado ? 'selo selo--verificado' : 'selo selo--declarado'
+  return (
+    <span className={classe}>
+      <span aria-hidden="true">{verificado ? '✅ ' : '🗣️ '}</span>
+      {verificado ? 'verificado' : 'declarado'}
+    </span>
+  )
+}
+
 /* Bloco que entra na tela com animação. */
 function Secao({ as: Tag = 'section', className = '', children, ...resto }) {
   const [ref, visivel] = useAparecer()
@@ -88,27 +111,39 @@ function Secao({ as: Tag = 'section', className = '', children, ...resto }) {
   )
 }
 
+/* Número que conta do zero. O leitor de tela lê só o valor final. */
 function Numero({ valor, ativo, formato = (v) => Math.round(v) }) {
   const atual = useContagem(valor, ativo)
-  return <>{formato(atual)}</>
+  return (
+    <>
+      <span aria-hidden="true">{formato(atual)}</span>
+      <Oculto>{formato(valor)}</Oculto>
+    </>
+  )
 }
 
 /* ---------- topo ---------- */
 
-function Navegacao({ usuaria }) {
+function Navegacao({ painel }) {
   return (
-    <nav className="nav">
+    <nav className="nav" aria-label="Topo">
       <div className="nav__dentro">
         <span className="logo">
-          caixa
-          <br />
-          no zap
-        </span>
-        {usuaria.mei_ativo && (
-          <span className="botao-pilula">
-            MEI ativo <Brilho className="botao-pilula__brilho" />
+          <Oculto>Caixa no Zap</Oculto>
+          <span aria-hidden="true">
+            caixa
+            <br />
+            no zap
           </span>
-        )}
+        </span>
+        <div className="nav__acoes">
+          <Acessibilidade painel={painel} />
+          {painel.usuaria.mei_ativo && (
+            <span className="botao-pilula">
+              MEI ativo <Brilho className="botao-pilula__brilho" />
+            </span>
+          )}
+        </div>
       </div>
     </nav>
   )
@@ -129,8 +164,8 @@ function Abertura({ usuaria, resumo }) {
             </h1>
             <p className="manuscrito">olha só o seu ano</p>
             <p className="abertura__sub">
-              Juntamos os Pix dos últimos 12 meses para mostrar o tamanho do seu negócio e o crédito que
-              cabe no seu bolso.
+              Juntamos os Pix dos últimos 12 meses para mostrar o tamanho do seu negócio e o crédito que cabe
+              no seu bolso.
             </p>
           </div>
 
@@ -140,7 +175,7 @@ function Abertura({ usuaria, resumo }) {
               <p className="arco__numero">
                 <Numero valor={resumo.faturamento_12m} ativo={visivel} formato={reaisInteiro} />
               </p>
-              <span className="selo selo--branco">✅ verificado</span>
+              <SeloOrigem origem="open_finance" claro />
             </div>
             <SeloGiratorio texto="veio do banco ✺ open finance ✺ " />
           </div>
@@ -175,23 +210,23 @@ function Numeros({ resumo }) {
   ]
 
   return (
-    <Secao className="numeros">
+    <Secao className="numeros" aria-labelledby="titulo-numeros">
       {(visivel) => (
         <>
-          <h2 className="titulo-secao">
+          <h2 id="titulo-numeros" className="titulo-secao">
             Seus <span className="manuscrito manuscrito--inline">números</span>
           </h2>
-          <div className="numeros__grade">
+          <ul className="numeros__grade">
             {blocos.map((b, i) => (
-              <div key={b.rotulo} className={`ladrilho ladrilho--${b.cor}`} style={{ '--i': i }}>
+              <li key={b.rotulo} className={`ladrilho ladrilho--${b.cor}`} style={{ '--i': i }}>
                 <span className="ladrilho__numero">
                   <Numero valor={b.valor} ativo={visivel} />
                   {b.sufixo}
                 </span>
                 <span className="ladrilho__rotulo">{b.rotulo}</span>
-              </div>
+              </li>
             ))}
-            <div
+            <li
               className={`ladrilho ${resumo.das_em_dia ? 'ladrilho--verde' : 'ladrilho--alerta'}`}
               style={{ '--i': 3 }}
             >
@@ -199,8 +234,8 @@ function Numeros({ resumo }) {
                 {resumo.das_em_dia ? 'Em dia' : 'Atrasado'}
               </span>
               <span className="ladrilho__rotulo">DAS, o imposto do MEI</span>
-            </div>
-          </div>
+            </li>
+          </ul>
         </>
       )}
     </Secao>
@@ -214,18 +249,24 @@ function GraficoMeses({ meses }) {
   const pct = (v) => `${(v / maximo) * 100}%`
 
   return (
-    <Secao className="cartao">
+    <Secao className="cartao" aria-labelledby="titulo-meses">
       <div className="cartao__cabeca">
         <div>
-          <h2>Mês a mês</h2>
+          <h2 id="titulo-meses">Mês a mês</h2>
           <p className="cartao__sub">Quanto entrou no negócio e quanto foi para a casa.</p>
         </div>
-        <div className="legenda">
-          <span><i className="bolinha bolinha--negocio" /> Negócio</span>
-          <span><i className="bolinha bolinha--casa" /> Casa</span>
+        <div className="legenda" aria-hidden="true">
+          <span>
+            <i className="bolinha bolinha--negocio" /> Negócio
+          </span>
+          <span>
+            <i className="bolinha bolinha--casa" /> Casa
+          </span>
         </div>
       </div>
-      <div className="grafico" role="img" aria-label="Entradas do negócio e gastos da casa por mês">
+
+      {/* desenho para quem vê */}
+      <div className="grafico" aria-hidden="true">
         {meses.map((m, i) => (
           <div
             key={m.mes}
@@ -241,6 +282,29 @@ function GraficoMeses({ meses }) {
           </div>
         ))}
       </div>
+
+      {/* os mesmos números em tabela, para leitor de tela */}
+      <div className="visualmente-oculto">
+        <table>
+          <caption>Entradas do negócio e gastos da casa por mês</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mês</th>
+              <th scope="col">Entrou no negócio</th>
+              <th scope="col">Foi para a casa</th>
+            </tr>
+          </thead>
+          <tbody>
+            {meses.map((m) => (
+              <tr key={m.mes}>
+                <th scope="row">{nomeMesCompleto(m.mes)}</th>
+                <td>{reais(m.negocio_entrada)}</td>
+                <td>{reais(m.casa)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Secao>
   )
 }
@@ -252,13 +316,13 @@ function Nota({ resumo }) {
   const volta = 2 * Math.PI * raio
 
   return (
-    <Secao className="cartao cartao--rosa nota">
+    <Secao className="cartao cartao--rosa nota" aria-labelledby="titulo-nota">
       {(visivel) => (
         <>
-          <h2>Nota de Constância</h2>
+          <h2 id="titulo-nota">Nota de Constância</h2>
           <div className="nota__corpo">
             <div className="nota__anel">
-              <svg viewBox="0 0 100 100" aria-hidden="true">
+              <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
                 <circle cx="50" cy="50" r={raio} className="nota__fundo" />
                 <circle
                   cx="50"
@@ -271,7 +335,10 @@ function Nota({ resumo }) {
                 />
               </svg>
               <span className="nota__valor">
-                <Numero valor={resumo.nota} ativo={visivel} />
+                <span aria-hidden="true">
+                  <Numero valor={resumo.nota} ativo={visivel} />
+                </span>
+                <Oculto>Sua nota: {resumo.nota} de 100.</Oculto>
               </span>
             </div>
             <ul className="nota__lista">
@@ -279,10 +346,19 @@ function Nota({ resumo }) {
                 <li key={c.criterio}>
                   <span>{c.criterio}</span>
                   <span className="nota__barra" aria-hidden="true">
-                    <span style={{ width: visivel ? `${(c.pontos / c.max) * 100}%` : 0 }} />
+                    <span
+                      style={{
+                        width: visivel ? `${(c.pontos / c.max) * 100}%` : 0,
+                      }}
+                    />
                   </span>
                   <span className="nota__pontos">
-                    {c.pontos}/{c.max}
+                    <span aria-hidden="true">
+                      {c.pontos}/{c.max}
+                    </span>
+                    <Oculto>
+                      {c.pontos} de {c.max} pontos
+                    </Oculto>
                   </span>
                 </li>
               ))}
@@ -299,28 +375,41 @@ function Nota({ resumo }) {
 
 function Parcela({ parcela, nomePrograma }) {
   return (
-    <Secao className="faixa">
+    <Secao className="faixa" aria-labelledby="titulo-parcela">
       <Brilho className="faixa__brilho" />
       <div className="faixa__cabeca">
         <div>
-          <h2 className="titulo-secao titulo-secao--claro">A parcela cabe?</h2>
+          <h2 id="titulo-parcela" className="titulo-secao titulo-secao--claro">
+            A parcela cabe?
+          </h2>
           <p className="faixa__sub">
             Parcela de <strong>{reais(parcela.valor_parcela)}</strong>
             {nomePrograma && <> no {nomePrograma}</>}, testada com o que sobrou em cada mês.
           </p>
         </div>
-        <div className="placar">
+        <p className="placar">
           <span className="placar__numero">{parcela.meses_que_cabe}</span>
-          <span className="placar__de">de {parcela.meses_total} meses</span>
-        </div>
+          <span className="placar__de">
+            de {parcela.meses_total} meses <Oculto>a parcela cabe</Oculto>
+          </span>
+        </p>
       </div>
       <ul className="parcela__meses">
         {parcela.por_mes.map((m, i) => (
           <li key={m.mes} className={m.cabe ? 'mes mes--cabe' : 'mes mes--nao'} style={{ '--i': i }}>
-            <span className="mes__icone" aria-hidden="true">{m.cabe ? '✓' : '✗'}</span>
-            <span className="mes__nome">{nomeMes(m.mes)}</span>
-            <span className="mes__sobra">{reaisInteiro(m.sobra)}</span>
-            <span className="visualmente-oculto">{m.cabe ? 'cabe' : 'não cabe'}</span>
+            <span className="mes__icone" aria-hidden="true">
+              {m.cabe ? '✓' : '✗'}
+            </span>
+            <span className="mes__nome" aria-hidden="true">
+              {nomeMes(m.mes)}
+            </span>
+            <span className="mes__sobra" aria-hidden="true">
+              {reaisInteiro(m.sobra)}
+            </span>
+            <Oculto>
+              {nomeMesCompleto(m.mes)}: sobrou {reais(m.sobra)},{' '}
+              {m.cabe ? 'a parcela cabe' : 'a parcela não cabe'}.
+            </Oculto>
           </li>
         ))}
       </ul>
@@ -333,8 +422,8 @@ function Parcela({ parcela, nomePrograma }) {
 
 function Mapa({ mapa }) {
   return (
-    <Secao className="mapa-secao">
-      <h2 className="titulo-secao">
+    <Secao className="mapa-secao" aria-labelledby="titulo-mapa">
+      <h2 id="titulo-mapa" className="titulo-secao">
         Mapa do Crédito <span className="manuscrito manuscrito--inline">Delas</span>
       </h2>
       <p className="cartao__sub">Programas de crédito para mulheres e o que falta para cada um.</p>
@@ -344,19 +433,20 @@ function Mapa({ mapa }) {
             key={p.programa_id}
             className={p.elegivel ? 'programa programa--sim' : 'programa'}
             style={{ '--i': i }}
+            aria-labelledby={`programa-${p.programa_id}`}
           >
             <span className="programa__icone" aria-hidden="true">
               <Brilho className="programa__brilho" />
             </span>
             <div className="programa__corpo">
               <div className="programa__topo">
-                <h3>{p.nome}</h3>
+                <h3 id={`programa-${p.programa_id}`}>{p.nome}</h3>
                 <span className={p.elegivel ? 'pilula pilula--verde' : 'pilula pilula--pessego'}>
                   {p.elegivel ? 'Você pode pedir' : 'Ainda falta'}
                 </span>
               </div>
               {p.falta.length > 0 && (
-                <ul className="programa__falta">
+                <ul className="programa__falta" aria-label="O que falta">
                   {p.falta.map((f) => (
                     <li key={f}>{f}</li>
                   ))}
@@ -365,7 +455,8 @@ function Mapa({ mapa }) {
               {p.elegivel && <p className="programa__taxa">Taxa definida pelo banco, peça o CET.</p>}
               {p.fonte_url ? (
                 <a className="programa__fonte" href={p.fonte_url} target="_blank" rel="noreferrer">
-                  Ver regra oficial →
+                  Ver regra oficial <Oculto>do {p.nome} (abre em outra aba)</Oculto>
+                  <span aria-hidden="true"> →</span>
                 </a>
               ) : (
                 <p className="programa__fonte programa__fonte--sem">Fonte oficial em conferência</p>
@@ -382,13 +473,17 @@ function Mapa({ mapa }) {
 
 function Lancamentos({ lancamentos }) {
   return (
-    <Secao className="cartao">
+    <Secao className="cartao lancamentos-secao" aria-labelledby="titulo-lancamentos">
       <div className="cartao__cabeca">
-        <h2>Seus lançamentos</h2>
-        <div className="legenda">
-          <span>✅ verificado: veio do banco</span>
-          <span>🗣️ declarado: você contou</span>
-        </div>
+        <h2 id="titulo-lancamentos">Seus lançamentos</h2>
+        <p className="legenda">
+          <span>
+            <span aria-hidden="true">✅ </span>verificado: veio do banco
+          </span>
+          <span>
+            <span aria-hidden="true">🗣️ </span>declarado: você contou
+          </span>
+        </p>
       </div>
       <div className="lanc lanc--cabecalho" aria-hidden="true">
         <span>Data</span>
@@ -407,13 +502,16 @@ function Lancamentos({ lancamentos }) {
                 <Escopo escopo={l.escopo} />
               </span>
               <span className="lanc__origem">
-                <span className={l.origem === 'open_finance' ? 'selo selo--verificado' : 'selo selo--declarado'}>
-                  {l.origem === 'open_finance' ? '✅ verificado' : '🗣️ declarado'}
-                </span>
+                <SeloOrigem origem={l.origem} />
               </span>
             </span>
             <span className={l.tipo === 'entrada' ? 'lanc__valor lanc__valor--entrada' : 'lanc__valor'}>
-              {l.tipo === 'entrada' ? '+' : '−'} {reais(l.valor)}
+              <span aria-hidden="true">
+                {l.tipo === 'entrada' ? '+' : '−'} {reais(l.valor)}
+              </span>
+              <Oculto>
+                {l.tipo === 'entrada' ? 'entrou' : 'saiu'} {reais(l.valor)}
+              </Oculto>
             </span>
           </li>
         ))}

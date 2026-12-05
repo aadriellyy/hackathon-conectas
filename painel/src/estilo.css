@@ -1,6 +1,10 @@
 :root {
   --laranja: #f2552c;
+  /* cores de texto: no padrão são as mesmas da marca;
+     o modo alto contraste (acessibilidade.css) troca por versões escuras */
+  --laranja-texto: #f2552c;
   --laranja-escuro: #d9431c;
+  --rosa-texto: #f47aa6;
   --rosa: #f47aa6;
   --rosa-claro: #ffd6e3;
   --pessego: #ffd0b0;
@@ -58,7 +62,8 @@ h3 {
 }
 
 .titulo-grande {
-  font-size: clamp(3rem, 13vw, 6rem);
+  /* o min() segura o título na largura da tela mesmo com letra aumentada */
+  font-size: min(clamp(3rem, 13vw, 6rem), 16vw);
   font-weight: 800;
   line-height: 0.9;
   letter-spacing: -0.03em;
@@ -81,7 +86,7 @@ h3 {
 .manuscrito {
   font-family: var(--fonte-mao);
   font-weight: 600;
-  color: var(--rosa);
+  color: var(--rosa-texto);
   font-size: clamp(1.9rem, 7vw, 2.8rem);
   line-height: 1;
   margin: 4px 0 0;
@@ -95,6 +100,51 @@ h3 {
   text-transform: none;
   margin: 0 0 0 4px;
   letter-spacing: 0;
+}
+
+/* ---------- acessibilidade ---------- */
+
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.faixa :focus-visible {
+  outline-color: var(--creme);
+}
+
+.pular {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  transform: translateY(-120%);
+  z-index: 20;
+  background: var(--tinta);
+  color: var(--creme);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pular:focus {
+  transform: translateY(12px);
+}
+
+main:focus {
+  outline: none;
+}
+
+.placar,
+.legenda {
+  margin: 0;
+}
+
+.nav__acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ---------- navegação ---------- */
@@ -112,6 +162,8 @@ h3 {
   margin: 0 auto;
   padding: 12px 16px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
 }
@@ -120,7 +172,7 @@ h3 {
   font-family: var(--fonte-titulo);
   font-weight: 800;
   text-transform: uppercase;
-  color: var(--laranja);
+  color: var(--laranja-texto);
   line-height: 0.95;
   font-size: 1.05rem;
   letter-spacing: -0.01em;
@@ -130,7 +182,7 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--laranja);
+  background: var(--laranja-texto);
   color: var(--creme);
   font-weight: 700;
   font-size: 0.85rem;
@@ -187,6 +239,7 @@ h3 {
 .abertura {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
   padding: 16px 0 28px;
 }
@@ -223,6 +276,7 @@ h3 {
 
 .arco {
   position: relative;
+  container-type: inline-size;
   justify-self: center;
   width: min(100%, 360px);
 }
@@ -249,7 +303,7 @@ h3 {
   margin: 6px 0 12px;
   font-family: var(--fonte-titulo);
   font-weight: 800;
-  font-size: clamp(2.4rem, 11vw, 3.2rem);
+  font-size: min(clamp(2.4rem, 11vw, 3.2rem), 15cqi);
   letter-spacing: -0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -280,7 +334,7 @@ h3 {
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  fill: var(--laranja);
+  fill: var(--laranja-texto);
 }
 
 .selo-giro__centro {
@@ -335,6 +389,7 @@ h3 {
 
 .tag {
   display: inline-block;
+  white-space: nowrap;
   font-size: 0.72rem;
   font-weight: 700;
   padding: 3px 9px;
@@ -364,9 +419,12 @@ h3 {
 }
 
 .numeros__grade {
-  margin-top: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* 2 colunas no celular, 4 no computador, 1 se a letra estiver enorme */
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: 12px;
 }
 
@@ -557,7 +615,7 @@ h3 {
 .grafico__rotulo {
   margin-top: 8px;
   text-align: center;
-  font-size: 0.68rem;
+  font-size: min(0.68rem, 2.7vw);
   font-weight: 600;
   color: var(--tinta-suave);
   height: 0;
@@ -568,6 +626,8 @@ h3 {
 
 .nota__corpo {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 18px;
   margin-top: 16px;
@@ -606,12 +666,12 @@ h3 {
   font-family: var(--fonte-titulo);
   font-weight: 800;
   font-size: 2.3rem;
-  color: var(--laranja);
+  color: var(--laranja-texto);
   letter-spacing: -0.03em;
 }
 
 .nota__lista {
-  flex: 1;
+  flex: 1 1 13rem;
   min-width: 0;
   list-style: none;
   margin: 0;
@@ -658,7 +718,7 @@ h3 {
 .faixa {
   position: relative;
   overflow: hidden;
-  background: var(--laranja);
+  background: var(--laranja-texto);
   color: var(--creme);
   border-radius: var(--raio);
   padding: 26px 18px 22px;
@@ -696,7 +756,7 @@ h3 {
   align-items: baseline;
   gap: 6px;
   background: var(--creme);
-  color: var(--laranja);
+  color: var(--laranja-texto);
   padding: 8px 18px;
   border-radius: 999px;
 }
@@ -719,7 +779,7 @@ h3 {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr));
   gap: 8px;
 }
 
@@ -798,8 +858,12 @@ h3 {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* ---------- mapa do crédito ---------- */
@@ -888,7 +952,10 @@ h3 {
   margin: 8px 0 0;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--laranja);
+  color: var(--laranja-texto);
+  /* área de toque maior */
+  padding: 10px 0;
+  margin-bottom: -10px;
 }
 
 .programa__fonte--sem {
@@ -941,15 +1008,14 @@ h3 {
   border-radius: 12px;
   padding: 7px 9px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .lanc__desc {
   grid-area: desc;
   font-weight: 600;
   font-size: 0.9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .lanc__info {
@@ -971,6 +1037,48 @@ h3 {
   color: var(--verde);
 }
 
+/* ---------- lançamentos em tabela ----------
+   Vira tabela só quando o cartão tem espaço para ela, medido em rem.
+   Assim, com a letra aumentada, ela volta a ser lista em vez de encavalar. */
+
+.lancamentos-secao {
+  container: lancamentos / inline-size;
+}
+
+@container lancamentos (min-width: 44rem) {
+  .lanc,
+  .lanc--cabecalho {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) 8rem 8.5rem 8.5rem;
+    grid-template-areas: none;
+    column-gap: 1rem;
+  }
+
+  .lanc > * {
+    grid-area: auto;
+  }
+
+  .lanc__info {
+    display: contents;
+  }
+
+  .lanc--cabecalho {
+    padding: 0 6px 10px;
+    border-bottom: 2px solid var(--linha);
+    border-radius: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--tinta-suave);
+  }
+
+  .lanc__data {
+    background: none;
+    padding: 0;
+  }
+}
+
 /* ---------- rodapé ---------- */
 
 .rodape {
@@ -978,7 +1086,7 @@ h3 {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding-top: 16px;
+  padding: 0 16px 40px;
   font-size: 0.75rem;
   color: var(--tinta-suave);
 }
@@ -1009,26 +1117,6 @@ h3 {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .aparece,
-  .ladrilho,
-  .mes {
-    opacity: 1;
-    transform: none;
-  }
-
-  .barra-g {
-    height: var(--h);
-  }
-}
-
 /* ---------- tablet ---------- */
 
 @media (min-width: 720px) {
@@ -1042,7 +1130,7 @@ h3 {
   }
 
   .abertura {
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
     padding: 28px 0 24px;
   }
@@ -1066,7 +1154,6 @@ h3 {
   }
 
   .numeros__grade {
-    grid-template-columns: repeat(4, 1fr);
     gap: 16px;
   }
 
@@ -1083,7 +1170,6 @@ h3 {
   }
 
   .parcela__meses {
-    grid-template-columns: repeat(6, 1fr);
     gap: 10px;
   }
 
@@ -1091,37 +1177,6 @@ h3 {
     grid-template-columns: 1fr 1fr;
   }
 
-  .lanc,
-  .lanc--cabecalho {
-    display: grid;
-    grid-template-columns: 70px 1fr 110px 120px 120px;
-    grid-template-areas: none;
-    column-gap: 16px;
-  }
-
-  .lanc > * {
-    grid-area: auto;
-  }
-
-  .lanc__info {
-    display: contents;
-  }
-
-  .lanc--cabecalho {
-    padding: 0 6px 10px;
-    border-bottom: 2px solid var(--linha);
-    border-radius: 0;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--tinta-suave);
-  }
-
-  .lanc__data {
-    background: none;
-    padding: 0;
-  }
 }
 
 /* ---------- computador ---------- */
@@ -1150,7 +1205,4 @@ h3 {
     height: 130px;
   }
 
-  .parcela__meses {
-    grid-template-columns: repeat(12, 1fr);
-  }
 }

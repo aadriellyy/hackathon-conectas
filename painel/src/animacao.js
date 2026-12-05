@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-const semMovimento = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// As preferências de acessibilidade ligam a classe "sem-animacao" no <html>.
+const semMovimento = () => document.documentElement.classList.contains('sem-animacao')
 
 // Marca o elemento como visível quando ele entra na tela (uma vez só).
 export function useAparecer(limiar = 0.15) {
