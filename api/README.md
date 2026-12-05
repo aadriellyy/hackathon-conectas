@@ -37,9 +37,15 @@ python -m open_finance.importador --sim    # autoriza sem perguntar
 python -m open_finance.importador --sem-banco --sim   # testa sem Supabase
 ```
 
-Cria a usuária com `chat_id = demo-joana` se ela não existir (ou use `--usuaria-id`). Pode rodar de novo: ele apaga os lançamentos `open_finance` dela e grava de novo. **Atenção:** isso desfaz as respostas que ela já deu às dúvidas.
+Cria a usuária com `chat_id = demo-joana` e `mei_ativo = false` se ela não existir (ou use `--usuaria-id`). O MEI fica para o bot confirmar na BrasilAPI, como no roteiro da demo. Pode rodar de novo: ele apaga os lançamentos `open_finance` dela e grava de novo. **Atenção:** isso desfaz as respostas que ela já deu às dúvidas.
 
-Resultado esperado: 12 meses, 498 lançamentos, R$ 17.245 em vendas no Pix de 48 clientes (33 compraram mais de uma vez), 12 dúvidas para o bot perguntar.
+Resultado esperado, calibrado para o roteiro da demo:
+
+- 12 meses, 496 lançamentos.
+- R$ 14.255 em vendas no Pix, de 52 clientes; 31 (60%) compraram mais de uma vez.
+- 3 Pix ambíguos para o bot perguntar: R$ 120 para a ajudante (dez), R$ 30 para a amiga (ago) e R$ 45 recebido da amiga (nov).
+- Sobra do negócio: janeiro R$ 219 e fevereiro R$ 188 (férias); nos outros meses, de R$ 703 a R$ 1.386. Uma parcela de R$ 280 cabe em 10 de 12 meses.
+- Uma cobrança de juros do rotativo do cartão (jul, R$ 47,38) para comparar com o crédito barato.
 
 ### Autorizar pelo celular (demo)
 
@@ -55,7 +61,8 @@ O bot manda o link `{API_URL}/open-finance/autorizar/{usuaria_id}`. Ela vê o qu
 | --- | --- |
 | Movimento entre contas dela (pagamento da fatura do cartão) | ignorado |
 | Guia "DAS - Simples Nacional" | `negocio` / `das` |
-| Juros e encargos (rotativo, cheque especial) | `duvida` / `juros` |
+| Juros do cartão de crédito | `casa` / `juros` |
+| Outros juros e encargos (cheque especial) | `duvida` / `juros` |
 | Compra em atacadista (CNAE 46xx) | `negocio` / `insumos`, `fornecedor_N` |
 | Luz, água, internet, celular, aluguel, farmácia, roupa | `casa` |
 | Mercadinho (pode ser ingrediente ou compra da casa) | `duvida` / `mercado` |
@@ -67,3 +74,38 @@ O bot manda o link `{API_URL}/open-finance/autorizar/{usuaria_id}`. Ela vê o qu
 - `escopo = duvida` grava com `status = pendente`; o resto, `confirmado`.
 - Nenhum nome, CPF ou CNPJ é gravado. A contraparte vira apelido e a descrição é escrita por nós (ex.: "Venda no Pix"), nunca copiada do banco.
 - Limite conhecido: a regra do sobrenome confunde cliente com família se tiverem o mesmo sobrenome (num Silva, por exemplo). Na demo isso não acontece.
+
+## Resumo e Nota de Constância (issue #7)
+
+`regras/resumo.py` → `calcular_resumo(lancamentos, hoje)` devolve os blocos `resumo` e `meses` de `GET /painel/{usuaria_id}`. São funções puras: recebem a lista de lançamentos (do Supabase ou do JSON) e não acessam o banco.
+
+- **Janela móvel** para `faturamento_12m`, clientes e `casa_pct`: os últimos 12 meses até hoje (em 05/12/2026: de 06/12/2025 a 05/12/2026). Uma venda declarada hoje sobe o faturamento assim que ela confirma com 👍.
+- **Meses fechados** para a tabela `meses`, o DAS e a nota: os 12 meses antes do mês de hoje (dez/2025 a nov/2026). Por isso `faturamento_12m` não é igual à soma de `meses[].negocio_entrada`.
+- Com a janela móvel, os números mudam um pouco a cada dia. Joana: R$ 13.950 e 52 clientes de 05/12 a 07/12/2026; até 10/12 continuam perto de R$ 14 mil e 52 clientes.
+- **Só conta o que está confirmado.** Dúvida e áudio sem 👍 ficam de fora.
+- `faturamento_12m`: soma das entradas do negócio.
+- `clientes_distintos`: quem fez Pix de venda. `clientes_recorrentes_pct`: quem comprou em 2 meses diferentes ou mais.
+- `casa_pct`: de tudo que saiu da conta (negócio + casa), quanto foi da casa.
+- `meses[].casa`: gastos da casa no mês. `sobra` = entrada do negócio − saída do negócio.
+- `das_em_dia`: todo mês da janela tem um DAS pago até o dia 20, vindo do Open Finance (verificado). DAS declarado em áudio não vale.
+- `projecao_ano`: o que já entrou no ano + os meses que faltam (o mesmo mês do ano passado ou, se não houver, a média). No mês de hoje vale o maior entre o que já entrou e a estimativa.
+- `alerta_limite_mei`: a projeção passa do limite do ano. Limite conferido em 05/12/2026: R$ 81 mil em 2026, R$ 110 mil em 2027 e R$ 140 mil a partir de 2028 (LC 238/2026). Fontes: [Teto do MEI (gov.br)](https://www.gov.br/memp/pt-br/prospera-mei/teto-do-mei), [Planalto, 21/10/2026](https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/noticias/2026/10/lula-sanciona-lei-que-amplia-beneficios-para-meis-e-envia-ao-congresso-pec-sobre-tarifa-zero-no-transporte-coletivo). O limite proporcional de quem abriu o MEI no meio do ano não é tratado.
+
+### Nota de Constância (0 a 100)
+
+| Critério | Máx. | Como calcula |
+| --- | --- | --- |
+| Regularidade | 30 | semanas com venda ÷ semanas da janela |
+| Faturamento estável | 25 | meses com venda ≥ metade da média ÷ 12 |
+| Separação casa e negócio | 15 | movimentos com gaveta ÷ total (dúvidas tiram ponto) |
+| Reserva | 15 | meses em que entrou mais do que saiu (negócio + casa) ÷ 12 |
+| Contas em dia | 15 | meses com DAS no prazo ÷ 12; −5 se teve cobrança de juros |
+
+Cada item de `nota_detalhe` traz uma `explicacao` em português simples, por exemplo "Você vendeu em 50 de 53 semanas.". Joana: nota 83 (28 + 21 + 15 + 9 + 10).
+
+### Conferir à mão
+
+```bash
+python -m regras.conferir 2026-01   # lista o mês, transação por transação, e os totais
+python -m unittest -v               # inclui janeiro e fevereiro conferidos à mão
+```

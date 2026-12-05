@@ -138,10 +138,12 @@ def classificar(tx: dict, conta: dict, ctx: dict, apelidos: Pseudonimos) -> dict
     if "das" in texto.split() or "simples nacional" in texto:
         return fecha("negocio", "das", "DAS do MEI")
 
-    # 2. Juros (cartão, cheque especial): dívida cara, ela diz se foi do negócio ou da casa
+    # 2. Juros (cartão, cheque especial): dívida cara, a categoria juros alimenta a comparação
     if categoria_pluggy in ("Interests charged", "Interest") or "juros" in texto \
             or (operacao or "").startswith("ENCARGOS"):
-        return fecha("duvida", "juros", "Juros do cartão" if pagamento == "cartao" else "Juros")
+        if pagamento == "cartao":  # cartão de crédito dela: entra como gasto da casa
+            return fecha("casa", "juros", "Juros do cartão")
+        return fecha("duvida", "juros", "Juros")
 
     # 3. Fornecedor atacadista
     if tipo == "saida" and cnae.startswith(CNAE_ATACADO):
