@@ -222,7 +222,7 @@ export function Dossie({ painel }) {
             />
             <Linha
               rotulo="DAS (imposto do MEI)"
-              valor={resumo.das_em_dia ? 'Em dia' : 'Atrasado'}
+              valor={resumo.das_em_dia ? 'Em dia' : 'Em aberto'}
               origem="verificado"
               detalhe={criterio(resumo, 'contas')?.explicacao}
             />
