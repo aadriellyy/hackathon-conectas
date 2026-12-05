@@ -1,0 +1,582 @@
+/* ================================================================
+   Dossiê de Boa Pagadora: uma folha A4 para imprimir ou salvar em PDF.
+   Medidas em pt/mm (não em rem), para o ajuste de tamanho de letra
+   do painel não empurrar o conteúdo para uma segunda página.
+   Cores com borda e texto, para ler bem impresso em preto e branco.
+   ================================================================ */
+
+.dossie-tela {
+  --d-tinta: #2b1a1f;
+  --d-suave: #5e4247;
+  --d-linha: #e8d9cf;
+  --d-laranja: #c4381a;
+  --d-verde: #176b43;
+  --d-verde-fundo: #e3f5ea;
+  --d-declarado: #a8361a;
+  --d-declarado-fundo: #fff1e6;
+  --d-vermelho: #b02a1e;
+
+  min-height: 100vh;
+  padding: 16px 12px 40px;
+  background: #efe7df;
+}
+
+/* ---------- barra de ações (só na tela) ---------- */
+
+.dossie-barra {
+  max-width: 210mm;
+  margin: 0 auto 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.dossie-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-right: 6px;
+  color: var(--d-tinta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dossie-voltar__seta {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.1rem;
+  box-shadow: 0 2px 8px rgba(43, 26, 31, 0.1);
+  transition: transform 0.2s ease;
+}
+
+.dossie-voltar:hover .dossie-voltar__seta {
+  transform: translateX(-3px);
+}
+
+.dossie-voltar:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dossie-barra__baixar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dossie-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px 0 16px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.dossie-botao:hover {
+  transform: translateY(-1px);
+}
+
+.dossie-botao__icone {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.dossie-botao--pdf {
+  background: var(--d-laranja);
+  color: #fff;
+}
+
+.dossie-botao--pdf:hover {
+  background: #a82e13;
+}
+
+.dossie-botao--planilha {
+  background: #fde3d6;
+  color: #8f2a12;
+}
+
+.dossie-botao--planilha:hover {
+  background: #fbd3bf;
+}
+
+.dossie-botao__extra {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.dossie-barra__dica {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--d-suave);
+  text-align: right;
+}
+
+@media screen and (max-width: 640px) {
+  .dossie-barra__baixar,
+  .dossie-botao {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .dossie-barra__dica {
+    text-align: left;
+  }
+}
+
+/* ---------- a folha ---------- */
+
+.folha {
+  box-sizing: border-box;
+  width: min(210mm, 100%);
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 12mm 13mm;
+  background: #fff;
+  color: var(--d-tinta);
+  font-family: var(--fonte);
+  font-size: 9pt;
+  line-height: 1.4;
+  box-shadow: 0 10px 40px rgba(43, 26, 31, 0.15);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.folha h1,
+.folha h2 {
+  font-family: var(--fonte-titulo);
+  color: var(--d-tinta);
+  margin: 0;
+}
+
+.folha dl,
+.folha dd {
+  margin: 0;
+}
+
+/* topo */
+
+.d-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 8pt;
+  border-bottom: 2.5pt solid var(--d-laranja);
+}
+
+.d-marca {
+  margin: 0 0 2pt;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 8pt;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--d-laranja);
+}
+
+.d-topo h1 {
+  font-size: 19pt;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.d-sub {
+  margin: 3pt 0 0;
+  font-size: 9.5pt;
+  color: var(--d-suave);
+}
+
+.d-nota {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 5pt 12pt;
+  border: 1.5pt solid var(--d-laranja);
+  border-radius: 10pt;
+}
+
+.d-nota dt {
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--d-suave);
+}
+
+.d-nota__valor {
+  font-family: var(--fonte-titulo);
+  font-size: 24pt;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--d-laranja);
+}
+
+.d-nota__de {
+  font-size: 9pt;
+  color: var(--d-suave);
+}
+
+/* selos */
+
+.d-selo {
+  display: inline-block;
+  margin-left: 5pt;
+  font-size: 7.5pt;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.d-selo--verificado {
+  color: var(--d-verde);
+}
+
+.d-selo--declarado {
+  color: var(--d-declarado);
+}
+
+.d-selo--misto {
+  color: var(--d-suave);
+}
+
+.d-legenda {
+  margin: 6pt 0 0;
+  font-size: 7.5pt;
+  color: var(--d-suave);
+}
+
+.d-legenda .d-selo {
+  margin-left: 0;
+}
+
+/* blocos */
+
+.d-bloco {
+  margin-top: 9pt;
+  break-inside: avoid;
+}
+
+.d-bloco h2 {
+  margin-bottom: 4pt;
+  font-size: 11pt;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--d-laranja);
+}
+
+.d-colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12pt;
+  align-items: stretch;
+}
+
+.d-linha {
+  padding: 4pt 0;
+  border-bottom: 0.75pt solid var(--d-linha);
+}
+
+.d-linha dt {
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--d-suave);
+}
+
+.d-linha__valor {
+  font-family: var(--fonte-titulo);
+  font-size: 13pt;
+  font-weight: 800;
+}
+
+.d-linha__detalhe {
+  display: block;
+  font-size: 8pt;
+  color: var(--d-suave);
+}
+
+.d-grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 12pt;
+}
+
+/* gráfico */
+
+.d-grafico {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6pt 8pt;
+  border: 0.75pt solid var(--d-linha);
+  border-radius: 8pt;
+}
+
+.d-grafico__barras {
+  flex: 1;
+  display: flex;
+  gap: 3pt;
+  min-height: 70pt;
+  border-bottom: 0.75pt solid var(--d-tinta);
+}
+
+.d-grafico__mes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+}
+
+.d-grafico__barra {
+  width: 70%;
+  background: var(--d-laranja);
+  border-radius: 2pt 2pt 0 0;
+}
+
+.d-grafico__rotulo {
+  position: absolute;
+  bottom: -11pt;
+  font-size: 6.5pt;
+  color: var(--d-suave);
+}
+
+.d-grafico figcaption {
+  margin-top: 13pt;
+  font-size: 7.5pt;
+  color: var(--d-suave);
+  text-align: center;
+}
+
+/* tabela da nota */
+
+.d-tabela {
+  width: 100%;
+  margin-top: 6pt;
+  border-collapse: collapse;
+  font-size: 8pt;
+}
+
+.d-tabela caption {
+  text-align: left;
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--d-suave);
+  padding-bottom: 2pt;
+}
+
+.d-tabela th,
+.d-tabela td {
+  padding: 2.5pt 5pt;
+  border-bottom: 0.75pt solid var(--d-linha);
+  text-align: left;
+  vertical-align: top;
+}
+
+.d-tabela thead th {
+  font-size: 7pt;
+  text-transform: uppercase;
+  color: var(--d-suave);
+  border-bottom: 1pt solid var(--d-tinta);
+}
+
+.d-tabela tbody th {
+  white-space: nowrap;
+}
+
+.d-tabela__pontos {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.d-tabela__total th,
+.d-tabela__total td {
+  border-bottom: none;
+  border-top: 1pt solid var(--d-tinta);
+  font-weight: 700;
+}
+
+.d-tabela__total .d-selo {
+  margin-left: 0;
+}
+
+/* crédito */
+
+.d-bloco--credito {
+  padding: 8pt 10pt;
+  border: 1.5pt solid var(--d-laranja);
+  border-radius: 10pt;
+}
+
+.d-credito {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 12pt;
+}
+
+.d-credito__nome {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 14pt;
+  font-weight: 800;
+}
+
+.d-credito__texto,
+.d-credito__fonte,
+.d-credito__outros {
+  margin: 3pt 0 0;
+  font-size: 8pt;
+}
+
+.d-credito__fonte,
+.d-credito__outros {
+  color: var(--d-suave);
+  overflow-wrap: anywhere;
+}
+
+.d-parcela__titulo {
+  margin: 0 0 4pt;
+  font-size: 9pt;
+}
+
+.d-parcela__meses {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3pt;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.d-mes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2pt 0;
+  border: 0.75pt solid var(--d-verde);
+  border-radius: 5pt;
+  background: var(--d-verde-fundo);
+  color: var(--d-verde);
+  font-size: 7pt;
+  line-height: 1.25;
+}
+
+.d-mes--nao {
+  border: 1.5pt solid var(--d-vermelho);
+  background: #fff;
+  color: var(--d-vermelho);
+}
+
+.d-mes__nome {
+  font-weight: 700;
+  text-transform: capitalize;
+  color: var(--d-tinta);
+}
+
+.d-mes__icone {
+  font-weight: 800;
+}
+
+.d-parcela__nota {
+  margin: 3pt 0 0;
+  font-size: 7pt;
+  color: var(--d-suave);
+}
+
+/* rodapé */
+
+.d-rodape {
+  margin-top: 10pt;
+  padding-top: 6pt;
+  border-top: 0.75pt solid var(--d-linha);
+  font-size: 7.5pt;
+  color: var(--d-suave);
+}
+
+.d-rodape p {
+  margin: 0 0 3pt;
+}
+
+.d-aviso {
+  padding: 5pt 8pt;
+  border-radius: 6pt;
+  background: #f6efe9;
+  color: var(--d-tinta);
+  font-size: 8pt;
+}
+
+/* ---------- celular: a folha vira coluna ---------- */
+
+@media screen and (max-width: 640px) {
+  .folha {
+    min-height: 0;
+    padding: 18px 16px;
+  }
+
+  .d-topo,
+  .d-colunas,
+  .d-credito {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .d-grade {
+    grid-template-columns: 1fr;
+  }
+
+  .d-grafico__barras {
+    min-height: 90px;
+  }
+}
+
+/* ---------- impressão ---------- */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    font-size: 100% !important;
+  }
+
+  .dossie-tela {
+    padding: 0;
+    background: #fff;
+  }
+
+  .dossie-barra,
+  #vlibras-access-wrapper,
+  #vlibras-app-root {
+    display: none !important;
+  }
+
+  .folha {
+    width: 210mm;
+    min-height: 0;
+    box-shadow: none;
+  }
+}

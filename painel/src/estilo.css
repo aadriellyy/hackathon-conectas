@@ -197,6 +197,48 @@ main:focus {
   animation: girar 8s linear infinite;
 }
 
+/* ---------- dossiê ---------- */
+
+.botao-dossie {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  margin-top: 18px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--laranja-texto);
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.2s ease;
+}
+
+.botao-dossie:hover {
+  transform: translateY(-2px);
+}
+
+.chamada-dossie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 32px;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--creme);
+  border: 2px dashed var(--laranja-texto);
+}
+
+.chamada-dossie > div {
+  flex: 1 1 18rem;
+}
+
+.chamada-dossie .botao-dossie {
+  margin-top: 0;
+}
+
 /* ---------- página ---------- */
 
 .pagina {
@@ -741,6 +783,7 @@ main:focus {
   color: var(--creme);
   border-radius: var(--raio);
   padding: 26px 18px 22px;
+  container: parcela / inline-size;
 }
 
 .faixa__brilho {
@@ -798,8 +841,27 @@ main:focus {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr));
+  /* sempre um divisor de 12 (3, 4, 6 ou 12 por linha): as fileiras ficam iguais */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+@container parcela (min-width: 19rem) {
+  .parcela__meses {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container parcela (min-width: 32rem) {
+  .parcela__meses {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container parcela (min-width: 62rem) {
+  .parcela__meses {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
 }
 
 .mes {
@@ -1262,6 +1324,83 @@ main:focus {
 .resumo-filtro__entrou {
   color: var(--verde);
   font-weight: 700;
+}
+
+.baixar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.resumo-filtro > .baixar {
+  margin-left: auto;
+}
+
+.limpar + .baixar {
+  margin-left: 0;
+}
+
+@media (max-width: 640px) {
+  .resumo-filtro > .baixar {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .baixar .botao-baixar {
+    flex: 1 1 12rem;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+
+.botao-baixar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.botao-baixar:hover {
+  transform: translateY(-1px);
+}
+
+.botao-baixar .dossie-botao__icone {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.botao-baixar--pdf {
+  background: #c4381a;
+  color: #fff;
+}
+
+.botao-baixar--pdf:hover {
+  background: #a82e13;
+}
+
+.botao-baixar--planilha {
+  background: #fde3d6;
+  color: #8f2a12;
+}
+
+.botao-baixar--planilha:hover {
+  background: #fbd3bf;
+}
+
+.botao-baixar__extra {
+  font-weight: 500;
+  opacity: 0.8;
 }
 
 .limpar {

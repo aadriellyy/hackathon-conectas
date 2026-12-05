@@ -1,6 +1,6 @@
 # painel/
 
-Painel web para celular e computador (e, na #11, o dossiê para imprimir). Responsável: Tarsila. Issues: #10, #11.
+Painel web para celular e computador e o Dossiê de Boa Pagadora para imprimir. Responsável: Tarsila. Issues: #10, #11.
 
 - Vite + React. Sem biblioteca de gráfico nem de componentes: tudo em CSS, para ter a identidade visual e controlar a acessibilidade.
 - Lê só da API (`GET /painel/{usuaria_id}`), nunca do Supabase direto.
@@ -34,7 +34,14 @@ A API precisa liberar a origem do painel no CORS (combinado para a #9).
 3. **Mês a mês:** negócio x casa, e ao lado a **Nota de Constância** com a explicação de cada critério.
 4. **A parcela cabe?** Os 12 meses em verde (cabe) e vermelho (não cabe).
 5. **Mapa do Crédito Delas:** cada programa, se ela pode pedir e o que falta. Sem taxa inventada: "taxa definida pelo banco, peça o CET".
-6. **Lançamentos:** filtros por gaveta, mês, entrada/saída e origem; 15 por vez; aviso das dúvidas que ela responde no bot.
+6. **Lançamentos:** filtros por gaveta, mês, entrada/saída e origem; 15 por vez; aviso das dúvidas que ela responde no bot. Os botões **Baixar PDF** e **Baixar planilha (CSV)** levam o que está filtrado.
+
+## Dossiê de Boa Pagadora (#11)
+
+O botão **Gerar meu dossiê** (na abertura e depois do Mapa) abre `#dossie`: uma folha A4 com a Nota de Constância, vendas de 12 meses, faturamento médio, clientes, separação casa x negócio, DAS, reserva, crédito indicado e a parcela nos 12 meses. Cada número tem o selo ✅ verificado ou 🗣️ declarado, e o rodapé avisa: "Índice de organização, não substitui score oficial".
+
+- **Baixar PDF** usa `window.print()` (sem biblioteca de PDF). A folha usa medidas em pt/mm, então sai em uma página A4 mesmo com a letra aumentada nos ajustes.
+- **Baixar planilha (CSV)** baixa todos os lançamentos. O arquivo abre direto no Excel e no Google Planilhas em português (separador `;`, vírgula nos centavos, acentos certos). Não leva ids; o cliente sai pseudonimizado.
 
 ## Acessibilidade
 
@@ -54,7 +61,10 @@ Para leitor de tela: o gráfico tem uma tabela escondida com os mesmos números,
 | Arquivo | O que é |
 | --- | --- |
 | `src/App.jsx` | Página e seções (abertura, números, gráfico, nota, parcela, mapa) |
-| `src/Lancamentos.jsx` | Lista de lançamentos com filtros |
+| `src/Lancamentos.jsx` | Lista de lançamentos com filtros e botões de baixar |
+| `src/dossie/` | Dossiê de Boa Pagadora (folha A4) |
+| `src/extrato/` | Lançamentos em PDF (só aparece na impressão) |
+| `src/csv.js` | Planilha CSV dos lançamentos |
 | `src/pecas.jsx` | Peças usadas em várias seções (selos, texto para leitor de tela, entrada animada) |
 | `src/dados.js` | Carrega da API ou do exemplo; formata reais e meses |
 | `src/animacao.js` | Entrada das seções e números que contam |

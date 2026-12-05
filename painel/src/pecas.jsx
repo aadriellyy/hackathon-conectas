@@ -26,3 +26,19 @@ export function Secao({ as: Tag = 'section', className = '', children, ...resto 
     </Tag>
   )
 }
+
+/* seta para baixo, dos botões de baixar PDF e planilha */
+export function IconeBaixar() {
+  return (
+    <svg className="dossie-botao__icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

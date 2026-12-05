@@ -4,9 +4,17 @@ const API_URL = import.meta.env.VITE_API_URL
 
 // Com VITE_API_URL e ?id=<usuaria_id> na URL, lê da API.
 // Sem isso, usa o painel_exemplo.json (formato do CONTRATO.md, seção 4).
+let ehExemplo = false
+
+// true quando o painel está mostrando o painel_exemplo.json (pessoa fictícia)
+export const usandoExemplo = () => ehExemplo
+
 export async function carregarPainel() {
   const id = new URLSearchParams(window.location.search).get('id')
-  if (!API_URL || !id) return exemplo
+  if (!API_URL || !id) {
+    ehExemplo = true
+    return exemplo
+  }
 
   const resp = await fetch(`${API_URL}/painel/${encodeURIComponent(id)}`)
   if (!resp.ok) throw new Error(`API respondeu ${resp.status}`)
@@ -57,3 +65,22 @@ export function vendasDeclaradas(lancamentos, hoje = new Date()) {
     )
     .reduce((soma, l) => soma + l.valor, 0)
 }
+
+// Lançamentos confirmados que entram nas contas (dúvida ainda não conta).
+const confirmado = (l) => l.status === 'confirmado' && l.escopo !== 'duvida'
+
+// Soma o que ela declarou (áudio ou texto) entre os lançamentos que passam no filtro.
+export function somaDeclarada(lancamentos, filtro) {
+  return lancamentos
+    .filter((l) => confirmado(l) && l.origem === 'audio' && filtro(l))
+    .reduce((soma, l) => soma + l.valor, 0)
+}
+
+// "verificado" se tudo que entra na conta veio do banco; "misto" se tem algo declarado.
+export function origemDaConta(lancamentos, filtro) {
+  return lancamentos.some((l) => confirmado(l) && l.origem === 'audio' && filtro(l)) ? 'misto' : 'verificado'
+}
+
+// "2026-12-05" -> "5 de dezembro de 2026"
+export const dataPorExtenso = (d = new Date()) =>
+  new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
