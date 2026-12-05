@@ -34,3 +34,55 @@ LEMBRETE_SENHA = (
 )
 
 ERRO_GERAL = "Ops, algo deu errado do meu lado. Tente de novo daqui a pouco."
+
+# Registro por áudio e texto (issue #3)
+
+BOTAO_CERTO = "👍 Certo"
+BOTAO_CORRIGIR = "✏️ Corrigir"
+
+REGISTRO_DESLIGADO = "Ainda não consigo anotar valores. Tente de novo mais tarde."
+
+NAO_ENTENDI_VALOR = (
+    "Não achei nenhum valor nessa mensagem. 🤔\n"
+    "Tente assim: \"vendi 3 bolos, 60 no Pix\" "
+    "ou \"paguei 80 de juros do cartão\"."
+)
+
+ANOTADO = "Anotado! ✅ Pode mandar o próximo quando quiser."
+
+PEDIR_CORRECAO = (
+    "Tudo bem. Me conte de novo, do jeito certo.\n"
+    "Pode ser por escrito ou por áudio."
+)
+
+NADA_PENDENTE = "Não tenho nada esperando confirmação. Me conte uma venda ou um gasto."
+
+_ESCOPO = {"negocio": "negócio", "casa": "casa", "duvida": "negócio ou casa?"}
+_PAGAMENTO = {"pix": "no Pix", "dinheiro": "em dinheiro", "cartao": "no cartão", "boleto": "no boleto"}
+
+
+def reais(valor: float) -> str:
+    """60 -> 'R$ 60,00'; 1200.5 -> 'R$ 1.200,50'"""
+    s = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"R$ {s}"
+
+
+def resumo(itens: list[dict], transcricao: str | None = None, hoje: str | None = None) -> str:
+    linhas = []
+    if transcricao:
+        linhas.append(f"🎧 Ouvi: \"{transcricao}\"\n")
+    linhas.append("Entendi assim:")
+    for i, it in enumerate(itens, 1):
+        sinal = "➕ Entrou" if it["tipo"] == "entrada" else "➖ Saiu"
+        partes = [f"{i}. {sinal} {reais(it['valor'])}"]
+        if it.get("pagamento"):
+            partes.append(_PAGAMENTO[it["pagamento"]])
+        if it.get("descricao"):
+            partes.append(f"({it['descricao']})")
+        linha = " ".join(partes) + f" · {_ESCOPO[it['escopo']]}"
+        if hoje and it["data"] != hoje:
+            a, m, d = it["data"].split("-")
+            linha += f" · dia {d}/{m}"
+        linhas.append(linha)
+    linhas.append("\nEstá certo?")
+    return "\n".join(linhas)

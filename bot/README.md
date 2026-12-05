@@ -27,6 +27,7 @@ Testes: `bot/.venv/Scripts/python -m pytest bot/tests`
 | `main.py` | Liga tudo e roda o bot |
 | `canal_telegram.py` | **Canal**: só Telegram. Monta a `Entrada`, chama o núcleo, mostra a `Resposta` |
 | `nucleo.py` | **Núcleo**: regras da conversa. Não importa nada do Telegram |
+| `ia.py` | Gemini: transcreve áudio, extrai JSON e valida |
 | `repositorio.py` | Supabase (ou memória, sem chave) |
 | `textos.py` | Tudo o que a usuária lê |
 | `config.py` | Lê o `.env` |
@@ -36,6 +37,28 @@ O núcleo recebe `Entrada(contato, texto, audio)` e devolve `Resposta(texto, bot
 É o contato, e não o `usuaria_id`, porque antes do aceite a usuária ainda não existe no banco.
 Quando ela toca num botão, o canal manda o rótulo do botão como `texto`.
 Para ir para o WhatsApp: escrever um `canal_whatsapp.py` que faz o mesmo; o núcleo não muda.
+
+## Registro por áudio e texto (#3)
+
+Ela manda "vendi 3 bolos, 60 no Pix" (texto ou áudio). O Gemini transcreve e devolve JSON com os itens.
+`ia.validar_itens()` descarta o que não faz sentido. O bot mostra um resumo com 👍 Certo / ✏️ Corrigir.
+Só no 👍 grava em `lancamentos` (`origem = audio`, `status = confirmado`, `contraparte = null`).
+Se ela mandar outra mensagem em vez de tocar no botão, a nova substitui a pendente: é o jeito de corrigir.
+Os pendentes ficam na memória do bot (se o bot reiniciar, ela precisa mandar de novo).
+
+Precisa de `GEMINI_API_KEY` no `.env` (https://aistudio.google.com/apikey). O modelo padrão é `gemini-2.5-flash`;
+para trocar, ponha `GEMINI_MODEL=...` no `.env`.
+
+Testes com a IA de verdade (sem Telegram nem banco):
+
+```bash
+bot/.venv/Scripts/python bot/testar_audio.py caminho/audio.ogg      # áudio: JSON cru + validado
+bot/.venv/Scripts/python bot/testar_audio.py "vendi 80 em dinheiro"  # texto
+bot/.venv/Scripts/python bot/testar_frases.py                        # 5 frases básicas
+bot/.venv/Scripts/python bot/testar_frases.py --todas                # as 20 de frases_teste.py
+```
+
+Para ter um `.ogg`: no Telegram Desktop, botão direito num áudio > "Salvar como". Só frases fictícias.
 
 ## Consentimento (LGPD)
 

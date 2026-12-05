@@ -1,0 +1,164 @@
+"""Transcreve áudio e extrai lançamentos em JSON com o Gemini.
+
+A IA pode errar: tudo o que ela devolve passa por validar_itens() antes de
+virar lançamento, e a usuária sempre confirma antes de gravar.
+"""
+
+import json
+from dataclasses import dataclass
+from datetime import date
+
+TIPOS = {"entrada", "saida"}
+ESCOPOS = {"negocio", "casa", "duvida"}
+PAGAMENTOS = {"pix", "dinheiro", "cartao", "boleto"}
+CATEGORIAS = {
+    "vendas", "insumos", "das", "juros", "aluguel", "contas",
+    "transporte", "mercado", "familia", "outros",
+}
+
+PROMPT = """Você ajuda uma mulher que tem um pequeno negócio a anotar o caixa.
+Ela manda uma frase (texto ou áudio) contando o que vendeu, recebeu, comprou ou pagou.
+Hoje é {hoje}.
+
+Devolva JSON com:
+- "transcricao": o que ela disse, palavra por palavra (se for texto, repita o texto).
+- "itens": um item para cada valor em dinheiro citado. Pode haver vários numa frase.
+
+Cada item:
+- "tipo": "entrada" (dinheiro que chegou para ela) ou "saida" (dinheiro que ela pagou).
+- "valor": número em reais, positivo. "80 conto" = 80. "1 mil e 200" = 1200. "15 e 50" = 15.5.
+  Se ela diz preço unitário e quantidade ("3 bolos a 20"), o valor é o total (60).
+- "escopo": "negocio" (vendas, insumos, coisas do negócio), "casa" (gastos pessoais e da família)
+  ou "duvida" (se não dá para saber).
+- "categoria": uma de {categorias}.
+  "das" é o boleto mensal do MEI. "juros" inclui juros de cartão, cheque especial e empréstimo.
+- "pagamento": "pix", "dinheiro", "cartao", "boleto", ou "nao_disse".
+- "data": "AAAA-MM-DD". Use hoje, a não ser que ela diga outro dia ("ontem", "sexta").
+- "descricao": curta, até 6 palavras, ex.: "3 bolos de pote". Nunca coloque nome de pessoa.
+
+Se não houver nenhum valor em dinheiro, devolva "itens": [].
+"""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "transcricao": {"type": "string"},
+        "itens": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "tipo": {"type": "string", "enum": sorted(TIPOS)},
+                    "valor": {"type": "number"},
+                    "escopo": {"type": "string", "enum": sorted(ESCOPOS)},
+                    "categoria": {"type": "string", "enum": sorted(CATEGORIAS)},
+                    "pagamento": {"type": "string", "enum": sorted(PAGAMENTOS) + ["nao_disse"]},
+                    "data": {"type": "string"},
+                    "descricao": {"type": "string"},
+                },
+                "required": ["tipo", "valor", "escopo", "categoria", "pagamento", "data", "descricao"],
+            },
+        },
+    },
+    "required": ["transcricao", "itens"],
+}
+
+
+@dataclass
+class Extracao:
+    transcricao: str
+    itens: list[dict]  # já validados, prontos para virar lançamento
+
+
+def mime_do_audio(nome_arquivo: str) -> str:
+    ext = nome_arquivo.rsplit(".", 1)[-1].lower()
+    return {
+        "ogg": "audio/ogg", "oga": "audio/ogg", "opus": "audio/ogg",
+        "mp3": "audio/mp3", "wav": "audio/wav", "m4a": "audio/aac",
+        "aac": "audio/aac", "flac": "audio/flac",
+    }.get(ext, "audio/ogg")
+
+
+def validar_itens(bruto: list, hoje: date) -> list[dict]:
+    """Descarta o que não faz sentido e corrige o que dá para corrigir."""
+    itens = []
+    for it in bruto if isinstance(bruto, list) else []:
+        if not isinstance(it, dict):
+            continue
+        tipo = it.get("tipo")
+        try:
+            valor = round(float(it.get("valor")), 2)
+        except (TypeError, ValueError):
+            continue
+        if tipo not in TIPOS or valor <= 0:
+            continue
+
+        try:
+            data = date.fromisoformat(str(it.get("data")))
+        except ValueError:
+            data = hoje
+        if data > hoje or (hoje - data).days > 365:
+            data = hoje
+
+        escopo = it.get("escopo") if it.get("escopo") in ESCOPOS else "duvida"
+        categoria = it.get("categoria") if it.get("categoria") in CATEGORIAS else "outros"
+        pagamento = it.get("pagamento") if it.get("pagamento") in PAGAMENTOS else None
+        descricao = str(it.get("descricao") or "").strip()[:80]
+
+        itens.append({
+            "data": data.isoformat(),
+            "tipo": tipo,
+            "valor": valor,
+            "escopo": escopo,
+            "categoria": categoria,
+            "pagamento": pagamento,
+            "descricao": descricao,
+        })
+    return itens
+
+
+class ExtratorGemini:
+    def __init__(self, chave: str, modelo: str):
+        from google import genai
+
+        self.client = genai.Client(api_key=chave)
+        self.modelo = modelo
+
+    def extrair_bruto(self, texto: str | None, audio: bytes | None, hoje: date,
+                      mime: str = "audio/ogg") -> dict:
+        """Chama a IA e devolve o JSON cru. Separado para os scripts de teste."""
+        from google.genai import types
+
+        partes = []
+        if audio:
+            partes.append(types.Part.from_bytes(data=audio, mime_type=mime))
+        if texto:
+            partes.append(texto)
+
+        r = self.client.models.generate_content(
+            model=self.modelo,
+            contents=partes,
+            config=types.GenerateContentConfig(
+                system_instruction=PROMPT.format(hoje=hoje.isoformat(), categorias=", ".join(sorted(CATEGORIAS))),
+                response_mime_type="application/json",
+                response_json_schema=SCHEMA,
+                temperature=0,
+            ),
+        )
+        return json.loads(r.text)
+
+    def __call__(self, texto: str | None, audio: bytes | None, hoje: date) -> Extracao:
+        bruto = self.extrair_bruto(texto, audio, hoje)
+        return Extracao(
+            transcricao=str(bruto.get("transcricao") or texto or ""),
+            itens=validar_itens(bruto.get("itens"), hoje),
+        )
+
+
+def criar_extrator():
+    import config
+
+    if not config.GEMINI_API_KEY:
+        print("Aviso: sem GEMINI_API_KEY no .env. O registro por texto e áudio fica desligado.")
+        return None
+    return ExtratorGemini(config.GEMINI_API_KEY, config.GEMINI_MODEL)
