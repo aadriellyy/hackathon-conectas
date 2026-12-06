@@ -1,4 +1,4 @@
-# Caixa no Zap
+# Dona do Caixa
 
 Assistente no Telegram (no pitch: WhatsApp) que transforma o extrato da empreendedora (Pix, contas pagas e cartão) e o que ela conta por áudio em prova de renda, e indica o crédito barato a que ela tem direito, com uma parcela que cabe no caixa dela.
 

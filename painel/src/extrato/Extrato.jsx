@@ -18,7 +18,7 @@ export function Extrato({ lancamentos, nome, filtros }) {
   return (
     <div className="extrato">
       <header className="e-topo">
-        <p className="e-marca">caixa no zap</p>
+        <p className="e-marca">dona do caixa</p>
         <h1>{nome ? `Lançamentos de ${nome}` : 'Lançamentos'}</h1>
         <p className="e-sub">
           {de && `${dataCompleta(de)} a ${dataCompleta(ate)} · `}
@@ -69,7 +69,7 @@ export function Extrato({ lancamentos, nome, filtros }) {
       </table>
 
       <p className="e-rodape">
-        Gerado em {dataPorExtenso()} pelo Caixa no Zap. Nomes de clientes não são guardados.
+        Gerado em {dataPorExtenso()} pela Dona do Caixa. Nomes de clientes não são guardados.
         {usandoExemplo() && ' Dados de exemplo, pessoa fictícia.'}
       </p>
     </div>

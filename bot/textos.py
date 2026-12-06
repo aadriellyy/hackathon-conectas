@@ -23,7 +23,7 @@ BOTAO_CANCELAR = "Cancelar"
 
 CONSENTIMENTO = (
     "Oi! Que bom ter você aqui. 👋\n"
-    "Eu sou o Caixa no Zap, um assistente automático (um robô, não uma pessoa). "
+    "Eu sou a Dona do Caixa, um assistente automático (um robô, não uma pessoa). "
     "Estou aqui para te ajudar a organizar o caixa do seu negócio "
     "e a mostrar para o banco que você é boa pagadora.\n\n"
     "Não sou do banco e não sou cobrança: não vou te cobrar conta nem te vender empréstimo. "

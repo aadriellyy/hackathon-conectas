@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/imagens/banner.png" alt="Caixa no Zap: do extrato ao crédito certo" width="100%" />
+<img src="docs/imagens/banner.png" alt="Dona do Caixa: do extrato ao crédito certo" width="100%" />
 
 **Assistente no chat que transforma o extrato da empreendedora em prova de renda<br />e mostra o crédito barato que cabe no caixa dela.**
 
@@ -22,7 +22,7 @@ Quem trabalha por conta própria não tem holerite. O dinheiro do negócio e o d
 
 ## ✺ A solução
 
-O **Caixa no Zap** conversa com ela no chat (Telegram na demo, WhatsApp no produto) e faz 4 coisas:
+A **Dona do Caixa** conversa com ela no chat (Telegram na demo, WhatsApp no produto) e faz 4 coisas:
 
 | | | |
 | --- | --- | --- |
@@ -165,5 +165,5 @@ Estudantes da Universidade de Brasília (UnB).
 | **Gabriella Caetano** | Pesquisa e programas de crédito |
 
 <div align="center">
-<sub>caixa no zap ✺ do extrato ao crédito certo</sub>
+<sub>dona do caixa ✺ do extrato ao crédito certo</sub>
 </div>

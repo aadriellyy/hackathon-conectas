@@ -46,7 +46,7 @@ export function baixarCsv(lancamentos, nomeArquivo) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-// "caixa-no-zap-joana-lancamentos.csv"; sem nome (usuária do bot): "caixa-no-zap-lancamentos.csv"
+// "dona-do-caixa-joana-lancamentos.csv"; sem nome (usuária do bot): "dona-do-caixa-lancamentos.csv"
 export const nomeDoArquivo = (nome, parte) => {
   const limpo = (nome || '')
     .normalize('NFD')
@@ -54,5 +54,5 @@ export const nomeDoArquivo = (nome, parte) => {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-  return `caixa-no-zap-${limpo ? `${limpo}-` : ''}${parte}.csv`
+  return `dona-do-caixa-${limpo ? `${limpo}-` : ''}${parte}.csv`
 }

@@ -128,7 +128,7 @@ export default function App() {
         <Lancamentos lancamentos={lancamentos} nome={usuaria.nome} />
       </main>
       <footer className="rodape">
-        <span className="rodape__marca">caixa no zap</span>
+        <span className="rodape__marca">dona do caixa</span>
         {usandoExemplo() && <span>Dados de exemplo, pessoa fictícia.</span>}
       </footer>
     </>
@@ -238,11 +238,11 @@ function Navegacao({ painel }) {
     <nav className="nav" aria-label="Topo">
       <div className="nav__dentro">
         <span className="logo">
-          <Oculto>Caixa no Zap</Oculto>
+          <Oculto>Dona do Caixa</Oculto>
           <span aria-hidden="true">
-            caixa
+            dona
             <br />
-            no zap
+            do caixa
           </span>
         </span>
         <div className="nav__acoes">
