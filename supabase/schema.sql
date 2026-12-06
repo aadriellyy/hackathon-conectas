@@ -1,4 +1,4 @@
--- Caixa no Zap: tabelas do contrato de dados (ver CONTRATO.md)
+-- Dona do Caixa: tabelas do contrato de dados (ver CONTRATO.md)
 -- Como usar: Supabase > SQL Editor > colar e rodar.
 
 create table if not exists usuarias (

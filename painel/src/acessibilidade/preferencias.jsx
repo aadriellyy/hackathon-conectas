@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
-const CHAVE = 'caixa-no-zap:acessibilidade'
+const CHAVE = 'dona-do-caixa:acessibilidade'
+// Nome antigo do projeto: quem já tinha ajustes salvos não perde (letra maior, alto contraste...).
+const CHAVE_ANTIGA = 'caixa-no-zap:acessibilidade'
 
 export const TAMANHOS = [
   { valor: 100, rotulo: 'A', nome: 'Normal' },
@@ -20,7 +22,7 @@ function padrao() {
 
 function carregar() {
   try {
-    return { ...padrao(), ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }
+    return { ...padrao(), ...JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem(CHAVE_ANTIGA) || '{}') }
   } catch {
     return padrao()
   }

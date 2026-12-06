@@ -57,10 +57,10 @@ export function Dossie({ painel }) {
   const { usuaria, resumo, meses, parcela, mapa, lancamentos } = painel
 
   useEffect(() => {
-    document.title = `Dossiê${usuaria.nome ? ` de ${usuaria.nome}` : ''} | Caixa no Zap`
+    document.title = `Dossiê${usuaria.nome ? ` de ${usuaria.nome}` : ''} | Dona do Caixa`
     window.scrollTo(0, 0)
     return () => {
-      document.title = 'Caixa no Zap | Meu painel'
+      document.title = 'Dona do Caixa | Meu painel'
     }
   }, [usuaria.nome])
 
@@ -134,7 +134,7 @@ export function Dossie({ painel }) {
       <main className="folha" aria-label="Dossiê de Boa Pagadora">
         <header className="d-topo">
           <div>
-            <p className="d-marca">caixa no zap</p>
+            <p className="d-marca">dona do caixa</p>
             <h1>Dossiê de Boa Pagadora</h1>
             <p className="d-sub">
               {[usuaria.nome, usuaria.mei_ativo && 'MEI ativa, conferido na Receita Federal', periodo]
@@ -320,7 +320,7 @@ export function Dossie({ painel }) {
             regularidade e a organização do caixa. Não é análise de crédito: a decisão é do banco.
           </p>
           <p>
-            Gerado em {dataPorExtenso()} pelo Caixa no Zap. Nomes de clientes não são guardados.
+            Gerado em {dataPorExtenso()} pela Dona do Caixa. Nomes de clientes não são guardados.
             {usandoExemplo() && ' Dados de exemplo, pessoa fictícia.'}
           </p>
         </footer>

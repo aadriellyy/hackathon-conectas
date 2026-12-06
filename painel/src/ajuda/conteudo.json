@@ -3,10 +3,10 @@
     "grupo": "Como o app funciona",
     "perguntas": [
       {
-        "id": "caixa-no-zap",
-        "pergunta": "O que é o Caixa no Zap?",
+        "id": "dona-do-caixa",
+        "pergunta": "O que é a Dona do Caixa?",
         "outros_nomes": [
-          "Caixa no Zap",
+          "Dona do Caixa",
           "app",
           "aplicativo"
         ],
@@ -40,7 +40,7 @@
       },
       {
         "id": "como-funciona",
-        "pergunta": "Como o Caixa no Zap funciona?",
+        "pergunta": "Como a Dona do Caixa funciona?",
         "outros_nomes": [
           "como funciona"
         ],
@@ -64,7 +64,7 @@
         "resposta": [
           "Você autoriza no seu próprio banco, e é você quem confirma cada passo.",
           "A regra do Banco Central não deixa o app receber a senha do seu banco.",
-          "O Caixa no Zap só pede para ler o seu extrato. Ler os dados é diferente de fazer um pagamento: pagamento precisa de outra autorização sua.",
+          "A Dona do Caixa só pede para ler o seu extrato. Ler os dados é diferente de fazer um pagamento: pagamento precisa de outra autorização sua.",
           "Você pode cancelar a autorização quando quiser, pelo mesmo lugar onde autorizou."
         ],
         "fontes": [

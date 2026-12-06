@@ -26,10 +26,10 @@ def texto_consentimento() -> str:
     linhas = [
         f"🏦 {BANCO} — Open Finance",
         "",
-        "O Caixa no Zap quer ver:",
+        "A Dona do Caixa quer ver:",
         *[f"  ✔ {d}" for d in DADOS_COMPARTILHADOS],
         "",
-        "O Caixa no Zap NÃO recebe:",
+        "A Dona do Caixa NÃO recebe:",
         *[f"  ✘ {d}" for d in NAO_COMPARTILHA],
         "",
         f"Validade: {VALIDADE}. Você pode cancelar quando quiser no app do banco.",
@@ -61,7 +61,7 @@ def pagina_consentimento(acao: str) -> str:
 </style></head><body>
 <p class="aviso">Simulação de Open Finance para demonstração</p>
 <h1>🏦 {BANCO}</h1>
-<p>O <b>Caixa no Zap</b> quer ver:</p><ul>{itens}</ul>
+<p>A <b>Dona do Caixa</b> quer ver:</p><ul>{itens}</ul>
 <p>Não recebe:</p><ul>{nao}</ul>
 <p>Validade: {VALIDADE}. Você pode cancelar quando quiser.</p>
 <form method="post" action="{escape(acao)}"><button type="submit">Autorizar</button></form>
