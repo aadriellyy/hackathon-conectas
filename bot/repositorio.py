@@ -37,7 +37,10 @@ class Repositorio(Protocol):
         """Valores das vendas que ela anotou (áudio/texto, confirmadas) com data >= desde (AAAA-MM-DD)."""
 
     def situacao(self, usuaria_id: str) -> dict:
-        """Em que passo ela está: {"tem_extrato": bool, "cnpj": str | None, "mei_ativo": bool}."""
+        """Em que passo ela está: {"tem_extrato": bool, "cnpj": str | None, "mei_ativo": bool, "nome": str | None}."""
+
+    def atualizar_nome(self, usuaria_id: str, nome: str) -> None:
+        """Como ela quer ser chamada (usuarias.nome). O painel mostra "Olá, <nome>!"."""
 
     def lancamento(self, usuaria_id: str, lancamento_id: str) -> dict | None:
         """O lançamento, só se for dela. None se não existe ou é de outra pessoa."""
@@ -89,6 +92,9 @@ class RepositorioMemoria:
     def atualizar_valor_desejado(self, usuaria_id: str, valor: float) -> None:
         self.perfis.setdefault(usuaria_id, {})["valor_desejado"] = valor
 
+    def atualizar_nome(self, usuaria_id: str, nome: str) -> None:
+        self.perfis.setdefault(usuaria_id, {})["nome"] = nome
+
     def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
         return [float(l["valor"]) for l in self.lancamentos
                 if l.get("usuaria_id") == usuaria_id and l["data"] >= desde and _e_venda_anotada(l)]
@@ -109,6 +115,7 @@ class RepositorioMemoria:
                                for l in self.lancamentos),
             "cnpj": perfil.get("cnpj"),
             "mei_ativo": bool(perfil.get("mei_ativo")),
+            "nome": perfil.get("nome"),
         }
 
 
@@ -161,6 +168,9 @@ class RepositorioSupabase:
     def atualizar_valor_desejado(self, usuaria_id: str, valor: float) -> None:
         self.db.table("usuarias").update({"valor_desejado": valor}).eq("id", usuaria_id).execute()
 
+    def atualizar_nome(self, usuaria_id: str, nome: str) -> None:
+        self.db.table("usuarias").update({"nome": nome}).eq("id", usuaria_id).execute()
+
     def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
         r = (
             self.db.table("lancamentos")
@@ -188,14 +198,14 @@ class RepositorioSupabase:
         )
 
     def situacao(self, usuaria_id: str) -> dict:
-        u = self.db.table("usuarias").select("cnpj,mei_ativo").eq("id", usuaria_id).limit(1).execute().data
+        u = self.db.table("usuarias").select("cnpj,mei_ativo,nome").eq("id", usuaria_id).limit(1).execute().data
         extrato = (
             self.db.table("lancamentos").select("id")
             .eq("usuaria_id", usuaria_id).eq("origem", "open_finance").limit(1).execute().data
         )
         perfil = u[0] if u else {}
         return {"tem_extrato": bool(extrato), "cnpj": perfil.get("cnpj") or None,
-                "mei_ativo": bool(perfil.get("mei_ativo"))}
+                "mei_ativo": bool(perfil.get("mei_ativo")), "nome": perfil.get("nome") or None}
 
 
 def criar_repositorio() -> Repositorio:

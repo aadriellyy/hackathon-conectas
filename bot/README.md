@@ -152,11 +152,19 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   "Não pegar crédito agora também é uma opção."
 - **Elogio com número:** depois de anotar uma venda, o bot diz quantas vendas ela anotou na semana (de segunda até hoje) e quanto deu.
   Só conta o que ela anotou (`origem = audio`, confirmado), não o Open Finance.
-- **Duas perguntas depois do aceite:** "Você usa a mesma conta para o negócio e para a casa?" e "Você tem CNPJ?",
-  só com botões e com "Pular". Cada resposta tem um acolhimento ("Não sei" explica o que é MEI, sem tratar como erro).
-  Quem diz que não tem CNPJ não é perguntada de novo no passo 3. Mandar outra coisa encerra as perguntas.
-  As respostas ficam na memória do bot (`Nucleo.perfil_inicial`); guardar no banco pediria uma coluna nova (CONTRATO.md).
-- **Tudo o que eu faço:** depois das duas perguntas (e quando ela escreve "ajuda", "o que você faz?" ou toca em
+- **Perguntas depois do aceite**, todas com "Pular":
+  1. "Como você quer que eu te chame?" (nome ou apelido). Vai para `usuarias.nome`, só o primeiro nome
+     (`ler_nome`: "me chama de Jô" → "Jô"). O bot usa na conversa ("Oi, Joana, que bom te ver!") e o painel mostra "Olá, Joana!".
+  2. "O que você vende ou faz?" (🍰 Comida, 💅 Beleza, 👗 Roupas e artesanato, 🧹 Serviços, Outra coisa, ou escrito:
+     "faço unha"). Muda os exemplos: para beleza, "fiz 2 escovas, 80 no Pix" em vez de "vendi 3 bolos" (`textos.EXEMPLOS`).
+  3. "Você usa a mesma conta para o negócio e para a casa?" e 4. "Você tem CNPJ?". Cada resposta tem um acolhimento
+     ("Não sei" explica o que é MEI, sem tratar como erro). Quem diz que não tem CNPJ não é perguntada de novo no passo 3.
+
+  Mandar outra coisa ("oi", um valor, um botão do menu, "o que é DAS?") encerra as perguntas e segue a conversa.
+  O ramo, a conta e o CNPJ ficam na memória do bot (`Nucleo.perfil_inicial`); guardar no banco pediria uma coluna nova (CONTRATO.md).
+- **Painel à vista:** o link vem nas boas-vindas, no "Tudo o que eu faço" e depois de conectar o banco.
+  Depois de anotar uma venda ou gasto, o bot diz "📊 Já aparece no seu painel." e traz o botão "📊 Ver meu painel".
+- **Tudo o que eu faço:** depois das perguntas (e quando ela escreve "ajuda", "o que você faz?" ou toca em
   "❓ Tudo o que eu faço", fixo no menu), o bot diz o objetivo e todas as funções: banco, anotar, separar, créditos,
   painel (com o link, desde o primeiro dia) e tirar dúvidas de palavras ("o que é DAS?") no chat ou no "? Ajuda" do painel.
 - **Trilha de 3 passos** (`/start`, "oi", "eai", "menu", "tudo bem?"...): 1. conectar o banco e ver quanto vendeu;

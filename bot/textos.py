@@ -30,6 +30,7 @@ CONSENTIMENTO = (
     "Eu trabalho para você, no seu tempo.\n\n"
     "Antes de começar, é importante você saber:\n"
     "• Eu guardo o que você me contar sobre vendas e gastos.\n"
+    "• Se você me disser como quer ser chamada, guardo só esse nome (pode ser um apelido).\n"
     "• Não guardo o nome dos seus clientes.\n"
     "• Se você me mandar seu CNPJ, eu guardo o número e confiro na Receita "
     "por um serviço público na internet (BrasilAPI).\n"
@@ -118,20 +119,52 @@ def o_que_eu_faco(link_painel: str | None) -> str:
     )
 
 
-def boas_vindas(passos: str, funcoes: str) -> str:
-    return f"{funcoes}\n\nPara começar, são 3 passos:\n\n{passos}\n\nVamos pelo primeiro?"
+def boas_vindas(passos: str, funcoes: str, nome: str | None = None) -> str:
+    oi = f"Prontinho, {nome}! 😊" if nome else "Prontinho! 😊"
+    return f"{oi}\n\n{funcoes}\n\nPara começar, são 3 passos:\n\n{passos}\n\nVamos pelo primeiro?"
 
 
-# Duas perguntas logo depois do aceite. Só perguntas que mudam o que o bot faz; dá para pular.
+# Perguntas logo depois do aceite. Só perguntas que mudam o que o bot faz; dá para pular todas.
 BOTAO_PULAR_PERGUNTA = "Pular"
+
+PERGUNTA_NOME = (
+    "Que bom que você topou! 😊 Antes, umas perguntas rápidas para eu te ajudar melhor. "
+    "Dá para pular qualquer uma.\n\n"
+    "Como você quer que eu te chame? Pode ser seu nome ou um apelido."
+)
+
+# O que ela vende: muda os exemplos que o bot dá ("fiz 2 escovas" em vez de "vendi 3 bolos").
+BOTAO_RAMO_COMIDA = "🍰 Comida"
+BOTAO_RAMO_BELEZA = "💅 Beleza"
+BOTAO_RAMO_ROUPAS = "👗 Roupas e artesanato"
+BOTAO_RAMO_SERVICOS = "🧹 Serviços"
+BOTAO_RAMO_OUTRO = "Outra coisa"
+
+
+def pergunta_ramo(nome: str | None) -> str:
+    oi = f"Prazer, {nome}! 😊\n\n" if nome else ""
+    return f"{oi}O que você vende ou faz no seu negócio?"
+
+
+RESPOSTA_RAMO = "Boa! Vou usar exemplos do seu dia a dia."
+
+# Exemplos de venda e de gasto por ramo. Sem ramo, vale o de comida.
+EXEMPLOS = {
+    "comida": ("vendi 3 bolos, 60 no Pix", "comprei 40 de farinha"),
+    "beleza": ("fiz 2 escovas, 80 no Pix", "comprei 35 de esmalte"),
+    "roupas": ("vendi 2 blusas, 90 no Pix", "comprei 50 de tecido"),
+    "servicos": ("fiz uma faxina, 150 no Pix", "gastei 30 com produto de limpeza"),
+}
+
+
+def exemplos(ramo: str | None) -> tuple[str, str]:
+    return EXEMPLOS.get(ramo or "", EXEMPLOS["comida"])
+
 
 BOTAO_CONTA_MESMA = "Sim, uso a mesma"
 BOTAO_CONTA_SEPARADA = "Não, são separadas"
 BOTAO_CONTA_AS_VEZES = "Às vezes misturo"
-PERGUNTA_CONTA = (
-    "Que bom que você topou! 😊 Antes, duas perguntas rápidas para eu te ajudar melhor.\n\n"
-    "Você usa a mesma conta para o negócio e para a casa?"
-)
+PERGUNTA_CONTA = "Você usa a mesma conta para o negócio e para a casa?"
 RESPOSTA_CONTA = {
     "mesma": "A maioria das empreendedoras faz assim. Eu te ajudo a separar, sem você mudar nada na sua conta.",
     "as_vezes": "Acontece com quase todo mundo. Eu te ajudo a separar o que misturou.",
@@ -151,14 +184,20 @@ RESPOSTA_CNPJ = {
 }
 
 
-def ola(passos: str, proximo: str) -> str:
-    return f"Oi, que bom te ver! 😊 Seus passos:\n\n{passos}\n\n{proximo}\n{ANOTAR_A_QUALQUER_HORA}"
+def ola(passos: str, proximo: str, nome: str | None = None) -> str:
+    oi = f"Oi, {nome}, que bom te ver! 😊" if nome else "Oi, que bom te ver! 😊"
+    return f"{oi} Seus passos:\n\n{passos}\n\n{proximo}\n{ANOTAR_A_QUALQUER_HORA}"
 
 
-COMO_ANOTAR = (
-    "Me conta como foi, do seu jeito: pode escrever ou mandar áudio.\n"
-    "Por exemplo: \"vendi 3 bolos, 60 no Pix\" ou \"comprei 40 de farinha\"."
-)
+def como_anotar(ramo: str | None = None) -> str:
+    venda, gasto = exemplos(ramo)
+    return (
+        "Me conta como foi, do seu jeito: pode escrever ou mandar áudio.\n"
+        f"Por exemplo: \"{venda}\" ou \"{gasto}\"."
+    )
+
+
+COMO_ANOTAR = como_anotar()
 
 PEDIR_CNPJ = (
     "Existem programas de crédito só para mulheres que empreendem, com juros menores que os do cartão "
@@ -220,13 +259,18 @@ IA_OCUPADA = (
 REGISTRO_DESLIGADO = "Ainda não consigo anotar valores. Tenta de novo mais tarde?"
 
 # Quando a mensagem não é venda, gasto nem nada que o bot conhece. Os botões vêm junto (nucleo._proximos).
-NAO_ENTENDI_VALOR = (
-    "Não entendi essa. 😅\n"
-    "Se for uma venda ou um gasto, me conta assim: \"vendi 3 bolos, 60 no Pix\".\n"
-    "Ou escolha uma opção:"
-)
+def nao_entendi(ramo: str | None = None) -> str:
+    return (
+        "Não entendi essa. 😅\n"
+        f"Se for uma venda ou um gasto, me conta assim: \"{exemplos(ramo)[0]}\".\n"
+        "Ou escolha uma opção:"
+    )
+
+
+NAO_ENTENDI_VALOR = nao_entendi()
 
 ANOTADO = "Anotado! ✅ Quando tiver outra, é só me mandar."
+JA_NO_PAINEL = "📊 Já aparece no seu painel."
 
 PEDIR_CORRECAO = (
     "Sem problema! Me conta de novo como foi.\n"
@@ -257,7 +301,12 @@ SEM_DUVIDAS = (
     "Quando eu não souber se um Pix foi do negócio ou da casa, eu te pergunto por aqui."
 )
 
-DUVIDAS_FIM = "Pronto, separou tudo! ✅ Valeu! Seu painel já está atualizado."
+def duvidas_fim(nome: str | None = None) -> str:
+    valeu = f"Valeu, {nome}!" if nome else "Valeu!"
+    return f"Pronto, separou tudo! ✅ {valeu} Seu painel já está atualizado."
+
+
+DUVIDAS_FIM = duvidas_fim()
 
 DUVIDAS_PULADAS = (
     "Por agora é só. As que você pulou ficam guardadas: "

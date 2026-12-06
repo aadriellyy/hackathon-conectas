@@ -9,7 +9,8 @@ import pytest
 import termos
 import textos
 from canal_telegram import COMANDOS, _teclado
-from nucleo import Entrada, Nucleo, Resposta
+from ia import Extracao
+from nucleo import Entrada, Nucleo, Resposta, ler_nome
 from repositorio import RepositorioMemoria
 from tests.test_cnpj import DEMO, novo as novo_cnpj
 
@@ -33,6 +34,8 @@ def todos_os_textos() -> list[str]:
         *(textos.ola(textos.trilha(*s), textos.proximo_passo(*s))
           for s in [(False, 0, False), (True, 3, False), (True, 1, False), (True, 0, False), (True, 0, True)]),
         textos.mapa_credito(MAPA),
+        textos.pergunta_ramo("Joana"), textos.duvidas_fim("Joana"),
+        *(textos.como_anotar(r) for r in textos.EXEMPLOS), *(textos.nao_entendi(r) for r in textos.EXEMPLOS),
     ]
     return fixos + gerados
 
@@ -356,74 +359,147 @@ def test_creditos_com_cnpj_pergunta_quanto_pedir():
     assert r.texto.endswith(textos.PERGUNTA_VALOR) and r.botoes == [textos.BOTAO_AGORA_NAO]
 
 
-# --- as duas perguntas depois do aceite ---
+# --- as perguntas depois do aceite: nome, o que vende, conta e CNPJ ---
 
-def recem_chegada(api=None):
+def recem_chegada(api=None, painel_url=None):
     repo = RepositorioMemoria()
-    nucleo = Nucleo(repo, hoje=lambda: HOJE, termos_ajuda={}, api=api)
+    nucleo = Nucleo(repo, hoje=lambda: HOJE, termos_ajuda={}, api=api, painel_url=painel_url)
     nucleo.responder(Entrada("1", "oi"))
     r = nucleo.responder(Entrada("1", "aceito"))
     return nucleo, repo, r
 
 
-def test_aceite_pergunta_a_conta_e_depois_o_cnpj():
+def pular_ate_a_conta(nucleo):
+    nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))  # nome
+    return nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))  # o que vende
+
+
+def test_aceite_pergunta_nome_ramo_conta_e_cnpj():
     nucleo, repo, r = recem_chegada()
-    assert r.texto == textos.PERGUNTA_CONTA
+    uid = repo.usuarias["1"]
+    assert r.texto == textos.PERGUNTA_NOME and r.botoes == [textos.BOTAO_PULAR_PERGUNTA]
+    r = nucleo.responder(Entrada("1", "Joana"))
+    assert r.texto == textos.pergunta_ramo("Joana") and r.texto.startswith("Prazer, Joana!")
+    assert repo.situacao(uid)["nome"] == "Joana"  # vai para usuarias.nome: o painel mostra "Olá, Joana!"
+    r = nucleo.responder(Entrada("1", textos.BOTAO_RAMO_BELEZA))
+    assert r.texto == textos.RESPOSTA_RAMO + "\n\n" + textos.PERGUNTA_CONTA
     r = nucleo.responder(Entrada("1", textos.BOTAO_CONTA_MESMA))
     assert r.texto.startswith(textos.RESPOSTA_CONTA["mesma"])
     assert r.texto.endswith(textos.PERGUNTA_TEM_CNPJ)
     r = nucleo.responder(Entrada("1", textos.BOTAO_CNPJ_NAO_SEI))
     assert r.texto.startswith(textos.RESPOSTA_CNPJ["nao_sei"])  # "não sei" é acolhido, não é erro
-    assert textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco(None)) in r.texto
+    assert textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco(None), "Joana") in r.texto
+    assert "Prontinho, Joana!" in r.texto
     assert r.botoes[0] == textos.BOTAO_BANCO
-    assert nucleo.perfil_inicial[repo.usuarias["1"]] == {"conta": "mesma", "cnpj": "nao_sei"}
+    assert nucleo.perfil_inicial[uid] == {"ramo": "beleza", "conta": "mesma", "cnpj": "nao_sei"}
+
+
+@pytest.mark.parametrize("escrito, nome", [
+    ("joana", "Joana"), ("Me chama de Jô", "Jô"), ("meu nome é maria clara", "Maria"),
+    ("sou a Dri!", "Dri"), ("pode me chamar de tati", "Tati"),
+])
+def test_le_o_nome_e_guarda_so_o_primeiro(escrito, nome):
+    assert ler_nome(escrito) == nome
+
+
+@pytest.mark.parametrize("escrito", ["oi", "certo", "não quero dizer", "vendi 50", "o que é DAS?", "👍",
+                                     "hoje vendi muito bolo na feira", textos.BOTAO_ANOTAR])
+def test_o_que_nao_e_nome_nao_vira_nome(escrito):
+    assert ler_nome(escrito) is None
+
+
+def test_nome_aparece_no_oi_e_no_fim_das_duvidas():
+    nucleo, repo, _ = recem_chegada()
+    nucleo.responder(Entrada("1", "Joana"))
+    assert nucleo.responder(Entrada("1", "oi")).texto.startswith("Oi, Joana, que bom te ver!")
+    assert textos.duvidas_fim("Joana").startswith("Pronto, separou tudo! ✅ Valeu, Joana!")
+
+
+@pytest.mark.parametrize("escrito, ramo", [
+    ("faço unha", "beleza"), ("vendo bolo de pote", "comida"), ("costura", "roupas"),
+    ("faxina", "servicos"), ("sou professora de violão", "outro"), (textos.BOTAO_RAMO_OUTRO, "outro"),
+])
+def test_ramo_pelo_botao_ou_escrito(escrito, ramo):
+    nucleo, repo, _ = recem_chegada()
+    nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    nucleo.responder(Entrada("1", escrito))
+    assert nucleo.perfil_inicial[repo.usuarias["1"]]["ramo"] == ramo
+
+
+def test_exemplos_mudam_com_o_que_ela_vende():
+    nucleo, _, _ = recem_chegada()
+    nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    nucleo.responder(Entrada("1", textos.BOTAO_RAMO_BELEZA))
+    r = nucleo.responder(Entrada("1", textos.BOTAO_ANOTAR))  # encerra as perguntas e vai ao que ela quer
+    assert r.texto == textos.como_anotar("beleza")
+    assert "escovas" in r.texto and "bolos" not in r.texto
+    assert not r.botoes  # espera ela contar
 
 
 def test_respostas_escritas_valem():
     nucleo, repo, _ = recem_chegada()
+    pular_ate_a_conta(nucleo)
     nucleo.responder(Entrada("1", "não"))
     nucleo.responder(Entrada("1", "sim"))
     assert nucleo.perfil_inicial[repo.usuarias["1"]] == {"conta": "separadas", "cnpj": "sim"}
 
 
-def test_da_para_pular_as_duas():
+def test_da_para_pular_todas():
     nucleo, repo, _ = recem_chegada()
+    r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    assert r.texto == textos.pergunta_ramo(None)  # sem "Prazer"
+    r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    assert r.texto == textos.PERGUNTA_CONTA
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     assert r.texto == textos.PERGUNTA_TEM_CNPJ
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     assert r.texto == textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco(None))
     assert nucleo.perfil_inicial[repo.usuarias["1"]] == {}
+    assert repo.situacao(repo.usuarias["1"])["nome"] is None
 
 
-def test_mandar_outra_coisa_encerra_as_perguntas():
+@pytest.mark.parametrize("mensagem", [textos.BOTAO_ANOTAR, "vendi 3 bolos, 60 no pix", "o que é DAS?", "ajuda"])
+def test_mandar_outra_coisa_encerra_as_perguntas(mensagem):
     nucleo, _, _ = recem_chegada()
-    r = nucleo.responder(Entrada("1", textos.BOTAO_ANOTAR))  # foi direto ao que queria
-    assert r.texto == textos.COMO_ANOTAR
+    nucleo.responder(Entrada("1", mensagem))  # foi direto ao que queria
     assert not nucleo.apresentando
 
 
 def test_quem_disse_que_nao_tem_cnpj_nao_e_perguntado_de_novo():
     nucleo, _, _ = recem_chegada(api=APIFalsa(MAPA))
+    pular_ate_a_conta(nucleo)
     nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     nucleo.responder(Entrada("1", textos.BOTAO_CNPJ_NAO))
     r = nucleo.responder(Entrada("1", textos.BOTAO_CREDITO))
     assert r.texto.startswith(textos.SEM_CNPJ)  # vai direto ao que dá para fazer sem CNPJ
 
 
-# --- o que o bot faz, logo de cara ---
+# --- o que o bot faz, e o painel, logo de cara ---
 
 def test_boas_vindas_mostra_objetivo_funcoes_duvidas_e_painel():
-    repo = RepositorioMemoria()
-    nucleo = Nucleo(repo, hoje=lambda: HOJE, termos_ajuda={}, painel_url="http://painel/")
-    nucleo.responder(Entrada("1", "oi"))
-    nucleo.responder(Entrada("1", "aceito"))
+    nucleo, repo, _ = recem_chegada(painel_url="http://painel/")
+    pular_ate_a_conta(nucleo)
     nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     uid = repo.usuarias["1"]
-    assert r.texto.startswith("Meu objetivo:")
+    assert "Meu objetivo:" in r.texto
     assert "o que é DAS?" in r.texto  # dá para tirar dúvidas no chat
     assert f"http://painel/?id={uid}" in r.texto  # e abrir o painel desde o começo
     assert textos.trilha(False, 0, False) in r.texto
+    assert textos.BOTAO_PAINEL in r.botoes
+
+
+def test_venda_anotada_avisa_que_ja_esta_no_painel():
+    def extrator(texto, audio, hoje):
+        return Extracao(transcricao="", itens=[{"data": HOJE.isoformat(), "tipo": "entrada", "valor": 60.0,
+                                "pagamento": "pix", "escopo": "negocio", "descricao": "3 bolos"}])
+    repo = RepositorioMemoria()
+    nucleo = Nucleo(repo, extrator=extrator, hoje=lambda: HOJE, termos_ajuda={}, painel_url="http://painel/")
+    nucleo.responder(Entrada("1", "oi"))
+    nucleo.responder(Entrada("1", "aceito"))
+    nucleo.responder(Entrada("1", "vendi 3 bolos, 60 no pix"))
+    r = nucleo.responder(Entrada("1", textos.BOTAO_CERTO))
+    assert textos.JA_NO_PAINEL in r.texto
     assert textos.BOTAO_PAINEL in r.botoes
 
 

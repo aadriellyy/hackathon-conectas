@@ -36,6 +36,7 @@ class Resposta:
     texto: str
     botoes: list[str] = field(default_factory=list)  # o canal devolve o rótulo tocado como texto
     ref: str | None = None  # o canal devolve junto com o botão, para saber de qual resumo ele é
+    espera_ela: bool = False  # pede que ela escreva ou fale: não leva botões de próximo passo
 
 
 @dataclass
@@ -73,6 +74,27 @@ MENCIONA_SENHA = re.compile(
 )
 
 
+BOTOES_RAMO = [textos.BOTAO_RAMO_COMIDA, textos.BOTAO_RAMO_BELEZA, textos.BOTAO_RAMO_ROUPAS,
+               textos.BOTAO_RAMO_SERVICOS, textos.BOTAO_RAMO_OUTRO, textos.BOTAO_PULAR_PERGUNTA]
+# O que ela vende, pelo botão ou por escrito ("faço unha", "vendo bolo de pote").
+PALAVRAS_RAMO = {
+    "comida": {"comida", "bolo", "bolos", "doce", "doces", "salgado", "salgados", "marmita", "marmitas",
+               "lanche", "lanches", "brigadeiro", "brigadeiros", "pão", "pães", "torta", "tortas",
+               "quentinha", "quentinhas", "açaí", "acai", "salgadinho", "salgadinhos", "pastel", "trufa", "trufas"},
+    "beleza": {"beleza", "unha", "unhas", "manicure", "cabelo", "cabelos", "cabeleireira", "escova", "escovas",
+               "trança", "tranças", "tranca", "trancas", "maquiagem", "sobrancelha", "sobrancelhas",
+               "cílios", "cilios", "estética", "estetica", "depilação", "depilacao"},
+    "roupas": {"roupa", "roupas", "artesanato", "costura", "costureira", "crochê", "croche", "bordado",
+               "bordados", "brechó", "brecho", "bijuteria", "bijuterias", "blusa", "blusas", "moda", "bolsa", "bolsas"},
+    "servicos": {"serviço", "serviços", "servico", "servicos", "faxina", "faxinas", "diarista", "limpeza",
+                 "conserto", "consertos", "aula", "aulas", "cuidadora", "babá", "baba", "passadeira"},
+}
+BOTOES_RAMO_LIDOS = {
+    textos.BOTAO_RAMO_COMIDA.lower(): "comida", textos.BOTAO_RAMO_BELEZA.lower(): "beleza",
+    textos.BOTAO_RAMO_ROUPAS.lower(): "roupas", textos.BOTAO_RAMO_SERVICOS.lower(): "servicos",
+    textos.BOTAO_RAMO_OUTRO.lower(): "outro",
+}
+
 BOTOES_CONTA = [textos.BOTAO_CONTA_MESMA, textos.BOTAO_CONTA_SEPARADA, textos.BOTAO_CONTA_AS_VEZES,
                 textos.BOTAO_PULAR_PERGUNTA]
 BOTOES_TEM_CNPJ = [textos.BOTAO_CNPJ_SIM, textos.BOTAO_CNPJ_NAO, textos.BOTAO_CNPJ_NAO_SEI,
@@ -95,6 +117,49 @@ BOTOES_DO_MENU = {b.lower() for b in [*textos.MENU, textos.BOTAO_AJUDA, textos.B
 
 # Link do painel: t.me/<bot>?start=corrigir_<id do lançamento>. O canal entrega "corrigir_<id>".
 CORRIGIR = re.compile(re.escape(textos.PREFIXO_CORRIGIR) + r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
+
+
+# "me chama de Jô", "meu nome é Joana", "sou a Joana": fica só o nome.
+_ANTES_DO_NOME = re.compile(
+    r"^(?:(?:pode )?me cham(?:a|e|ar) de|meu nome (?:é|e)|(?:eu )?sou (?:a )?|é |e )\s*", re.IGNORECASE)
+_NOME = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'-]*")
+
+
+# Palavras que o bot já entende como pedido: não viram nome.
+_NAO_E_NOME = (textos.PALAVRAS_MENU | textos.PALAVRAS_AJUDA | textos.PALAVRAS_DUVIDAS | textos.PALAVRAS_JA_AUTORIZEI
+               | textos.PALAVRAS_DAS_CURTO | PALAVRAS_ACEITE | PALAVRAS_CERTO | PALAVRAS_CORRIGIR
+               | set(PALAVRAS_GAVETA) | {textos.COMANDO_APAGAR, textos.COMANDO_AVISO_DAS, "ajuda", "pular"})
+
+
+def ler_nome(texto: str | None) -> str | None:
+    """'meu nome é joana' -> 'Joana'. Guarda só o primeiro nome (CONTRATO.md). None se não parece um nome."""
+    t = _ANTES_DO_NOME.sub("", (texto or "").strip().rstrip("!.")).strip()
+    palavras = t.split()
+    if not palavras or len(palavras) > 3 or len(t) > 30:
+        return None
+    if not all(_NOME.fullmatch(p) for p in palavras):
+        return None  # número, emoji, pontuação: não é nome
+    if "?" in t or t.lower().rstrip("! ") in _NAO_E_NOME:
+        return None
+    primeiro = palavras[0]
+    if primeiro.lower() in {"não", "nao", "sim", "prefiro", "pular", "nenhum"}:
+        return None  # "não quero dizer" não é nome
+    return primeiro[0].upper() + primeiro[1:].lower()
+
+
+def ler_ramo(texto: str) -> str | None:
+    """Botão ou resposta escrita. Algo que não conhece vira 'outro'; None se não parece resposta."""
+    if texto in BOTOES_RAMO_LIDOS:
+        return BOTOES_RAMO_LIDOS[texto]
+    palavras = set(re.findall(r"\w+", texto))
+    if not palavras or len(palavras) > 8 or re.search(r"\d", texto):
+        return None
+    if "?" in texto or texto.rstrip("! ") in _NAO_E_NOME:
+        return None  # "oi", "ajuda", "o que é DAS?": não é o que ela vende
+    for ramo, chaves in PALAVRAS_RAMO.items():
+        if palavras & chaves:
+            return ramo
+    return "outro"
 
 
 def _normalizar(texto: str | None) -> str:
@@ -144,12 +209,13 @@ class Nucleo:
         # Aviso do DAS (#26): só para quem pediu. Fica na memória do bot (demo).
         self.avisar_das: set[str] = set()
         self.perguntou_das: set[str] = set()
-        # As duas perguntas depois do aceite: em qual ela está ("conta" ou "cnpj") e o que respondeu.
-        # Fica na memória do bot (demo): some se o bot reiniciar.
+        # As perguntas depois do aceite: em qual ela está ("nome", "ramo", "conta" ou "cnpj")
+        # e o que respondeu. O nome vai para usuarias.nome; o resto fica na memória do bot (demo).
         self.apresentando: dict[str, str] = {}
         self.perfil_inicial: dict[str, dict] = {}
         # Correção de gaveta pedida pelo painel ("Está errado?"): (ref, lançamento) por usuária.
         self.corrigindo: dict[str, tuple[str, dict]] = {}
+        self.nomes: dict[str, str | None] = {}  # cache de usuarias.nome
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -163,16 +229,21 @@ class Nucleo:
         if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
             self.viu_consentimento.discard(entrada.contato)
             usuaria_id = self.repo.criar_usuaria(entrada.contato)
-            self.apresentando[usuaria_id] = "conta"
-            return Resposta(textos.PERGUNTA_CONTA, BOTOES_CONTA)
+            self.apresentando[usuaria_id] = "nome"
+            return Resposta(textos.PERGUNTA_NOME, [textos.BOTAO_PULAR_PERGUNTA])
         # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
         self.viu_consentimento.add(entrada.contato)
         return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
 
     # --- Caminho: nenhuma mensagem termina sem saída ---
 
-    # Respostas que esperam ela escrever ou falar: não levam botões de próximo passo.
-    ESPERAM_ELA = {textos.COMO_ANOTAR, textos.PEDIR_CORRECAO, textos.DADOS_APAGADOS}
+    def _nome(self, usuaria_id: str) -> str | None:
+        if usuaria_id not in self.nomes:
+            self.nomes[usuaria_id] = self.repo.situacao(usuaria_id).get("nome")
+        return self.nomes[usuaria_id]
+
+    def _ramo(self, usuaria_id: str) -> str | None:
+        return self.perfil_inicial.get(usuaria_id, {}).get("ramo")
 
     def _situacao(self, usuaria_id: str) -> tuple[bool, int, bool]:
         s = self.repo.situacao(usuaria_id)
@@ -206,7 +277,7 @@ class Nucleo:
         aberta = (usuaria_id in self.perguntando_valor or usuaria_id in self.confirmando_apagar
                   or usuaria_id in self.pendentes or usuaria_id in self.perguntando
                   or usuaria_id in self.corrigindo)
-        if not resposta.botoes and not aberta and resposta.texto not in self.ESPERAM_ELA:
+        if not resposta.botoes and not aberta and not resposta.espera_ela:
             resposta.botoes = self._proximos(usuaria_id)
         return resposta
 
@@ -226,7 +297,8 @@ class Nucleo:
                 self.apresentando.pop(usuaria_id, None)
                 self.perfil_inicial.pop(usuaria_id, None)
                 self.corrigindo.pop(usuaria_id, None)
-                return Resposta(textos.DADOS_APAGADOS)
+                self.nomes.pop(usuaria_id, None)
+                return Resposta(textos.DADOS_APAGADOS, espera_ela=True)
             if texto == textos.BOTAO_CANCELAR.lower():
                 return Resposta(textos.APAGAR_CANCELADO)
             # Mandou outra coisa: não apaga e segue a conversa normal.
@@ -244,7 +316,7 @@ class Nucleo:
                 return resposta
 
         if usuaria_id in self.apresentando and not entrada.audio:
-            resposta = self._apresentacao(usuaria_id, texto)
+            resposta = self._apresentacao(usuaria_id, texto, entrada.texto)
             if resposta:
                 return resposta
 
@@ -280,7 +352,7 @@ class Nucleo:
             if texto == textos.BOTAO_PAINEL.lower():
                 return Resposta(self._texto_link_painel(usuaria_id) or textos.PAINEL_INDISPONIVEL)
             if texto == textos.BOTAO_ANOTAR.lower():
-                return Resposta(textos.COMO_ANOTAR)
+                return Resposta(textos.como_anotar(self._ramo(usuaria_id)), espera_ela=True)
             if texto == textos.BOTAO_CREDITO.lower():
                 return self._creditos(usuaria_id)
             if texto == textos.BOTAO_SEM_CNPJ.lower():
@@ -302,7 +374,7 @@ class Nucleo:
                 return self._confirmar(usuaria_id, gaveta=PALAVRAS_GAVETA[texto])
             if texto in PALAVRAS_CORRIGIR:
                 self.pendentes.pop(usuaria_id, None)
-                return Resposta(textos.PEDIR_CORRECAO)
+                return Resposta(textos.PEDIR_CORRECAO, espera_ela=True)
             if texto in textos.PALAVRAS_DUVIDAS or texto in (textos.BOTAO_RESPONDER.lower(),
                                                               textos.BOTAO_DUVIDAS.lower()):
                 return self._comecar_perguntas(usuaria_id)
@@ -317,7 +389,7 @@ class Nucleo:
 
         # O lembrete vem junto: a mensagem nunca é descartada por citar "código".
         if MENCIONA_SENHA.search(texto):
-            if resposta.texto == textos.NAO_ENTENDI_VALOR:
+            if resposta.texto == textos.nao_entendi(self._ramo(usuaria_id)):
                 return Resposta(textos.LEMBRETE_SENHA)  # só falou de senha, sem valor
             resposta.texto += "\n\n" + textos.LEMBRETE_SENHA
         return resposta
@@ -332,7 +404,7 @@ class Nucleo:
         except IAOcupada:
             return Resposta(textos.IA_OCUPADA)
         if not extracao.itens:
-            return Resposta(textos.NAO_ENTENDI_VALOR)
+            return Resposta(textos.nao_entendi(self._ramo(usuaria_id)))
 
         # Mensagem nova substitui o que estava pendente: é assim que ela corrige.
         # O ref novo invalida os botões do resumo anterior.
@@ -377,6 +449,8 @@ class Nucleo:
         texto = textos.ANOTADO_COM_DUVIDA if any(l["status"] == "pendente" for l in linhas) else textos.ANOTADO
         if any(l["tipo"] == "entrada" and l["escopo"] == "negocio" for l in linhas):
             texto += "\n" + self._progresso(usuaria_id)
+        if self.painel_url:
+            texto += "\n" + textos.JA_NO_PAINEL  # o botão do painel vem de _proximos
         return self._com_oferta(usuaria_id, Resposta(texto))
 
     def _progresso(self, usuaria_id: str) -> str:
@@ -388,7 +462,7 @@ class Nucleo:
 
     def _menu(self, usuaria_id: str) -> Resposta:
         situacao = self._situacao(usuaria_id)
-        texto = textos.ola(textos.trilha(*situacao), textos.proximo_passo(*situacao))
+        texto = textos.ola(textos.trilha(*situacao), textos.proximo_passo(*situacao), self._nome(usuaria_id))
         return Resposta(texto, self._proximos(usuaria_id) + [textos.BOTAO_AJUDA])
 
     # --- Corrigir a gaveta de um lançamento (link "Está errado?" do painel) ---
@@ -420,13 +494,42 @@ class Nucleo:
         self.repo.corrigir_gaveta(usuaria_id, lanc["id"], gaveta)
         return Resposta(textos.corrigido(gaveta, lanc.get("origem", "")))
 
-    # --- As duas perguntas depois do aceite ---
+    # --- As perguntas depois do aceite: nome, o que vende, conta e CNPJ ---
 
-    def _apresentacao(self, usuaria_id: str, texto: str) -> Resposta | None:
-        """Resposta às perguntas da conta e do CNPJ. None se ela mandou outra coisa: aí a apresentação acaba."""
+    def _apresentacao(self, usuaria_id: str, texto: str, original: str | None) -> Resposta | None:
+        """Resposta às perguntas do começo. None se ela mandou outra coisa: aí a apresentação acaba."""
         etapa = self.apresentando[usuaria_id]
         perfil = self.perfil_inicial.setdefault(usuaria_id, {})
         pulou = texto == textos.BOTAO_PULAR_PERGUNTA.lower()
+        # Botão do menu, pedido de ajuda ou valor ("vendi 50"): ela foi direto ao que queria.
+        if texto in BOTOES_DO_MENU or texto.rstrip("?! ") in textos.PALAVRAS_AJUDA or re.search(r"\d", texto):
+            self.apresentando.pop(usuaria_id)
+            return None
+
+        if etapa == "nome":
+            nome = None if pulou else ler_nome(original)
+            if not nome and not pulou:
+                self.apresentando.pop(usuaria_id)  # "oi", "o que é DAS?": segue a conversa normal
+                return None
+            if nome:
+                self.repo.atualizar_nome(usuaria_id, nome)
+                self.nomes[usuaria_id] = nome
+            self.apresentando[usuaria_id] = "ramo"
+            return Resposta(textos.pergunta_ramo(nome), BOTOES_RAMO)
+
+        if etapa == "ramo":
+            ramo = None if pulou else ler_ramo(texto)
+            if not ramo and not pulou:
+                self.apresentando.pop(usuaria_id)
+                return None
+            self.apresentando[usuaria_id] = "conta"
+            antes = ""
+            if ramo:
+                perfil["ramo"] = ramo
+                if ramo != "outro":
+                    antes = textos.RESPOSTA_RAMO + "\n\n"
+            return Resposta(antes + textos.PERGUNTA_CONTA, BOTOES_CONTA)
+
         if etapa == "conta":
             conta = RESPOSTAS_CONTA.get(texto)
             if not conta and not pulou:
@@ -448,7 +551,8 @@ class Nucleo:
             perfil["cnpj"] = tem_cnpj
             antes = textos.RESPOSTA_CNPJ[tem_cnpj] + "\n\n"
         passos = textos.trilha(*self._situacao(usuaria_id))
-        return Resposta(antes + textos.boas_vindas(passos, self._funcoes(usuaria_id)), self._proximos(usuaria_id))
+        boas_vindas = textos.boas_vindas(passos, self._funcoes(usuaria_id), self._nome(usuaria_id))
+        return Resposta(antes + boas_vindas, self._proximos(usuaria_id))
 
     # --- Créditos: o passo 3 ---
 
@@ -681,7 +785,7 @@ class Nucleo:
         if not restantes:
             if pulados:
                 return Resposta(f"{prefixo}\n\n{textos.DUVIDAS_PULADAS}".strip())
-            fim = f"{textos.DUVIDAS_FIM}\n\n{self._texto_proximo(usuaria_id)}"
+            fim = f"{textos.duvidas_fim(self._nome(usuaria_id))}\n\n{self._texto_proximo(usuaria_id)}"
             return Resposta(f"{prefixo}\n\n{fim}".strip())
         numero = pergunta.numero + 1
         proxima = self._perguntar(usuaria_id, restantes[0], numero, max(pergunta.total, numero))
