@@ -72,8 +72,14 @@ class CanalTelegram:
 
         texto = msg.text
         if texto and texto.startswith("/"):
-            # "/das@CaixaNoZapBot" também conta; /start e outros comandos chegam vazios.
-            texto = COMANDOS.get(texto.split()[0].split("@")[0].lower())
+            comando, *resto = texto.split()
+            comando = comando.split("@")[0].lower()
+            if comando == "/start" and resto and resto[0].startswith(textos.PREFIXO_CORRIGIR):
+                # Link do painel (t.me/<bot>?start=corrigir_<id>): o núcleo recebe "corrigir_<id>".
+                texto = resto[0]
+            else:
+                # "/das@CaixaNoZapBot" também conta; /start e outros comandos chegam vazios.
+                texto = COMANDOS.get(comando)
         entrada = Entrada(contato=str(update.effective_chat.id), texto=texto, audio=audio)
         await self._responder(update, context, entrada)
 

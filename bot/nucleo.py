@@ -91,6 +91,12 @@ RESPOSTAS_TEM_CNPJ = {
 }
 
 
+BOTOES_DO_MENU = {b.lower() for b in [*textos.MENU, textos.BOTAO_AJUDA, textos.BOTAO_SEM_CNPJ]}
+
+# Link do painel: t.me/<bot>?start=corrigir_<id do lançamento>. O canal entrega "corrigir_<id>".
+CORRIGIR = re.compile(re.escape(textos.PREFIXO_CORRIGIR) + r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
+
+
 def _normalizar(texto: str | None) -> str:
     return (texto or "").strip().lower().rstrip("!.")
 
@@ -142,6 +148,8 @@ class Nucleo:
         # Fica na memória do bot (demo): some se o bot reiniciar.
         self.apresentando: dict[str, str] = {}
         self.perfil_inicial: dict[str, dict] = {}
+        # Correção de gaveta pedida pelo painel ("Está errado?"): (ref, lançamento) por usuária.
+        self.corrigindo: dict[str, tuple[str, dict]] = {}
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -196,7 +204,8 @@ class Nucleo:
     def _conversa(self, usuaria_id: str, entrada: Entrada) -> Resposta:
         resposta = self._conversa_passo(usuaria_id, entrada)
         aberta = (usuaria_id in self.perguntando_valor or usuaria_id in self.confirmando_apagar
-                  or usuaria_id in self.pendentes or usuaria_id in self.perguntando)
+                  or usuaria_id in self.pendentes or usuaria_id in self.perguntando
+                  or usuaria_id in self.corrigindo)
         if not resposta.botoes and not aberta and resposta.texto not in self.ESPERAM_ELA:
             resposta.botoes = self._proximos(usuaria_id)
         return resposta
@@ -216,6 +225,7 @@ class Nucleo:
                 self.perguntando_valor.discard(usuaria_id)
                 self.apresentando.pop(usuaria_id, None)
                 self.perfil_inicial.pop(usuaria_id, None)
+                self.corrigindo.pop(usuaria_id, None)
                 return Resposta(textos.DADOS_APAGADOS)
             if texto == textos.BOTAO_CANCELAR.lower():
                 return Resposta(textos.APAGAR_CANCELADO)
@@ -224,6 +234,14 @@ class Nucleo:
         if texto == textos.COMANDO_APAGAR:
             self.confirmando_apagar.add(usuaria_id)
             return Resposta(textos.CONFIRMAR_APAGAR, [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR])
+
+        pedido = CORRIGIR.fullmatch(texto)
+        if pedido:
+            return self._pedir_correcao(usuaria_id, pedido.group(1))
+        if usuaria_id in self.corrigindo:
+            resposta = self._correcao(usuaria_id, entrada, texto)
+            if resposta:
+                return resposta
 
         if usuaria_id in self.apresentando and not entrada.audio:
             resposta = self._apresentacao(usuaria_id, texto)
@@ -372,6 +390,35 @@ class Nucleo:
         situacao = self._situacao(usuaria_id)
         texto = textos.ola(textos.trilha(*situacao), textos.proximo_passo(*situacao))
         return Resposta(texto, self._proximos(usuaria_id) + [textos.BOTAO_AJUDA])
+
+    # --- Corrigir a gaveta de um lançamento (link "Está errado?" do painel) ---
+
+    def _pedir_correcao(self, usuaria_id: str, lancamento_id: str) -> Resposta:
+        lanc = self.repo.lancamento(usuaria_id, lancamento_id)  # só acha se for dela
+        if not lanc:
+            return Resposta(textos.CORRECAO_NAO_ACHEI)
+        ref = uuid.uuid4().hex[:6]
+        self.corrigindo[usuaria_id] = (ref, lanc)
+        self.refs_pergunta.add(ref)
+        texto = textos.pergunta_correcao(duvidas.descrever(lanc, com_descricao=True), lanc["escopo"])
+        return Resposta(texto, [textos.BOTAO_NEGOCIO, textos.BOTAO_CASA, textos.BOTAO_DEIXAR], ref)
+
+    def _correcao(self, usuaria_id: str, entrada: Entrada, texto: str) -> Resposta | None:
+        """Resposta à correção. None se ela mandou outra coisa: aí a correção é deixada de lado."""
+        ref, lanc = self.corrigindo[usuaria_id]
+        if entrada.ref is not None and entrada.ref != ref:
+            return None  # botão de outra mensagem: segue o fluxo normal (que avisa se é antigo)
+        if texto == textos.BOTAO_DEIXAR.lower():
+            self.corrigindo.pop(usuaria_id)
+            return Resposta(textos.CORRECAO_MANTIDA)
+        self.corrigindo.pop(usuaria_id)
+        if texto in BOTOES_DO_MENU:
+            return None  # "📝 Anotar venda ou gasto" tem "venda", mas é o menu, não a resposta
+        gaveta = PALAVRAS_GAVETA.get(texto) or (None if entrada.audio else duvidas.gaveta_do_texto(texto))
+        if not gaveta:
+            return None
+        self.repo.corrigir_gaveta(usuaria_id, lanc["id"], gaveta)
+        return Resposta(textos.corrigido(gaveta, lanc.get("origem", "")))
 
     # --- As duas perguntas depois do aceite ---
 

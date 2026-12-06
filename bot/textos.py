@@ -262,6 +262,28 @@ DUVIDAS_PULADAS = (
 
 PERGUNTA_ANTIGA ="Essa pergunta já foi respondida ou pulada."
 
+# Corrigir a gaveta de um lançamento a partir do painel ("Está errado?" abre o bot com este link).
+# Só a gaveta muda: valor e data vieram do banco e continuam verificados.
+PREFIXO_CORRIGIR = "corrigir_"
+BOTAO_DEIXAR = "Deixar como está"
+_GAVETA_HOJE = {"negocio": "negócio", "casa": "casa", "duvida": "a confirmar"}
+
+
+def pergunta_correcao(descricao: str, escopo_atual: str) -> str:
+    return (f"{descricao}\nHoje está como {_GAVETA_HOJE.get(escopo_atual, escopo_atual)}. "
+            "Foi do negócio ou da casa?")
+
+
+def corrigido(escopo: str, origem: str) -> str:
+    texto = f"Pronto, mudei para {_GAVETA_HOJE[escopo]}. ✅ Seu painel já está atualizado."
+    if origem == "open_finance":
+        texto += "\nO valor e a data continuam como vieram do banco, verificados."
+    return texto
+
+
+CORRECAO_MANTIDA = "Tudo bem, deixei como estava."
+CORRECAO_NAO_ACHEI = "Não achei esse lançamento na sua conta. Ele pode ter sido apagado."
+
 NAO_ENTENDI_GAVETA = "Não entendi direitinho. Foi do negócio ou da casa? Se preferir, toque num botão."
 
 _GAVETA = {"negocio": "negócio", "casa": "casa"}

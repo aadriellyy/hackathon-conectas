@@ -112,6 +112,19 @@ então não existe na Receita; o bot responde "MEI ativa" simulado sem consultar
 
 Teste de ponta a ponta (bot + cálculo da API, sem banco): `bot/tests/test_integracao.py`.
 
+## Corrigir a gaveta pelo painel ("Está errado?")
+
+A regra do Open Finance acerta a maioria, mas não tudo. O valor e a data vêm do banco e não mudam (são a prova);
+a gaveta (negócio ou casa) é um palpite nosso, e ela pode corrigir.
+
+- O painel põe em cada lançamento o link `{VITE_BOT_URL}?start=corrigir_<id do lançamento>`.
+- O Telegram abre a conversa e manda `/start corrigir_<id>`; o canal entrega `corrigir_<id>` ao núcleo.
+- O bot busca o lançamento **só se for dela** (`repositorio.lancamento` filtra por `usuaria_id`) e pergunta:
+  "Pix de R$ 45,00 recebido do cliente_47 em 21/11. Hoje está como casa. Foi do negócio ou da casa?"
+  com 💼 Negócio / 🏠 Casa / Deixar como está. Resposta escrita ("foi do negócio") também vale.
+- Grava só `escopo` e `status = confirmado` (`repositorio.corrigir_gaveta`). Se era dúvida, sai das perguntas.
+- Editar pelo bot, e não pelo painel: o painel abre só com o id no link, e quem corrige tem que ser a dona da conversa.
+
 ## Consentimento (LGPD)
 
 Na primeira mensagem o bot explica o que guarda e avisa que nunca pede senha ou código.

@@ -39,6 +39,12 @@ class Repositorio(Protocol):
     def situacao(self, usuaria_id: str) -> dict:
         """Em que passo ela está: {"tem_extrato": bool, "cnpj": str | None, "mei_ativo": bool}."""
 
+    def lancamento(self, usuaria_id: str, lancamento_id: str) -> dict | None:
+        """O lançamento, só se for dela. None se não existe ou é de outra pessoa."""
+
+    def corrigir_gaveta(self, usuaria_id: str, lancamento_id: str, escopo: str) -> None:
+        """Ela corrigiu a gaveta (negocio ou casa). Valor e data, que vieram do banco, não mudam."""
+
 
 def _e_venda_anotada(l: dict) -> bool:
     return (l.get("tipo") == "entrada" and l.get("escopo") == "negocio"
@@ -86,6 +92,15 @@ class RepositorioMemoria:
     def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
         return [float(l["valor"]) for l in self.lancamentos
                 if l.get("usuaria_id") == usuaria_id and l["data"] >= desde and _e_venda_anotada(l)]
+
+    def lancamento(self, usuaria_id: str, lancamento_id: str) -> dict | None:
+        return next((l for l in self.lancamentos
+                     if l["id"] == lancamento_id and l.get("usuaria_id") == usuaria_id), None)
+
+    def corrigir_gaveta(self, usuaria_id: str, lancamento_id: str, escopo: str) -> None:
+        lanc = self.lancamento(usuaria_id, lancamento_id)
+        if lanc:
+            lanc.update(escopo=escopo, status="confirmado")
 
     def situacao(self, usuaria_id: str) -> dict:
         perfil = self.perfis.get(usuaria_id, {})
@@ -155,6 +170,22 @@ class RepositorioSupabase:
             .execute()
         )
         return [float(l["valor"]) for l in r.data]
+
+    def lancamento(self, usuaria_id: str, lancamento_id: str) -> dict | None:
+        r = (
+            self.db.table("lancamentos")
+            .select("id,data,tipo,valor,pagamento,contraparte,descricao,escopo,origem,status")
+            .eq("id", lancamento_id).eq("usuaria_id", usuaria_id).limit(1).execute()
+        )
+        return r.data[0] if r.data else None
+
+    def corrigir_gaveta(self, usuaria_id: str, lancamento_id: str, escopo: str) -> None:
+        (
+            self.db.table("lancamentos")
+            .update({"escopo": escopo, "status": "confirmado"})
+            .eq("id", lancamento_id).eq("usuaria_id", usuaria_id)  # só o que é dela
+            .execute()
+        )
 
     def situacao(self, usuaria_id: str) -> dict:
         u = self.db.table("usuarias").select("cnpj,mei_ativo").eq("id", usuaria_id).limit(1).execute().data
