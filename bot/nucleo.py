@@ -73,6 +73,24 @@ MENCIONA_SENHA = re.compile(
 )
 
 
+BOTOES_CONTA = [textos.BOTAO_CONTA_MESMA, textos.BOTAO_CONTA_SEPARADA, textos.BOTAO_CONTA_AS_VEZES,
+                textos.BOTAO_PULAR_PERGUNTA]
+BOTOES_TEM_CNPJ = [textos.BOTAO_CNPJ_SIM, textos.BOTAO_CNPJ_NAO, textos.BOTAO_CNPJ_NAO_SEI,
+                   textos.BOTAO_PULAR_PERGUNTA]
+# Respostas escritas também valem: "sim", "mesma", "não sei"...
+RESPOSTAS_CONTA = {
+    textos.BOTAO_CONTA_MESMA.lower(): "mesma", "sim": "mesma", "mesma": "mesma", "a mesma": "mesma",
+    textos.BOTAO_CONTA_SEPARADA.lower(): "separadas", "não": "separadas", "nao": "separadas",
+    "separadas": "separadas", "separada": "separadas",
+    textos.BOTAO_CONTA_AS_VEZES.lower(): "as_vezes", "às vezes": "as_vezes", "as vezes": "as_vezes",
+}
+RESPOSTAS_TEM_CNPJ = {
+    textos.BOTAO_CNPJ_SIM.lower(): "sim", "sim": "sim", "tenho": "sim", "sou mei": "sim",
+    textos.BOTAO_CNPJ_NAO.lower(): "nao", "não": "nao", "nao": "nao", "nao tenho": "nao",
+    textos.BOTAO_CNPJ_NAO_SEI.lower(): "nao_sei", "nao sei": "nao_sei",
+}
+
+
 def _normalizar(texto: str | None) -> str:
     return (texto or "").strip().lower().rstrip("!.")
 
@@ -120,6 +138,10 @@ class Nucleo:
         # Aviso do DAS (#26): só para quem pediu. Fica na memória do bot (demo).
         self.avisar_das: set[str] = set()
         self.perguntou_das: set[str] = set()
+        # As duas perguntas depois do aceite: em qual ela está ("conta" ou "cnpj") e o que respondeu.
+        # Fica na memória do bot (demo): some se o bot reiniciar.
+        self.apresentando: dict[str, str] = {}
+        self.perfil_inicial: dict[str, dict] = {}
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -133,8 +155,8 @@ class Nucleo:
         if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
             self.viu_consentimento.discard(entrada.contato)
             usuaria_id = self.repo.criar_usuaria(entrada.contato)
-            passos = textos.trilha(False, 0, False)
-            return Resposta(textos.boas_vindas(passos), self._proximos(usuaria_id))
+            self.apresentando[usuaria_id] = "conta"
+            return Resposta(textos.PERGUNTA_CONTA, BOTOES_CONTA)
         # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
         self.viu_consentimento.add(entrada.contato)
         return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
@@ -186,6 +208,8 @@ class Nucleo:
                 self.avisar_das.discard(usuaria_id)
                 self.perguntou_das.discard(usuaria_id)
                 self.perguntando_valor.discard(usuaria_id)
+                self.apresentando.pop(usuaria_id, None)
+                self.perfil_inicial.pop(usuaria_id, None)
                 return Resposta(textos.DADOS_APAGADOS)
             if texto == textos.BOTAO_CANCELAR.lower():
                 return Resposta(textos.APAGAR_CANCELADO)
@@ -194,6 +218,11 @@ class Nucleo:
         if texto == textos.COMANDO_APAGAR:
             self.confirmando_apagar.add(usuaria_id)
             return Resposta(textos.CONFIRMAR_APAGAR, [textos.BOTAO_APAGAR, textos.BOTAO_CANCELAR])
+
+        if usuaria_id in self.apresentando and not entrada.audio:
+            resposta = self._apresentacao(usuaria_id, texto)
+            if resposta:
+                return resposta
 
         # Botões: cada resumo e cada pergunta têm um ref. Botão antigo não age sobre o atual.
         if entrada.ref is not None:
@@ -336,11 +365,43 @@ class Nucleo:
         texto = textos.ola(textos.trilha(*situacao), textos.proximo_passo(*situacao))
         return Resposta(texto, self._proximos(usuaria_id))
 
+    # --- As duas perguntas depois do aceite ---
+
+    def _apresentacao(self, usuaria_id: str, texto: str) -> Resposta | None:
+        """Resposta às perguntas da conta e do CNPJ. None se ela mandou outra coisa: aí a apresentação acaba."""
+        etapa = self.apresentando[usuaria_id]
+        perfil = self.perfil_inicial.setdefault(usuaria_id, {})
+        pulou = texto == textos.BOTAO_PULAR_PERGUNTA.lower()
+        if etapa == "conta":
+            conta = RESPOSTAS_CONTA.get(texto)
+            if not conta and not pulou:
+                self.apresentando.pop(usuaria_id)
+                return None
+            self.apresentando[usuaria_id] = "cnpj"
+            antes = textos.RESPOSTA_CONTA[conta] + "\n\n" if conta else ""
+            if conta:
+                perfil["conta"] = conta
+            return Resposta(antes + textos.PERGUNTA_TEM_CNPJ, BOTOES_TEM_CNPJ)
+
+        tem_cnpj = RESPOSTAS_TEM_CNPJ.get(texto)
+        if not tem_cnpj and not pulou:
+            self.apresentando.pop(usuaria_id)
+            return None
+        self.apresentando.pop(usuaria_id)
+        antes = ""
+        if tem_cnpj:
+            perfil["cnpj"] = tem_cnpj
+            antes = textos.RESPOSTA_CNPJ[tem_cnpj] + "\n\n"
+        passos = textos.trilha(*self._situacao(usuaria_id))
+        return Resposta(antes + textos.boas_vindas(passos), self._proximos(usuaria_id))
+
     # --- Créditos: o passo 3 ---
 
     def _creditos(self, usuaria_id: str) -> Resposta:
         """Sem CNPJ: explica por que pedir e oferece "Não tenho CNPJ". Com CNPJ: mostra o mapa e a parcela."""
         if not self.repo.situacao(usuaria_id)["cnpj"]:
+            if self.perfil_inicial.get(usuaria_id, {}).get("cnpj") == "nao":
+                return self._sem_cnpj(usuaria_id)  # ela já disse que não tem: não pergunta de novo
             return Resposta(textos.PEDIR_CNPJ, [textos.BOTAO_SEM_CNPJ])
         painel = self.api.painel(usuaria_id) if self.api else None
         if not painel or not painel.get("mapa"):

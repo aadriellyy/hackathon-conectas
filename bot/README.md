@@ -139,6 +139,10 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   "Não pegar crédito agora também é uma opção."
 - **Elogio com número:** depois de anotar uma venda, o bot diz quantas vendas ela anotou na semana (de segunda até hoje) e quanto deu.
   Só conta o que ela anotou (`origem = audio`, confirmado), não o Open Finance.
+- **Duas perguntas depois do aceite:** "Você usa a mesma conta para o negócio e para a casa?" e "Você tem CNPJ?",
+  só com botões e com "Pular". Cada resposta tem um acolhimento ("Não sei" explica o que é MEI, sem tratar como erro).
+  Quem diz que não tem CNPJ não é perguntada de novo no passo 3. Mandar outra coisa encerra as perguntas.
+  As respostas ficam na memória do bot (`Nucleo.perfil_inicial`); guardar no banco pediria uma coluna nova (CONTRATO.md).
 - **Trilha de 3 passos** (`/start`, "oi", "eai", "menu", "tudo bem?"...): 1. conectar o banco e ver quanto vendeu;
   2. separar negócio e casa; 3. ver os créditos. O que ela já fez ganha ✅, e o bot diz qual é o próximo passo.
   O estado vem do banco (`repositorio.situacao`: tem extrato do Open Finance? tem CNPJ?) e das dúvidas pendentes.

@@ -87,9 +87,37 @@ ANOTAR_A_QUALQUER_HORA = "E a qualquer hora você pode me contar uma venda ou um
 
 
 def boas_vindas(passos: str) -> str:
-    return ("Que bom que você topou! 😊\n"
-            "Eu te ajudo a provar quanto você ganha e a achar crédito barato, em 3 passos:\n\n"
+    return ("Eu te ajudo a provar quanto você ganha e a achar crédito barato, em 3 passos:\n\n"
             f"{passos}\n\n{ANOTAR_A_QUALQUER_HORA}\n\nVamos começar pelo primeiro?")
+
+
+# Duas perguntas logo depois do aceite. Só perguntas que mudam o que o bot faz; dá para pular.
+BOTAO_PULAR_PERGUNTA = "Pular"
+
+BOTAO_CONTA_MESMA = "Sim, uso a mesma"
+BOTAO_CONTA_SEPARADA = "Não, são separadas"
+BOTAO_CONTA_AS_VEZES = "Às vezes misturo"
+PERGUNTA_CONTA = (
+    "Que bom que você topou! 😊 Antes, duas perguntas rápidas para eu te ajudar melhor.\n\n"
+    "Você usa a mesma conta para o negócio e para a casa?"
+)
+RESPOSTA_CONTA = {
+    "mesma": "A maioria das empreendedoras faz assim. Eu te ajudo a separar, sem você mudar nada na sua conta.",
+    "as_vezes": "Acontece com quase todo mundo. Eu te ajudo a separar o que misturou.",
+    "separadas": "Ótimo! Isso já ajuda muito na sua prova de renda.",
+}
+
+BOTAO_CNPJ_SIM = "Sim, tenho"
+BOTAO_CNPJ_NAO = "Não tenho"
+BOTAO_CNPJ_NAO_SEI = "Não sei"
+PERGUNTA_TEM_CNPJ = "E você tem CNPJ? (MEI é o tipo mais comum para quem trabalha por conta própria.)"
+RESPOSTA_CNPJ = {
+    "sim": "Combinado! Quando chegar no passo 3, é só me mandar o número.",
+    "nao": "Tudo bem! Dá para seguir sem CNPJ. No passo 3, eu te mostro o que dá para fazer.",
+    "nao_sei": ("Sem problema, é uma dúvida comum. 😊 MEI é o CNPJ mais simples, para quem trabalha "
+                "por conta própria. Quem é MEI paga todo mês um boleto chamado DAS. "
+                "Se você paga esse boleto, provavelmente é MEI. No passo 3 a gente confere juntas."),
+}
 
 
 def ola(passos: str, proximo: str) -> str:

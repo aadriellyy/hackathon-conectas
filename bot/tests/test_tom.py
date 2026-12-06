@@ -353,3 +353,57 @@ def test_creditos_com_cnpj_pergunta_quanto_pedir():
     r = nucleo.responder(Entrada("1", textos.BOTAO_CREDITO))
     assert "✅ Fampe Mulher: você pode pedir." in r.texto
     assert r.texto.endswith(textos.PERGUNTA_VALOR) and r.botoes == [textos.BOTAO_AGORA_NAO]
+
+
+# --- as duas perguntas depois do aceite ---
+
+def recem_chegada(api=None):
+    repo = RepositorioMemoria()
+    nucleo = Nucleo(repo, hoje=lambda: HOJE, termos_ajuda={}, api=api)
+    nucleo.responder(Entrada("1", "oi"))
+    r = nucleo.responder(Entrada("1", "aceito"))
+    return nucleo, repo, r
+
+
+def test_aceite_pergunta_a_conta_e_depois_o_cnpj():
+    nucleo, repo, r = recem_chegada()
+    assert r.texto == textos.PERGUNTA_CONTA
+    r = nucleo.responder(Entrada("1", textos.BOTAO_CONTA_MESMA))
+    assert r.texto.startswith(textos.RESPOSTA_CONTA["mesma"])
+    assert r.texto.endswith(textos.PERGUNTA_TEM_CNPJ)
+    r = nucleo.responder(Entrada("1", textos.BOTAO_CNPJ_NAO_SEI))
+    assert r.texto.startswith(textos.RESPOSTA_CNPJ["nao_sei"])  # "não sei" é acolhido, não é erro
+    assert textos.boas_vindas(textos.trilha(False, 0, False)) in r.texto
+    assert r.botoes[0] == textos.BOTAO_BANCO
+    assert nucleo.perfil_inicial[repo.usuarias["1"]] == {"conta": "mesma", "cnpj": "nao_sei"}
+
+
+def test_respostas_escritas_valem():
+    nucleo, repo, _ = recem_chegada()
+    nucleo.responder(Entrada("1", "não"))
+    nucleo.responder(Entrada("1", "sim"))
+    assert nucleo.perfil_inicial[repo.usuarias["1"]] == {"conta": "separadas", "cnpj": "sim"}
+
+
+def test_da_para_pular_as_duas():
+    nucleo, repo, _ = recem_chegada()
+    r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    assert r.texto == textos.PERGUNTA_TEM_CNPJ
+    r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    assert r.texto == textos.boas_vindas(textos.trilha(False, 0, False))
+    assert nucleo.perfil_inicial[repo.usuarias["1"]] == {}
+
+
+def test_mandar_outra_coisa_encerra_as_perguntas():
+    nucleo, _, _ = recem_chegada()
+    r = nucleo.responder(Entrada("1", textos.BOTAO_ANOTAR))  # foi direto ao que queria
+    assert r.texto == textos.COMO_ANOTAR
+    assert not nucleo.apresentando
+
+
+def test_quem_disse_que_nao_tem_cnpj_nao_e_perguntado_de_novo():
+    nucleo, _, _ = recem_chegada(api=APIFalsa(MAPA))
+    nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    nucleo.responder(Entrada("1", textos.BOTAO_CNPJ_NAO))
+    r = nucleo.responder(Entrada("1", textos.BOTAO_CREDITO))
+    assert r.texto.startswith(textos.SEM_CNPJ)  # vai direto ao que dá para fazer sem CNPJ

@@ -35,8 +35,8 @@ def test_aceite_pelo_botao_cria_usuaria():
     nucleo, repo = novo()
     nucleo.responder(Entrada(contato="1", texto="oi"))
     r = nucleo.responder(Entrada(contato="1", texto=textos.BOTAO_ACEITO))
-    assert r.texto == textos.boas_vindas(textos.trilha(False, 0, False))
-    assert r.botoes[0] == textos.BOTAO_BANCO  # o primeiro passo vem primeiro
+    assert r.texto == textos.PERGUNTA_CONTA  # primeiro, as duas perguntas rápidas
+    assert textos.BOTAO_PULAR_PERGUNTA in r.botoes
     assert "1" in repo.usuarias
 
 
