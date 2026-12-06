@@ -163,8 +163,9 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   Mandar outra coisa ("oi", um valor, um botão do menu, "o que é DAS?") encerra as perguntas e segue a conversa.
   O ramo, a conta e o CNPJ ficam na memória do bot (`Nucleo.perfil_inicial`); guardar no banco pediria uma coluna nova (CONTRATO.md).
 - **Boas-vindas em imagem:** no fim das perguntas, o bot manda `imagens/boas_vindas.png` (os 3 passos e o que ele faz,
-  nas cores e letras do painel) com uma legenda curta e os botões. O texto completo continua em "❓ Tudo o que eu faço",
-  para quem usa leitor de tela. O núcleo só diz qual é a imagem (`Resposta.imagem`); o canal manda como foto.
+  nas cores e letras do painel). A legenda diz em texto o mesmo que a imagem: o Telegram não tem texto alternativo
+  para foto, e quem usa leitor de tela só ouve a legenda. O primeiro botão é "🏦 Conectar meu banco"; o
+  "❓ Tudo o que eu faço" fica de fora aqui, para o foco ser o banco (ele continua no menu do "oi"). O núcleo só diz qual é a imagem (`Resposta.imagem`); o canal manda como foto.
   Para mudar a imagem: edite `imagens/boas_vindas.html` e rode `.venv/Scripts/python imagens/gerar.py`
   (usa o Edge ou o Chrome sem janela e as fontes do `painel/node_modules`). Sem o PNG, o bot volta ao texto.
 - **Painel à vista:** o link vem nas boas-vindas, no "Tudo o que eu faço" e depois de conectar o banco.

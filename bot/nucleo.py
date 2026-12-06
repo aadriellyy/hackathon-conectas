@@ -556,9 +556,9 @@ class Nucleo:
             perfil["cnpj"] = tem_cnpj
             antes = textos.RESPOSTA_CNPJ[tem_cnpj] + "\n\n"
         passos = textos.trilha(*self._situacao(usuaria_id))
-        botoes = self._proximos(usuaria_id) + [textos.BOTAO_AJUDA]
+        botoes = self._proximos(usuaria_id)  # sem "Tudo o que eu faço": o foco é conectar o banco
         if IMAGEM_BOAS_VINDAS.exists():
-            # Imagem com tudo, legenda curta; o texto completo fica no "❓ Tudo o que eu faço".
+            # A legenda diz o mesmo que a imagem, para quem usa leitor de tela.
             legenda = antes + textos.boas_vindas_curta(self._nome(usuaria_id))
             return Resposta(legenda, botoes, imagem=IMAGEM_BOAS_VINDAS)
         boas_vindas = textos.boas_vindas(passos, self._funcoes(usuaria_id), self._nome(usuaria_id))

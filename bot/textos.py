@@ -125,12 +125,20 @@ def boas_vindas(passos: str, funcoes: str, nome: str | None = None) -> str:
 
 
 def boas_vindas_curta(nome: str | None = None) -> str:
-    """Legenda da imagem de boas-vindas (imagens/boas_vindas.png), que já mostra os 3 passos."""
+    """Legenda da imagem de boas-vindas (imagens/boas_vindas.png).
+
+    Diz em texto o mesmo que a imagem: o Telegram não tem texto alternativo para foto,
+    e quem usa leitor de tela só ouve a legenda.
+    """
     oi = f"Prontinho, {nome}! 😊" if nome else "Prontinho! 😊"
     return (
-        f"{oi} Esse é o seu caminho até o crédito certo.\n\n"
-        f"Vamos pelo primeiro passo? Toque em \"{BOTAO_BANCO}\".\n"
-        f"Para ler com calma tudo o que eu faço, toque em \"{BOTAO_AJUDA}\"."
+        f"{oi} Seu caixa em 3 passos:\n"
+        "1. Conectar seu banco: eu somo suas vendas do ano.\n"
+        "2. Separar negócio e casa: só pergunto o que eu não souber.\n"
+        "3. Ver os créditos para mulheres e se a parcela cabe no seu caixa.\n\n"
+        "E a qualquer hora: me conte vendas e gastos por escrito ou áudio, veja seu painel "
+        "e pergunte palavras de dinheiro, como \"o que é DAS?\".\n\n"
+        f"Vamos pelo primeiro? Toque em \"{BOTAO_BANCO}\"."
     )
 
 
