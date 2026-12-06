@@ -530,3 +530,45 @@ def test_ajuda_mostra_tudo_o_que_o_bot_faz(mensagem):
 def test_menu_tem_o_botao_de_ajuda():
     nucleo, _ = pronta()
     assert nucleo.responder(Entrada("1", "oi")).botoes[-1] == textos.BOTAO_AJUDA
+
+
+# --- "Por que isso me ajuda?": letramento em pedaços pequenos ---
+
+@pytest.mark.parametrize("mensagem", [textos.BOTAO_POR_QUE, "por que?", "pq", "Por que isso é importante?"])
+def test_por_que_explica_e_oferece_assuntos(mensagem):
+    nucleo, _ = pronta()
+    r = nucleo.responder(Entrada("1", mensagem))
+    assert r.texto == textos.POR_QUE
+    assert r.botoes == textos.TEMAS_POR_QUE
+
+
+@pytest.mark.parametrize("tema", textos.TEMAS_POR_QUE)
+def test_cada_assunto_traz_o_proximo_passo_e_os_outros_assuntos(tema):
+    nucleo, _ = pronta()
+    r = nucleo.responder(Entrada("1", tema))
+    assert r.texto.startswith(textos.TEXTO_TEMA[tema])
+    assert r.botoes[0] == textos.BOTAO_BANCO  # o próximo passo da trilha
+    assert tema not in r.botoes and len(r.botoes) == 1 + len(textos.TEMAS_POR_QUE) - 1
+
+
+def test_assunto_painel_traz_o_link():
+    repo = RepositorioMemoria()
+    nucleo = Nucleo(repo, hoje=lambda: HOJE, termos_ajuda={}, painel_url="http://painel/")
+    nucleo.responder(Entrada("1", "oi"))
+    nucleo.responder(Entrada("1", "aceito"))
+    r = nucleo.responder(Entrada("1", textos.BOTAO_TEMA_PAINEL))
+    assert f"http://painel/?id={repo.usuarias['1']}" in r.texto
+
+
+def test_por_que_esta_no_menu_na_ajuda_e_nas_boas_vindas():
+    nucleo, _ = pronta()
+    assert textos.BOTAO_POR_QUE in nucleo.responder(Entrada("1", "oi")).botoes
+    assert textos.BOTAO_POR_QUE in nucleo.responder(Entrada("1", "ajuda")).botoes
+    nucleo, _, _ = recem_chegada()
+    for _ in range(4):
+        r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    assert textos.BOTAO_POR_QUE in r.botoes and r.botoes[0] == textos.BOTAO_BANCO
+
+
+def test_por_que_nao_vira_nome():
+    assert ler_nome("por que") is None and ler_nome("pq") is None

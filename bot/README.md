@@ -168,6 +168,10 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   "❓ Tudo o que eu faço" fica de fora aqui, para o foco ser o banco (ele continua no menu do "oi"). O núcleo só diz qual é a imagem (`Resposta.imagem`); o canal manda como foto.
   Para mudar a imagem: edite `imagens/boas_vindas.html` e rode `.venv/Scripts/python imagens/gerar.py boas_vindas`
   (usa o Edge ou o Chrome sem janela e as fontes do `painel/node_modules`). Sem o PNG, o bot volta ao texto.
+- **"💡 Por que isso me ajuda?"** (no menu do "oi", na ajuda, nas boas-vindas, ou escrevendo "por que", "pq"):
+  explica em poucas linhas por que a prova de renda abre o crédito barato e oferece 4 assuntos, um de cada vez:
+  o que o painel mostra (com o link), por que anotar as vendas, por que separar casa e crédito barato x caro (CET).
+  Cada assunto traz o próximo passo e os outros assuntos. Letramento em pedaços pequenos, sem textão.
 - **Foto de perfil:** `imagens/perfil.png` (640x640), um balão de conversa com R$ nas cores do painel. Não é rosto
   de pessoa: o bot diz que é um assistente automático. Para trocar: @BotFather → `/setuserpic` → escolher o bot → mandar o PNG.
   Gerada de `imagens/perfil.html` com `.venv/Scripts/python imagens/gerar.py perfil`.

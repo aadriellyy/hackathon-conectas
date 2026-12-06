@@ -115,8 +115,75 @@ def o_que_eu_faco(link_painel: str | None) -> str:
         f"{painel}\n"
         "❓ Explico palavras de dinheiro. É só perguntar, por exemplo: \"o que é DAS?\" ou \"o que é CET?\". "
         "No painel também tem o botão \"? Ajuda\".\n\n"
-        "Para ver esta lista de novo, escreva \"ajuda\"."
+        "Para ver esta lista de novo, escreva \"ajuda\". "
+        f"Para entender por que isso te ajuda, toque em \"{BOTAO_POR_QUE}\"."
     )
+
+
+# "Por que isso me ajuda?": letramento em pedaços pequenos. Uma resposta curta e um assunto por vez.
+BOTAO_POR_QUE = "💡 Por que isso me ajuda?"
+BOTAO_TEMA_PAINEL = "📊 O que o painel mostra"
+BOTAO_TEMA_ANOTAR = "📝 Por que anotar"
+BOTAO_TEMA_SEPARAR = "🗂️ Por que separar casa"
+BOTAO_TEMA_CREDITO = "💳 Crédito barato x caro"
+TEMAS_POR_QUE = [BOTAO_TEMA_PAINEL, BOTAO_TEMA_ANOTAR, BOTAO_TEMA_SEPARAR, BOTAO_TEMA_CREDITO]
+PALAVRAS_POR_QUE = {"por que", "porque", "por quê", "pq", "pra que", "pra quê", "por que isso me ajuda",
+                    "por que isso é importante", "por que é importante", "isso me ajuda", "isso ajuda",
+                    "por que eu usaria", "por que usar", "pra que isso"}
+
+POR_QUE = (
+    "💡 Por que isso te ajuda?\n\n"
+    "Quem trabalha por conta própria não tem holerite. Aí o banco não sabe quanto você ganha "
+    "e oferece crédito caro, ou nem oferece.\n\n"
+    "Eu junto o seu extrato e o que você me conta e transformo em prova de renda. "
+    "Com ela, fica mais fácil chegar ao crédito barato e fugir dos juros do cartão e do cheque especial.\n\n"
+    "E no caminho você enxerga o seu caixa: quanto entra, quanto sai e quanto sobra.\n\n"
+    "Quer entender melhor? Escolha um assunto:"
+)
+
+TEMA_PAINEL = (
+    "📊 No seu painel você vê:\n"
+    "• quanto vendeu nos últimos 12 meses, mês a mês;\n"
+    "• quantos clientes diferentes você teve e quantos voltaram a comprar;\n"
+    "• quanto do dinheiro foi para a casa;\n"
+    "• a Nota de Constância: o quanto o seu caixa é regular;\n"
+    "• os créditos para mulheres que você pode pedir e se a parcela cabe;\n"
+    "• o dossiê: uma folha com a sua renda, para mostrar quando for pedir crédito.\n\n"
+    "Cada número diz de onde veio: ✅ verificado (veio do banco) ou 🗣️ declarado (você me contou).\n"
+    "O painel se enche quando você conecta o banco ou me conta suas vendas."
+)
+
+TEMA_ANOTAR = (
+    "📝 Por que me contar as vendas?\n\n"
+    "O banco só vê o que passa pela conta. Venda em dinheiro vivo fica de fora, "
+    "e a sua renda parece menor do que é.\n\n"
+    "Quando você me conta, eu somo na sua prova de renda, marcado como declarado.\n\n"
+    "E ajuda no dia a dia: você vê quanto vendeu na semana, quanto foi de material e quanto sobrou.\n\n"
+    "Não precisa ser perfeito. Um áudio rápido no fim do dia já ajuda."
+)
+
+TEMA_SEPARAR = (
+    "🗂️ Por que separar o negócio da casa?\n\n"
+    "Quando tudo cai na mesma conta, fica difícil saber se o negócio está dando lucro.\n\n"
+    "Separando, você vê quanto o negócio rende de verdade e quanto vai para a casa. "
+    "O banco também entende melhor a sua renda.\n\n"
+    "E eu consigo testar se uma parcela cabe sem apertar a casa.\n\n"
+    "Gasto com a família não é erro. Separar é só para saber de onde saiu cada real."
+)
+
+TEMA_CREDITO = (
+    "💳 Crédito barato x crédito caro\n\n"
+    "Os juros do cartão de crédito (quando a fatura não é paga inteira) e do cheque especial "
+    "estão entre os mais altos do país.\n\n"
+    "Existem programas de crédito para mulheres que empreendem, com juros menores. "
+    "Eu te mostro quais você pode pedir, com o link da regra oficial de cada um.\n\n"
+    "Antes de pegar qualquer crédito, peça o CET: é o custo total, com juros e taxas. "
+    "Compare o CET, não só o valor da parcela.\n\n"
+    "E não pegar crédito agora também é uma opção. Antes, eu testo se a parcela cabe no seu caixa."
+)
+
+TEXTO_TEMA = {BOTAO_TEMA_PAINEL: TEMA_PAINEL, BOTAO_TEMA_ANOTAR: TEMA_ANOTAR,
+              BOTAO_TEMA_SEPARAR: TEMA_SEPARAR, BOTAO_TEMA_CREDITO: TEMA_CREDITO}
 
 
 def boas_vindas(passos: str, funcoes: str, nome: str | None = None) -> str:

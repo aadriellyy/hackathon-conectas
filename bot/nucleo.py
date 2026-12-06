@@ -118,7 +118,9 @@ RESPOSTAS_TEM_CNPJ = {
 # Os 3 passos e o que o bot faz, numa imagem no estilo do painel (gerada por imagens/gerar.py).
 IMAGEM_BOAS_VINDAS = Path(__file__).resolve().parent / "imagens" / "boas_vindas.png"
 
-BOTOES_DO_MENU = {b.lower() for b in [*textos.MENU, textos.BOTAO_AJUDA, textos.BOTAO_SEM_CNPJ]}
+BOTOES_DO_MENU = {b.lower() for b in [*textos.MENU, textos.BOTAO_AJUDA, textos.BOTAO_SEM_CNPJ,
+                                        textos.BOTAO_POR_QUE, *textos.TEMAS_POR_QUE]}
+TEMAS = {b.lower(): b for b in textos.TEMAS_POR_QUE}
 
 # Link do painel: t.me/<bot>?start=corrigir_<id do lançamento>. O canal entrega "corrigir_<id>".
 CORRIGIR = re.compile(re.escape(textos.PREFIXO_CORRIGIR) + r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
@@ -131,7 +133,7 @@ _NOME = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'-]*")
 
 
 # Palavras que o bot já entende como pedido: não viram nome.
-_NAO_E_NOME = (textos.PALAVRAS_MENU | textos.PALAVRAS_AJUDA | textos.PALAVRAS_DUVIDAS | textos.PALAVRAS_JA_AUTORIZEI
+_NAO_E_NOME = (textos.PALAVRAS_MENU | textos.PALAVRAS_AJUDA | textos.PALAVRAS_POR_QUE | textos.PALAVRAS_DUVIDAS | textos.PALAVRAS_JA_AUTORIZEI
                | textos.PALAVRAS_DAS_CURTO | PALAVRAS_ACEITE | PALAVRAS_CERTO | PALAVRAS_CORRIGIR
                | set(PALAVRAS_GAVETA) | {textos.COMANDO_APAGAR, textos.COMANDO_AVISO_DAS, "ajuda", "pular"})
 
@@ -345,7 +347,11 @@ class Nucleo:
             if not texto or texto.rstrip("?! ") in textos.PALAVRAS_MENU:  # /start, "oi", "eai", "menu"
                 return self._menu(usuaria_id)
             if texto == textos.BOTAO_AJUDA.lower() or texto.rstrip("?! ") in textos.PALAVRAS_AJUDA:
-                return Resposta(self._funcoes(usuaria_id))
+                return Resposta(self._funcoes(usuaria_id), self._proximos(usuaria_id) + [textos.BOTAO_POR_QUE])
+            if texto == textos.BOTAO_POR_QUE.lower() or texto.rstrip("?! ") in textos.PALAVRAS_POR_QUE:
+                return Resposta(textos.POR_QUE, textos.TEMAS_POR_QUE)
+            if texto in TEMAS:
+                return self._tema(usuaria_id, TEMAS[texto])
             if usuaria_id in self.perguntando_valor:
                 resposta = self._valor_desejado(usuaria_id, texto)
                 if resposta:
@@ -468,7 +474,15 @@ class Nucleo:
     def _menu(self, usuaria_id: str) -> Resposta:
         situacao = self._situacao(usuaria_id)
         texto = textos.ola(textos.trilha(*situacao), textos.proximo_passo(*situacao), self._nome(usuaria_id))
-        return Resposta(texto, self._proximos(usuaria_id) + [textos.BOTAO_AJUDA])
+        return Resposta(texto, self._proximos(usuaria_id) + [textos.BOTAO_POR_QUE, textos.BOTAO_AJUDA])
+
+    def _tema(self, usuaria_id: str, botao: str) -> Resposta:
+        """Um assunto do "Por que isso me ajuda?". Botões: o próximo passo e os outros assuntos."""
+        texto = textos.TEXTO_TEMA[botao]
+        if botao == textos.BOTAO_TEMA_PAINEL and self.painel_url:
+            texto += "\n\n" + self._texto_link_painel(usuaria_id)
+        outros = [t for t in textos.TEMAS_POR_QUE if t != botao]
+        return Resposta(texto, self._proximos(usuaria_id)[:1] + outros)
 
     # --- Corrigir a gaveta de um lançamento (link "Está errado?" do painel) ---
 
@@ -507,7 +521,9 @@ class Nucleo:
         perfil = self.perfil_inicial.setdefault(usuaria_id, {})
         pulou = texto == textos.BOTAO_PULAR_PERGUNTA.lower()
         # Botão do menu, pedido de ajuda ou valor ("vendi 50"): ela foi direto ao que queria.
-        if texto in BOTOES_DO_MENU or texto.rstrip("?! ") in textos.PALAVRAS_AJUDA or re.search(r"\d", texto):
+        pedido = texto.rstrip("?! ")
+        if (texto in BOTOES_DO_MENU or pedido in textos.PALAVRAS_AJUDA or pedido in textos.PALAVRAS_POR_QUE
+                or re.search(r"\d", texto)):
             self.apresentando.pop(usuaria_id)
             return None
 
@@ -556,7 +572,8 @@ class Nucleo:
             perfil["cnpj"] = tem_cnpj
             antes = textos.RESPOSTA_CNPJ[tem_cnpj] + "\n\n"
         passos = textos.trilha(*self._situacao(usuaria_id))
-        botoes = self._proximos(usuaria_id)  # sem "Tudo o que eu faço": o foco é conectar o banco
+        # Sem "Tudo o que eu faço": o foco é conectar o banco. O "por que" ajuda a decidir conectar.
+        botoes = self._proximos(usuaria_id) + [textos.BOTAO_POR_QUE]
         if IMAGEM_BOAS_VINDAS.exists():
             # A legenda diz o mesmo que a imagem, para quem usa leitor de tela.
             legenda = antes + textos.boas_vindas_curta(self._nome(usuaria_id))
