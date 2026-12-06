@@ -99,10 +99,11 @@ def o_que_eu_faco(link_painel: str | None) -> str:
     if link_painel:
         painel += f"\n   Abra aqui: {link_painel}"
     return (
-        "Meu objetivo: transformar o seu Pix em prova de renda e te mostrar o crédito barato "
-        "que cabe no seu bolso, sem cair em dívida cara.\n\n"
+        "Meu objetivo: transformar o seu extrato do banco e o que você me conta em prova de renda, "
+        "e te mostrar o crédito barato que cabe no seu bolso, sem cair em dívida cara.\n\n"
         "O que eu faço:\n"
-        "🏦 Leio o extrato do seu banco, com a sua autorização, e calculo quanto você vendeu no ano.\n"
+        "🏦 Leio o extrato do seu banco, com a sua autorização: Pix, contas pagas e cartão de crédito. "
+        "Com isso, calculo quanto você vendeu no ano.\n"
         "📝 Anoto as vendas e os gastos que você me contar, por escrito ou por áudio.\n"
         "🗂️ Separo o que é do negócio e o que é da casa. Quando fico em dúvida, te pergunto.\n"
         "💳 Mostro créditos para mulheres que empreendem e testo se a parcela cabe no seu caixa.\n"
