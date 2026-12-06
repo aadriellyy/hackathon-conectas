@@ -40,27 +40,61 @@ CONSENTIMENTO = (
     f"Se estiver tudo bem para você, toque em \"{BOTAO_ACEITO}\" ou escreva aceito."
 )
 
-# Apresentação (/start e logo depois do aceite): o que o bot faz, em 3 linhas.
-APRESENTACAO = (
-    "• Anoto suas vendas e gastos, por escrito ou por áudio.\n"
-    "• Separo o que é do negócio e o que é da casa.\n"
-    "• Monto sua prova de renda e mostro programas de crédito para mulheres que empreendem."
-)
-
-BOAS_VINDAS = "Que bom que você topou! 😊 Olha como eu posso te ajudar:\n" + APRESENTACAO + "\n\nPor onde quer começar?"
-
-OLA = "Oi, que bom te ver! 😊 Olha como eu posso te ajudar:\n" + APRESENTACAO + "\n\nPor onde quer começar?"
-
 # Botões do menu. O canal devolve o rótulo como texto, como nos outros botões.
-BOTAO_ANOTAR = "📝 Anotar venda ou gasto"
-BOTAO_DUVIDAS = "🗂️ Responder dúvidas"
-BOTAO_CNPJ = "🏢 Mandar meu CNPJ"
+# Cada rótulo diz o que ela ganha, não o que o sistema faz.
 BOTAO_BANCO = "🏦 Conectar meu banco"
+BOTAO_DUVIDAS = "🗂️ Separar negócio e casa"
+BOTAO_CREDITO = "💳 Ver créditos para mim"
+BOTAO_ANOTAR = "📝 Anotar venda ou gasto"
 BOTAO_PAINEL = "📊 Ver meu painel"
-MENU = [BOTAO_BANCO, BOTAO_ANOTAR, BOTAO_DUVIDAS, BOTAO_CNPJ, BOTAO_PAINEL]
-# Mensagens que só abrem o menu (sem valor para anotar).
-PALAVRAS_MENU = {"oi", "olá", "ola", "oie", "menu", "início", "inicio", "começar", "comecar",
-                 "bom dia", "boa tarde", "boa noite"}
+BOTAO_SEM_CNPJ = "Não tenho CNPJ"
+MENU = [BOTAO_BANCO, BOTAO_DUVIDAS, BOTAO_CREDITO, BOTAO_ANOTAR, BOTAO_PAINEL]
+# Rótulos antigos: botões que já estão na conversa dela continuam funcionando.
+ROTULOS_ANTIGOS = {"🗂️ responder dúvidas": BOTAO_DUVIDAS, "🏢 mandar meu cnpj": BOTAO_CREDITO}
+# Mensagens que só abrem o menu (sem valor para anotar). Comparadas sem "?" e "!" no fim.
+PALAVRAS_MENU = {"oi", "oii", "oiii", "oie", "olá", "ola", "eai", "e aí", "e ai", "eae", "opa", "hey",
+                 "tudo bem", "oi tudo bem", "oi, tudo bem", "tudo bom", "menu", "início", "inicio",
+                 "começar", "comecar", "voltar", "ajuda", "socorro", "bom dia", "boa tarde", "boa noite",
+                 "obrigada", "obrigado", "valeu", "ok obrigada"}
+
+
+def trilha(tem_extrato: bool, n_duvidas: int, tem_cnpj: bool) -> str:
+    """Os 3 passos, com ✅ no que ela já fez. É o que dá o caminho da conversa."""
+    feito = lambda f: "✅" if f else "▫️"
+    separar = "Separar o que foi do negócio e o que foi da casa"
+    if n_duvidas:
+        separar += f" ({n_duvidas} Pix esperando você)"
+    return (
+        f"{feito(tem_extrato)} 1. Ver quanto você vendeu no ano, pelo extrato do banco\n"
+        f"{feito(tem_extrato and not n_duvidas)} 2. {separar}\n"
+        f"{feito(tem_cnpj)} 3. Ver os créditos para mulheres que cabem no seu bolso"
+    )
+
+
+def proximo_passo(tem_extrato: bool, n_duvidas: int, tem_cnpj: bool) -> str:
+    if not tem_extrato:
+        return "Próximo passo: conectar seu banco, para eu ver quanto você vendeu."
+    if n_duvidas:
+        um = n_duvidas == 1
+        return (f"Próximo passo: separar {n_duvidas} Pix que eu não sei se "
+                f"{'foi' if um else 'foram'} do negócio ou da casa.")
+    if not tem_cnpj:
+        return "Próximo passo: ver os créditos para mulheres que você pode pedir."
+    return "Você fez os 3 passos! ✅ Seu painel e sua prova de renda estão prontos."
+
+
+ANOTAR_A_QUALQUER_HORA = "E a qualquer hora você pode me contar uma venda ou um gasto, por escrito ou por áudio."
+
+
+def boas_vindas(passos: str) -> str:
+    return ("Que bom que você topou! 😊\n"
+            "Eu te ajudo a provar quanto você ganha e a achar crédito barato, em 3 passos:\n\n"
+            f"{passos}\n\n{ANOTAR_A_QUALQUER_HORA}\n\nVamos começar pelo primeiro?")
+
+
+def ola(passos: str, proximo: str) -> str:
+    return f"Oi, que bom te ver! 😊 Seus passos:\n\n{passos}\n\n{proximo}\n{ANOTAR_A_QUALQUER_HORA}"
+
 
 COMO_ANOTAR = (
     "Me conta como foi, do seu jeito: pode escrever ou mandar áudio.\n"
@@ -68,15 +102,17 @@ COMO_ANOTAR = (
 )
 
 PEDIR_CNPJ = (
-    "Se você tem CNPJ, me manda o número.\n"
-    "Eu confiro na Receita se você é MEI e te mostro os programas de crédito que você pode pedir.\n"
-    "Não tem CNPJ? Sem problema, dá para seguir sem ele."
+    "Existem programas de crédito só para mulheres que empreendem, com juros menores que os do cartão "
+    "e do cheque especial. Vários pedem que você seja MEI.\n\n"
+    "Se você tem CNPJ, me manda o número. Eu confiro na Receita se você é MEI "
+    "e te mostro quais programas você pode pedir.\n\n"
+    "Não tem CNPJ? Toque abaixo que eu te mostro o que dá para fazer."
 )
 
 # Termos ("o que é DAS?"): a explicação vem do mesmo arquivo de ajuda do painel (ver termos.py).
 TERMO_DESCONHECIDO = (
     "Essa palavra eu ainda não sei explicar. 😅\n"
-    "Mas posso te ajudar a anotar vendas e gastos e a responder as dúvidas do seu extrato."
+    "Ela pode estar no botão \"? Ajuda\" do seu painel."
 )
 
 AINDA_SEM_ACEITE = (
@@ -124,10 +160,11 @@ IA_OCUPADA = (
 
 REGISTRO_DESLIGADO = "Ainda não consigo anotar valores. Tenta de novo mais tarde?"
 
+# Quando a mensagem não é venda, gasto nem nada que o bot conhece. Os botões vêm junto (nucleo._proximos).
 NAO_ENTENDI_VALOR = (
-    "Hum, não achei um valor nessa mensagem. 🤔\n"
-    "Pode me contar assim: \"vendi 3 bolos, 60 no Pix\" "
-    "ou \"paguei 80 de juros do cartão\"."
+    "Não entendi essa. 😅\n"
+    "Se for uma venda ou um gasto, me conta assim: \"vendi 3 bolos, 60 no Pix\".\n"
+    "Ou escolha uma opção:"
 )
 
 ANOTADO = "Anotado! ✅ Quando tiver outra, é só me mandar."
@@ -148,21 +185,24 @@ PALAVRAS_DUVIDAS = {"dúvidas", "duvidas", "dúvida", "duvida", "perguntas", "pe
 
 def perguntas_rapidas(n: int) -> str:
     if n == 1:
-        return "Tenho 1 pergunta rápida sobre o seu extrato."
-    return f"Tenho {n} perguntas rápidas sobre o seu extrato."
+        return "Tem 1 Pix que eu não sei se foi do negócio ou da casa."
+    return f"Tem {n} Pix que eu não sei se foram do negócio ou da casa."
 
 
 def oferta_duvidas(n: int) -> str:
-    return f"{perguntas_rapidas(n)} Toque em \"Responder\" quando puder."
+    return f"{perguntas_rapidas(n)} Quando puder, toque em \"{BOTAO_DUVIDAS}\"."
 
 
-SEM_DUVIDAS = "Por agora não tenho nenhuma pergunta para você. Quer me contar uma venda ou um gasto?"
+SEM_DUVIDAS = (
+    "Está tudo separado entre negócio e casa. ✅\n"
+    "Quando eu não souber se um Pix foi do negócio ou da casa, eu te pergunto por aqui."
+)
 
-DUVIDAS_FIM = "Pronto, respondeu tudo! ✅ Valeu! Seu painel já está atualizado."
+DUVIDAS_FIM = "Pronto, separou tudo! ✅ Valeu! Seu painel já está atualizado."
 
 DUVIDAS_PULADAS = (
     "Por agora é só. As que você pulou ficam guardadas: "
-    "quando quiser, é só escrever \"dúvidas\"."
+    f"quando quiser, toque em \"{BOTAO_DUVIDAS}\"."
 )
 
 PERGUNTA_ANTIGA ="Essa pergunta já foi respondida ou pulada."
@@ -224,7 +264,27 @@ PERGUNTA_VALOR = (
     "Quer ver se uma parcela cabe no seu caixa?\n"
     "Me manda quanto você pensa em pedir, só o valor. Por exemplo: 5000."
 )
-VALOR_DEPOIS = "Tudo bem! Quando quiser testar uma parcela, é só me mandar seu CNPJ de novo."
+VALOR_DEPOIS = f"Tudo bem! Quando quiser testar uma parcela, toque em \"{BOTAO_CREDITO}\"."
+
+
+def mapa_credito(mapa: list[dict]) -> str:
+    """Os programas do Mapa do Crédito (da API): quais ela pode pedir e o que falta nos outros."""
+    linhas = ["Programas de crédito para mulheres que empreendem:"]
+    for p in mapa:
+        if p.get("elegivel"):
+            linhas.append(f"✅ {p['nome']}: você pode pedir.")
+        else:
+            falta = ", ".join(p.get("falta") or []) or "conferir as regras"
+            linhas.append(f"▫️ {p['nome']}: falta {falta}.")
+    return "\n".join(linhas)
+
+
+SEM_CNPJ = (
+    "Sem problema! Dá para seguir sem CNPJ: eu continuo organizando seu caixa e sua prova de renda.\n"
+    "Se um dia quiser virar MEI, abrir é de graça no Portal do Empreendedor (gov.br/mei). "
+    "Aí vários programas de crédito para mulheres ficam abertos para você."
+)
+CREDITOS_SEM_API = "Não consegui consultar os programas de crédito agora. Não foi nada que você fez. Tenta de novo daqui a pouco?"
 VALOR_SEM_API = "Anotei o valor. ✅ Assim que eu conseguir consultar, te mostro se a parcela cabe no seu caixa."
 
 

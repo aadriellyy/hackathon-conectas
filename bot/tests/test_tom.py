@@ -14,6 +14,10 @@ from repositorio import RepositorioMemoria
 from tests.test_cnpj import DEMO, novo as novo_cnpj
 
 HOJE = date(2026, 12, 5)  # sábado
+MAPA = [
+    {"programa_id": "fampe", "nome": "Fampe Mulher", "elegivel": True, "falta": []},
+    {"programa_id": "acredita", "nome": "Acredita", "elegivel": False, "falta": ["estar no CadÚnico"]},
+]
 
 
 def todos_os_textos() -> list[str]:
@@ -24,6 +28,10 @@ def todos_os_textos() -> list[str]:
         textos.oferta_duvidas(1), textos.oferta_duvidas(3), textos.progresso_semana(6, 480.0),
         textos.aviso_das(HOJE),
         *(textos.parcela_no_caixa({**parcela, "meses_que_cabe": n}, "Fampe Mulher") for n in (0, 10, 12)),
+        textos.boas_vindas(textos.trilha(False, 0, False)),
+        *(textos.ola(textos.trilha(*s), textos.proximo_passo(*s))
+          for s in [(False, 0, False), (True, 3, False), (True, 1, False), (True, 0, False), (True, 0, True)]),
+        textos.mapa_credito(MAPA),
     ]
     return fixos + gerados
 
@@ -120,22 +128,23 @@ def test_gasto_nao_ganha_contagem_de_vendas():
 
 # --- /start e menu ---
 
-@pytest.mark.parametrize("mensagem", [None, "oi", "Menu", "bom dia!"])
-def test_start_e_oi_mostram_o_menu(mensagem):
+@pytest.mark.parametrize("mensagem", [None, "oi", "Menu", "bom dia!", "eai", "E aí?", "tudo bem?"])
+def test_start_e_oi_mostram_a_trilha(mensagem):
     nucleo, _ = pronta()
     r = nucleo.responder(Entrada("1", mensagem))
-    assert r.texto == textos.OLA
-    assert r.botoes == textos.MENU
+    assert r.texto == textos.ola(textos.trilha(False, 0, False), textos.proximo_passo(False, 0, False))
+    assert r.botoes[0] == textos.BOTAO_BANCO
 
 
-def test_apresentacao_tem_ate_3_linhas():
-    assert len(textos.APRESENTACAO.splitlines()) <= 3
+def test_trilha_tem_3_passos():
+    assert len(textos.trilha(False, 0, False).splitlines()) == 3
 
 
 def test_botoes_do_menu():
     nucleo, _ = pronta()
     assert nucleo.responder(Entrada("1", textos.BOTAO_ANOTAR)).texto == textos.COMO_ANOTAR
-    assert nucleo.responder(Entrada("1", textos.BOTAO_CNPJ)).texto == textos.PEDIR_CNPJ
+    r = nucleo.responder(Entrada("1", textos.BOTAO_CREDITO))
+    assert r.texto == textos.PEDIR_CNPJ and r.botoes == [textos.BOTAO_SEM_CNPJ]
     assert nucleo.responder(Entrada("1", textos.BOTAO_DUVIDAS)).texto == textos.SEM_DUVIDAS
 
 
@@ -267,3 +276,80 @@ def test_apagar_desliga_o_aviso():
 
 def test_comando_das_do_telegram_vira_texto_do_nucleo():
     assert COMANDOS["/das"] == textos.COMANDO_AVISO_DAS
+
+
+# --- caminho guiado: nenhuma mensagem termina sem saída ---
+
+class APIFalsa:
+    def __init__(self, mapa, parcela=None):
+        self.mapa, self.parcela = mapa, parcela
+
+    def painel(self, usuaria_id):
+        return {"mapa": self.mapa, "parcela": self.parcela, "resumo": {}}
+
+
+def guiada(extrator=None, api=None):
+    repo = RepositorioMemoria()
+    nucleo = Nucleo(repo, extrator=extrator, hoje=lambda: HOJE, termos_ajuda={}, api=api)
+    nucleo.responder(Entrada("1", "oi"))
+    nucleo.responder(Entrada("1", "aceito"))
+    return nucleo, repo, repo.usuarias["1"]
+
+
+@pytest.mark.parametrize("mensagem", [
+    textos.BOTAO_DUVIDAS,  # "não tenho nenhuma pergunta" não pode ser o fim
+    "o que é pronampe?",  # termo que o bot não sabe
+    textos.BOTAO_SEM_CNPJ,
+    "certo",  # nada pendente
+])
+def test_toda_resposta_traz_proximo_passo(mensagem):
+    nucleo, _, _ = guiada()
+    r = nucleo.responder(Entrada("1", mensagem))
+    assert r.botoes, f"sem saída depois de {mensagem!r}: {r.texto}"
+
+
+def test_nao_entendi_mostra_o_que_o_bot_sabe_fazer():
+    from ia import Extracao
+
+    nucleo, _, _ = guiada(extrator=lambda texto, audio, hoje: Extracao(texto or "", []))
+    r = nucleo.responder(Entrada("1", "qual a boa de hoje"))
+    assert r.texto == textos.NAO_ENTENDI_VALOR
+    assert r.botoes[0] == textos.BOTAO_BANCO and textos.BOTAO_ANOTAR in r.botoes
+
+
+def test_respostas_que_esperam_ela_nao_trazem_botoes():
+    nucleo, _, _ = guiada()
+    assert nucleo.responder(Entrada("1", textos.BOTAO_ANOTAR)).botoes == []
+
+
+def test_trilha_marca_o_que_ja_foi_feito():
+    nucleo, repo, uid = guiada()
+    repo.gravar_lancamentos([{"usuaria_id": uid, "origem": "open_finance", "data": "2026-11-01",
+                              "tipo": "entrada", "valor": 50.0, "escopo": "duvida", "status": "pendente"}])
+    r = nucleo.responder(Entrada("1", "menu"))
+    assert "✅ 1. Ver quanto você vendeu" in r.texto
+    assert "(1 Pix esperando você)" in r.texto
+    assert textos.proximo_passo(True, 1, False) in r.texto
+    assert r.botoes[0] == textos.BOTAO_DUVIDAS  # o passo 1 já foi: o botão dele some
+
+
+def test_botoes_antigos_continuam_funcionando():
+    nucleo, _, _ = guiada()
+    assert nucleo.responder(Entrada("1", "🗂️ Responder dúvidas")).texto == textos.SEM_DUVIDAS
+    assert nucleo.responder(Entrada("1", "🏢 Mandar meu CNPJ")).texto == textos.PEDIR_CNPJ
+
+
+def test_sem_cnpj_mostra_o_mapa_sem_pressionar():
+    nucleo, _, _ = guiada(api=APIFalsa(MAPA))
+    r = nucleo.responder(Entrada("1", textos.BOTAO_SEM_CNPJ))
+    assert r.texto.startswith(textos.SEM_CNPJ)
+    assert "▫️ Acredita: falta estar no CadÚnico." in r.texto
+    assert r.texto.endswith(textos.CREDITO_SEM_PRESSA)
+
+
+def test_creditos_com_cnpj_pergunta_quanto_pedir():
+    nucleo, repo, uid = guiada(api=APIFalsa(MAPA))
+    repo.atualizar_cnpj(uid, "12345678000100", True)
+    r = nucleo.responder(Entrada("1", textos.BOTAO_CREDITO))
+    assert "✅ Fampe Mulher: você pode pedir." in r.texto
+    assert r.texto.endswith(textos.PERGUNTA_VALOR) and r.botoes == [textos.BOTAO_AGORA_NAO]

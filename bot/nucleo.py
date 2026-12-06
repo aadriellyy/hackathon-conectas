@@ -132,14 +132,50 @@ class Nucleo:
     def _consentimento(self, entrada: Entrada) -> Resposta:
         if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
             self.viu_consentimento.discard(entrada.contato)
-            self.repo.criar_usuaria(entrada.contato)
-            return Resposta(textos.BOAS_VINDAS, list(textos.MENU))
+            usuaria_id = self.repo.criar_usuaria(entrada.contato)
+            passos = textos.trilha(False, 0, False)
+            return Resposta(textos.boas_vindas(passos), self._proximos(usuaria_id))
         # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
         self.viu_consentimento.add(entrada.contato)
         return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
 
+    # --- Caminho: nenhuma mensagem termina sem saída ---
+
+    # Respostas que esperam ela escrever ou falar: não levam botões de próximo passo.
+    ESPERAM_ELA = {textos.COMO_ANOTAR, textos.PEDIR_CORRECAO, textos.DADOS_APAGADOS}
+
+    def _situacao(self, usuaria_id: str) -> tuple[bool, int, bool]:
+        s = self.repo.situacao(usuaria_id)
+        return s["tem_extrato"], len(self.repo.listar_duvidas(usuaria_id)), bool(s["cnpj"])
+
+    def _proximos(self, usuaria_id: str) -> list[str]:
+        """Até 4 botões: primeiro o próximo passo da trilha, depois o que mais faz sentido agora."""
+        tem_extrato, n_duvidas, tem_cnpj = self._situacao(usuaria_id)
+        botoes = []
+        if not tem_extrato:
+            botoes.append(textos.BOTAO_BANCO)
+        if n_duvidas:
+            botoes.append(textos.BOTAO_DUVIDAS)
+        botoes.append(textos.BOTAO_CREDITO)
+        botoes.append(textos.BOTAO_ANOTAR)
+        if self.painel_url and tem_extrato:
+            botoes.append(textos.BOTAO_PAINEL)
+        return botoes[:4]
+
+    def _texto_proximo(self, usuaria_id: str) -> str:
+        return textos.proximo_passo(*self._situacao(usuaria_id))
+
     def _conversa(self, usuaria_id: str, entrada: Entrada) -> Resposta:
+        resposta = self._conversa_passo(usuaria_id, entrada)
+        aberta = (usuaria_id in self.perguntando_valor or usuaria_id in self.confirmando_apagar
+                  or usuaria_id in self.pendentes or usuaria_id in self.perguntando)
+        if not resposta.botoes and not aberta and resposta.texto not in self.ESPERAM_ELA:
+            resposta.botoes = self._proximos(usuaria_id)
+        return resposta
+
+    def _conversa_passo(self, usuaria_id: str, entrada: Entrada) -> Resposta:
         texto = _normalizar(entrada.texto)
+        texto = textos.ROTULOS_ANTIGOS.get(texto, "").lower() or texto
 
         if usuaria_id in self.confirmando_apagar:
             self.confirmando_apagar.discard(usuaria_id)
@@ -176,7 +212,7 @@ class Nucleo:
             numero_cnpj = cnpj.achar(texto)
             if numero_cnpj and self.consultar_cnpj:
                 return self._cnpj(usuaria_id, numero_cnpj)
-            if not texto or texto in textos.PALAVRAS_MENU:  # /start, "oi", "menu"
+            if not texto or texto.rstrip("?! ") in textos.PALAVRAS_MENU:  # /start, "oi", "eai", "menu"
                 return self._menu(usuaria_id)
             if usuaria_id in self.perguntando_valor:
                 resposta = self._valor_desejado(usuaria_id, texto)
@@ -190,8 +226,10 @@ class Nucleo:
                 return Resposta(self._texto_link_painel(usuaria_id) or textos.PAINEL_INDISPONIVEL)
             if texto == textos.BOTAO_ANOTAR.lower():
                 return Resposta(textos.COMO_ANOTAR)
-            if texto == textos.BOTAO_CNPJ.lower():
-                return Resposta(textos.PEDIR_CNPJ)
+            if texto == textos.BOTAO_CREDITO.lower():
+                return self._creditos(usuaria_id)
+            if texto == textos.BOTAO_SEM_CNPJ.lower():
+                return self._sem_cnpj(usuaria_id)
             resposta = self._aviso_das(usuaria_id, texto)
             if resposta:
                 return resposta
@@ -294,11 +332,34 @@ class Nucleo:
         return textos.progresso_semana(len(vendas), sum(vendas))
 
     def _menu(self, usuaria_id: str) -> Resposta:
-        texto = textos.OLA
-        n = len(self.repo.listar_duvidas(usuaria_id))
-        if n:
-            texto += "\n\n" + textos.perguntas_rapidas(n)
-        return Resposta(texto, list(textos.MENU))
+        situacao = self._situacao(usuaria_id)
+        texto = textos.ola(textos.trilha(*situacao), textos.proximo_passo(*situacao))
+        return Resposta(texto, self._proximos(usuaria_id))
+
+    # --- Créditos: o passo 3 ---
+
+    def _creditos(self, usuaria_id: str) -> Resposta:
+        """Sem CNPJ: explica por que pedir e oferece "Não tenho CNPJ". Com CNPJ: mostra o mapa e a parcela."""
+        if not self.repo.situacao(usuaria_id)["cnpj"]:
+            return Resposta(textos.PEDIR_CNPJ, [textos.BOTAO_SEM_CNPJ])
+        painel = self.api.painel(usuaria_id) if self.api else None
+        if not painel or not painel.get("mapa"):
+            return Resposta(textos.CREDITOS_SEM_API)
+        partes = [textos.mapa_credito(painel["mapa"])]
+        if any(p.get("elegivel") for p in painel["mapa"]) and painel.get("parcela") is None:
+            self.perguntando_valor.add(usuaria_id)
+            partes.append(textos.PERGUNTA_VALOR)
+            return Resposta("\n\n".join(partes), [textos.BOTAO_AGORA_NAO])
+        partes += self._partes_parcela(painel)
+        return Resposta("\n\n".join(partes))
+
+    def _sem_cnpj(self, usuaria_id: str) -> Resposta:
+        painel = self.api.painel(usuaria_id) if self.api else None
+        partes = [textos.SEM_CNPJ]
+        if painel and painel.get("mapa"):
+            partes.append(textos.mapa_credito(painel["mapa"]))
+        partes.append(textos.CREDITO_SEM_PRESSA)
+        return Resposta("\n\n".join(partes))
 
     # --- CNPJ e programa liberado (#5) ---
 
@@ -391,11 +452,11 @@ class Nucleo:
         resumo = painel.get("resumo") or {}
         if not resumo.get("faturamento_12m"):
             return Resposta(textos.BANCO_AINDA_NAO, [textos.BOTAO_JA_AUTORIZEI])
-        texto = textos.extrato_lido(resumo)
+        texto = "Passo 1 feito! ✅\n" + textos.extrato_lido(resumo)
         link = self._texto_link_painel(usuaria_id)
         if link:
             texto += "\n\n" + link
-        return self._com_oferta(usuaria_id, Resposta(texto))
+        return Resposta(texto + "\n\n" + self._texto_proximo(usuaria_id))
 
     def _texto_link_painel(self, usuaria_id: str) -> str | None:
         if not self.painel_url:
@@ -437,13 +498,12 @@ class Nucleo:
     # --- Duas gavetas (#4) ---
 
     def _com_oferta(self, usuaria_id: str, resposta: Resposta) -> Resposta:
-        """Se há dúvidas para responder, oferece o botão Responder no fim da resposta."""
+        """Se há Pix para separar, avisa no fim da resposta. O botão vem de _proximos."""
         if usuaria_id in self.perguntando or resposta.botoes:
             return resposta
         n = len(self.repo.listar_duvidas(usuaria_id))
         if n:
             resposta.texto += "\n\n" + textos.oferta_duvidas(n)
-            resposta.botoes = [textos.BOTAO_RESPONDER]
         return resposta
 
     def _comecar_perguntas(self, usuaria_id: str) -> Resposta:
@@ -505,7 +565,8 @@ class Nucleo:
         if not restantes:
             if pulados:
                 return Resposta(f"{prefixo}\n\n{textos.DUVIDAS_PULADAS}".strip())
-            return Resposta(f"{prefixo}\n\n{textos.DUVIDAS_FIM}".strip())
+            fim = f"{textos.DUVIDAS_FIM}\n\n{self._texto_proximo(usuaria_id)}"
+            return Resposta(f"{prefixo}\n\n{fim}".strip())
         numero = pergunta.numero + 1
         proxima = self._perguntar(usuaria_id, restantes[0], numero, max(pergunta.total, numero))
         if prefixo:

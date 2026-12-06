@@ -274,7 +274,8 @@ def test_duvida_confirmada_sem_gaveta_fica_pendente():
     nucleo.responder(Entrada("1", "vendi 60 e paguei 80 de juros"))
     r = nucleo.responder(Entrada("1", "certo"))
     assert r.texto.startswith(textos.ANOTADO_COM_DUVIDA)
-    assert r.botoes == [textos.BOTAO_RESPONDER]  # já oferece responder a dúvida
+    assert textos.oferta_duvidas(1) in r.texto
+    assert textos.BOTAO_DUVIDAS in r.botoes  # já oferece separar a dúvida
     status = {l["descricao"]: (l["escopo"], l["status"]) for l in repo.lancamentos}
     assert status == {"3 bolos": ("negocio", "confirmado"), "juros do cartão": ("duvida", "pendente")}
 

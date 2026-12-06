@@ -77,7 +77,7 @@ O bot busca os lançamentos dela com `escopo = duvida` e `status = pendente` (do
 e pergunta um de cada vez, do mais novo para o mais antigo:
 "Pix de R$ 45,00 recebido do cliente_47 em 21/11. Foi venda ou coisa da casa?" (botões Negócio / Casa / Pular).
 
-- **Quando:** ela escreve "dúvidas"; ou toca em "Responder", que aparece depois do "Anotado!" e no `/start` quando há dúvidas.
+- **Quando:** ela toca em "🗂️ Separar negócio e casa" (aparece sempre que há Pix para separar) ou escreve "dúvidas".
 - **Resposta:** botão, texto curto ("foi venda", "da casa") ou áudio (a IA decide negócio/casa em `ia.ExtratorGemini.gaveta`).
   Mensagem com valor ("vendi 60") no meio das perguntas é lançamento novo, não resposta.
 - **No banco:** `escopo` vira `negocio` ou `casa` e `status` vira `confirmado`. O painel lê direto de `lancamentos`.
@@ -139,8 +139,15 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   "Não pegar crédito agora também é uma opção."
 - **Elogio com número:** depois de anotar uma venda, o bot diz quantas vendas ela anotou na semana (de segunda até hoje) e quanto deu.
   Só conta o que ela anotou (`origem = audio`, confirmado), não o Open Finance.
-- **/start:** apresenta o bot em 3 linhas com os botões Anotar venda ou gasto / Responder dúvidas / Mandar meu CNPJ.
-  "oi", "menu" e "bom dia" também abrem o menu.
+- **Trilha de 3 passos** (`/start`, "oi", "eai", "menu", "tudo bem?"...): 1. conectar o banco e ver quanto vendeu;
+  2. separar negócio e casa; 3. ver os créditos. O que ela já fez ganha ✅, e o bot diz qual é o próximo passo.
+  O estado vem do banco (`repositorio.situacao`: tem extrato do Open Finance? tem CNPJ?) e das dúvidas pendentes.
+- **Nenhuma mensagem sem saída:** toda resposta sem botões ganha os botões do próximo passo (`Nucleo._proximos`,
+  até 4, o próximo passo primeiro). Ficam sem botões só as que esperam ela escrever ("Me conta como foi...")
+  e as que já têm os seus (resumo, pergunta, quanto pedir). "Não entendi" também mostra o que o bot sabe fazer.
+- **Botões dizem o que ela ganha:** 🏦 Conectar meu banco / 🗂️ Separar negócio e casa / 💳 Ver créditos para mim /
+  📝 Anotar venda ou gasto / 📊 Ver meu painel. "Ver créditos" explica por que o CNPJ ajuda e oferece "Não tenho CNPJ",
+  que mostra o Mapa do Crédito e como virar MEI. Botões com os nomes antigos, já na conversa, continuam funcionando.
 - **Termos:** "o que é DAS?" responde com o texto de `painel/src/ajuda/conteudo.json`, o mesmo do botão "? Ajuda"
   do painel (#25), sem escrever o conteúdo duas vezes. O bot acha a pergunta pelo `id` e pelos `outros_nomes`,
   vira as listas em "•" e põe a fonte oficial (`fontes`) no fim. Sem o arquivo, responde que ainda não tem a explicação.

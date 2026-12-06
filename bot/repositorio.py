@@ -36,6 +36,9 @@ class Repositorio(Protocol):
     def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
         """Valores das vendas que ela anotou (áudio/texto, confirmadas) com data >= desde (AAAA-MM-DD)."""
 
+    def situacao(self, usuaria_id: str) -> dict:
+        """Em que passo ela está: {"tem_extrato": bool, "cnpj": str | None, "mei_ativo": bool}."""
+
 
 def _e_venda_anotada(l: dict) -> bool:
     return (l.get("tipo") == "entrada" and l.get("escopo") == "negocio"
@@ -83,6 +86,15 @@ class RepositorioMemoria:
     def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
         return [float(l["valor"]) for l in self.lancamentos
                 if l.get("usuaria_id") == usuaria_id and l["data"] >= desde and _e_venda_anotada(l)]
+
+    def situacao(self, usuaria_id: str) -> dict:
+        perfil = self.perfis.get(usuaria_id, {})
+        return {
+            "tem_extrato": any(l.get("usuaria_id") == usuaria_id and l.get("origem") == "open_finance"
+                               for l in self.lancamentos),
+            "cnpj": perfil.get("cnpj"),
+            "mei_ativo": bool(perfil.get("mei_ativo")),
+        }
 
 
 class RepositorioSupabase:
@@ -143,6 +155,16 @@ class RepositorioSupabase:
             .execute()
         )
         return [float(l["valor"]) for l in r.data]
+
+    def situacao(self, usuaria_id: str) -> dict:
+        u = self.db.table("usuarias").select("cnpj,mei_ativo").eq("id", usuaria_id).limit(1).execute().data
+        extrato = (
+            self.db.table("lancamentos").select("id")
+            .eq("usuaria_id", usuaria_id).eq("origem", "open_finance").limit(1).execute().data
+        )
+        perfil = u[0] if u else {}
+        return {"tem_extrato": bool(extrato), "cnpj": perfil.get("cnpj") or None,
+                "mei_ativo": bool(perfil.get("mei_ativo"))}
 
 
 def criar_repositorio() -> Repositorio:
