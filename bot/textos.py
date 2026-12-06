@@ -152,6 +152,8 @@ TEMA_PAINEL = (
     "Cada número diz de onde veio: ✅ verificado (veio do banco) ou 🗣️ declarado (você me contou).\n\n"
     "Achou uma palavra difícil, como DAS, CET ou capital de giro? No painel, toque no \"?\" ao lado dela "
     "ou no botão \"? Ajuda\". Aqui no chat, é só perguntar: \"o que é CET?\".\n\n"
+    "Prefere ouvir, ou letra maior? No botão de Acessibilidade do painel dá para ouvir o resumo, "
+    "aumentar a letra, usar alto contraste e abrir o tradutor de Libras.\n\n"
     "O painel se enche quando você conecta o banco ou me conta suas vendas."
 )
 
