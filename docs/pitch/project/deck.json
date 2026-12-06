@@ -1,1 +1,72 @@
-{"v":5,"createdOnFiles":{"v":1,"at":"2026-12-06T04:48:43Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},"title":"Pitch Caixa no Zap","cover":"cover","order":["cover","problema","sebrae","pesquisa","persona","solucao","como","benchmarking","programas","parcela","acessibilidade","psicologia","confianca","painel","demo","proximos","validacao","fim"],"sections":{"s1":{"description":"Abertura: quem somos e o nome do produto.","start":"cover"},"s2":{"description":"O problema: ela vende todo dia, mas não consegue provar quanto ganha, e quem é ela.","start":"problema"},"s3":{"description":"A solução: um assistente no chat que lê o extrato, separa casa e negócio e mostra o crédito certo.","start":"solucao"},"s4":{"description":"O que nos diferencia: o que já existe, programas oficiais, parcela que cabe, acessibilidade, psicologia financeira e confiança.","start":"benchmarking"},"s5":{"description":"Fechamento: o que já funciona, próximos passos, a voz de uma empreendedora e os QR codes.","start":"painel"}},"faces":{"bricolage-grotesque":{"family":"Bricolage Grotesque","href":"https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&display=swap"},"plus-jakarta-sans":{"family":"Plus Jakarta Sans","href":"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap"},"caveat":{"family":"Caveat","href":"https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap"}},"designSystems":[]}
+{
+  "v": 5,
+  "attachments": {},
+  "cover": "cover",
+  "createdOnFiles": {
+    "at": "2026-12-06T04:48:43Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "faces": {
+    "bricolage-grotesque": {
+      "family": "Bricolage Grotesque",
+      "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&display=swap"
+    },
+    "caveat": {
+      "family": "Caveat",
+      "href": "https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap"
+    },
+    "plus-jakarta-sans": {
+      "family": "Plus Jakarta Sans",
+      "href": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap"
+    }
+  },
+  "format": {
+    "shared": [
+      "project/deck.css"
+    ],
+    "v": 1
+  },
+  "lists": "css",
+  "order": [
+    "cover",
+    "problema",
+    "sebrae",
+    "impacto",
+    "persona",
+    "solucao",
+    "pesquisa",
+    "benchmarking",
+    "acessibilidade",
+    "painel",
+    "investimento",
+    "validacao",
+    "fim"
+  ],
+  "sections": {
+    "s1": {
+      "description": "Abertura: quem somos e o nome do produto.",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "O problema: ela vende todo dia, mas não consegue provar quanto ganha, e quem é ela.",
+      "start": "problema"
+    },
+    "s3": {
+      "description": "A solução: um assistente no chat que lê o extrato, separa casa e negócio e mostra o crédito certo.",
+      "start": "solucao"
+    },
+    "s4": {
+      "before": "validacao",
+      "description": "O que nos diferencia: do perfil ao programa certo; letramento, acessibilidade, psicologia financeira e robustez.",
+      "seq": 0,
+      "start": null
+    },
+    "s5": {
+      "before": null,
+      "description": "Fechamento: o que já funciona, próximos passos, a voz de uma empreendedora e os QR codes.",
+      "start": "validacao"
+    }
+  },
+  "title": "Pitch Dona do Caixa"
+}

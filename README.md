@@ -7,6 +7,7 @@
 <a href="https://t.me/donadocaixa_hackathon_bot"><img src="https://img.shields.io/badge/Testar_o_bot-Telegram-f2552c?style=for-the-badge&logo=telegram&logoColor=white" alt="Testar o bot no Telegram" /></a>
 <a href="https://dona-do-caixa-front.onrender.com"><img src="https://img.shields.io/badge/Ver_o_painel-exemplo-f47aa6?style=for-the-badge" alt="Ver o painel de exemplo" /></a>
 <a href="https://dona-do-caixa.onrender.com/docs"><img src="https://img.shields.io/badge/API-docs-3a1a22?style=for-the-badge&logo=fastapi&logoColor=white" alt="Documentação da API" /></a>
+<a href="https://claude.ai/artifact/WEpd9uNPqhF5WuESpQkRCB#slide-07dc424b27e7"><img src="https://img.shields.io/badge/Ver_o_pitch-slides-ffe7d6?style=for-the-badge" alt="Ver a apresentação do pitch" /></a>
 
 <sub>Hackathon Conectadas 2026 · Desafio 1: Crédito · Equipe Hackathonas</sub>
 
