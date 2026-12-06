@@ -124,6 +124,16 @@ def boas_vindas(passos: str, funcoes: str, nome: str | None = None) -> str:
     return f"{oi}\n\n{funcoes}\n\nPara começar, são 3 passos:\n\n{passos}\n\nVamos pelo primeiro?"
 
 
+def boas_vindas_curta(nome: str | None = None) -> str:
+    """Legenda da imagem de boas-vindas (imagens/boas_vindas.png), que já mostra os 3 passos."""
+    oi = f"Prontinho, {nome}! 😊" if nome else "Prontinho! 😊"
+    return (
+        f"{oi} Esse é o seu caminho até o crédito certo.\n\n"
+        f"Vamos pelo primeiro passo? Toque em \"{BOTAO_BANCO}\".\n"
+        f"Para ler com calma tudo o que eu faço, toque em \"{BOTAO_AJUDA}\"."
+    )
+
+
 # Perguntas logo depois do aceite. Só perguntas que mudam o que o bot faz; dá para pular todas.
 BOTAO_PULAR_PERGUNTA = "Pular"
 

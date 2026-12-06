@@ -27,6 +27,7 @@ SEP = "|"
 COMANDOS = {"/das": textos.COMANDO_AVISO_DAS}
 # Acima disso, um botão por linha: no celular, rótulos longos lado a lado ficam cortados.
 MAX_LINHA = 30
+MAX_LEGENDA = 1024  # limite do Telegram para a legenda de uma foto
 
 
 def _teclado(resposta: Resposta) -> InlineKeyboardMarkup | None:
@@ -101,4 +102,12 @@ class CanalTelegram:
         except Exception:
             log.exception("Erro no núcleo")
             resposta = Resposta(textos.ERRO_GERAL)
-        await context.bot.send_message(chat_id, resposta.texto, reply_markup=_teclado(resposta))
+        teclado = _teclado(resposta)
+        if resposta.imagem:
+            if len(resposta.texto) <= MAX_LEGENDA:
+                with open(resposta.imagem, "rb") as foto:
+                    await context.bot.send_photo(chat_id, foto, caption=resposta.texto, reply_markup=teclado)
+                return
+            with open(resposta.imagem, "rb") as foto:  # legenda grande demais: foto e depois o texto
+                await context.bot.send_photo(chat_id, foto)
+        await context.bot.send_message(chat_id, resposta.texto, reply_markup=teclado)

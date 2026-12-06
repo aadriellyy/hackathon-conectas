@@ -3,14 +3,16 @@
 import json
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 import termos
 import textos
-from canal_telegram import COMANDOS, _teclado
+from canal_telegram import COMANDOS, MAX_LEGENDA, _teclado
 from ia import Extracao
-from nucleo import Entrada, Nucleo, Resposta, ler_nome
+import nucleo as nucleo_mod
+from nucleo import IMAGEM_BOAS_VINDAS, Entrada, Nucleo, Resposta, ler_nome
 from repositorio import RepositorioMemoria
 from tests.test_cnpj import DEMO, novo as novo_cnpj
 
@@ -34,7 +36,7 @@ def todos_os_textos() -> list[str]:
         *(textos.ola(textos.trilha(*s), textos.proximo_passo(*s))
           for s in [(False, 0, False), (True, 3, False), (True, 1, False), (True, 0, False), (True, 0, True)]),
         textos.mapa_credito(MAPA),
-        textos.pergunta_ramo("Joana"), textos.duvidas_fim("Joana"),
+        textos.pergunta_ramo("Joana"), textos.boas_vindas_curta("Joana"), textos.duvidas_fim("Joana"),
         *(textos.como_anotar(r) for r in textos.EXEMPLOS), *(textos.nao_entendi(r) for r in textos.EXEMPLOS),
     ]
     return fixos + gerados
@@ -388,9 +390,9 @@ def test_aceite_pergunta_nome_ramo_conta_e_cnpj():
     assert r.texto.endswith(textos.PERGUNTA_TEM_CNPJ)
     r = nucleo.responder(Entrada("1", textos.BOTAO_CNPJ_NAO_SEI))
     assert r.texto.startswith(textos.RESPOSTA_CNPJ["nao_sei"])  # "não sei" é acolhido, não é erro
-    assert textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco(None), "Joana") in r.texto
-    assert "Prontinho, Joana!" in r.texto
-    assert r.botoes[0] == textos.BOTAO_BANCO
+    assert r.texto.endswith(textos.boas_vindas_curta("Joana"))  # legenda curta: o resto está na imagem
+    assert r.imagem == IMAGEM_BOAS_VINDAS and r.imagem.exists()
+    assert r.botoes[0] == textos.BOTAO_BANCO and r.botoes[-1] == textos.BOTAO_AJUDA
     assert nucleo.perfil_inicial[uid] == {"ramo": "beleza", "conta": "mesma", "cnpj": "nao_sei"}
 
 
@@ -453,7 +455,7 @@ def test_da_para_pular_todas():
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     assert r.texto == textos.PERGUNTA_TEM_CNPJ
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
-    assert r.texto == textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco(None))
+    assert r.texto == textos.boas_vindas_curta(None)
     assert nucleo.perfil_inicial[repo.usuarias["1"]] == {}
     assert repo.situacao(repo.usuarias["1"])["nome"] is None
 
@@ -476,12 +478,24 @@ def test_quem_disse_que_nao_tem_cnpj_nao_e_perguntado_de_novo():
 
 # --- o que o bot faz, e o painel, logo de cara ---
 
-def test_boas_vindas_mostra_objetivo_funcoes_duvidas_e_painel():
+def test_boas_vindas_em_imagem_com_painel_e_ajuda():
+    nucleo, _, _ = recem_chegada(painel_url="http://painel/")
+    pular_ate_a_conta(nucleo)
+    nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    assert r.imagem == IMAGEM_BOAS_VINDAS
+    assert len(r.texto) <= MAX_LEGENDA  # cabe na legenda da foto
+    assert textos.BOTAO_PAINEL in r.botoes and textos.BOTAO_AJUDA in r.botoes
+
+
+def test_sem_imagem_volta_ao_texto_completo(monkeypatch):
+    monkeypatch.setattr(nucleo_mod, "IMAGEM_BOAS_VINDAS", Path("nao_existe.png"))
     nucleo, repo, _ = recem_chegada(painel_url="http://painel/")
     pular_ate_a_conta(nucleo)
     nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     uid = repo.usuarias["1"]
+    assert r.imagem is None
     assert "Meu objetivo:" in r.texto
     assert "o que é DAS?" in r.texto  # dá para tirar dúvidas no chat
     assert f"http://painel/?id={uid}" in r.texto  # e abrir o painel desde o começo

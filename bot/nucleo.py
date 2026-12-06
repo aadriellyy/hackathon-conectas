@@ -10,6 +10,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Callable
 
 import cnpj
@@ -37,6 +38,7 @@ class Resposta:
     botoes: list[str] = field(default_factory=list)  # o canal devolve o rótulo tocado como texto
     ref: str | None = None  # o canal devolve junto com o botão, para saber de qual resumo ele é
     espera_ela: bool = False  # pede que ela escreva ou fale: não leva botões de próximo passo
+    imagem: Path | None = None  # o canal manda como foto, com o texto de legenda
 
 
 @dataclass
@@ -112,6 +114,9 @@ RESPOSTAS_TEM_CNPJ = {
     textos.BOTAO_CNPJ_NAO_SEI.lower(): "nao_sei", "nao sei": "nao_sei",
 }
 
+
+# Os 3 passos e o que o bot faz, numa imagem no estilo do painel (gerada por imagens/gerar.py).
+IMAGEM_BOAS_VINDAS = Path(__file__).resolve().parent / "imagens" / "boas_vindas.png"
 
 BOTOES_DO_MENU = {b.lower() for b in [*textos.MENU, textos.BOTAO_AJUDA, textos.BOTAO_SEM_CNPJ]}
 
@@ -551,8 +556,13 @@ class Nucleo:
             perfil["cnpj"] = tem_cnpj
             antes = textos.RESPOSTA_CNPJ[tem_cnpj] + "\n\n"
         passos = textos.trilha(*self._situacao(usuaria_id))
+        botoes = self._proximos(usuaria_id) + [textos.BOTAO_AJUDA]
+        if IMAGEM_BOAS_VINDAS.exists():
+            # Imagem com tudo, legenda curta; o texto completo fica no "❓ Tudo o que eu faço".
+            legenda = antes + textos.boas_vindas_curta(self._nome(usuaria_id))
+            return Resposta(legenda, botoes, imagem=IMAGEM_BOAS_VINDAS)
         boas_vindas = textos.boas_vindas(passos, self._funcoes(usuaria_id), self._nome(usuaria_id))
-        return Resposta(antes + boas_vindas, self._proximos(usuaria_id))
+        return Resposta(antes + boas_vindas, botoes)
 
     # --- Créditos: o passo 3 ---
 

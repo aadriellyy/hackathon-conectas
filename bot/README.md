@@ -162,6 +162,11 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
 
   Mandar outra coisa ("oi", um valor, um botão do menu, "o que é DAS?") encerra as perguntas e segue a conversa.
   O ramo, a conta e o CNPJ ficam na memória do bot (`Nucleo.perfil_inicial`); guardar no banco pediria uma coluna nova (CONTRATO.md).
+- **Boas-vindas em imagem:** no fim das perguntas, o bot manda `imagens/boas_vindas.png` (os 3 passos e o que ele faz,
+  nas cores e letras do painel) com uma legenda curta e os botões. O texto completo continua em "❓ Tudo o que eu faço",
+  para quem usa leitor de tela. O núcleo só diz qual é a imagem (`Resposta.imagem`); o canal manda como foto.
+  Para mudar a imagem: edite `imagens/boas_vindas.html` e rode `.venv/Scripts/python imagens/gerar.py`
+  (usa o Edge ou o Chrome sem janela e as fontes do `painel/node_modules`). Sem o PNG, o bot volta ao texto.
 - **Painel à vista:** o link vem nas boas-vindas, no "Tudo o que eu faço" e depois de conectar o banco.
   Depois de anotar uma venda ou gasto, o bot diz "📊 Já aparece no seu painel." e traz o botão "📊 Ver meu painel".
 - **Tudo o que eu faço:** depois das perguntas (e quando ela escreve "ajuda", "o que você faz?" ou toca em
