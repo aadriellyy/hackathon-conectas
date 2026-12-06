@@ -54,7 +54,7 @@ ROTULOS_ANTIGOS = {"🗂️ responder dúvidas": BOTAO_DUVIDAS, "🏢 mandar meu
 # Mensagens que só abrem o menu (sem valor para anotar). Comparadas sem "?" e "!" no fim.
 PALAVRAS_MENU = {"oi", "oii", "oiii", "oie", "olá", "ola", "eai", "e aí", "e ai", "eae", "opa", "hey",
                  "tudo bem", "oi tudo bem", "oi, tudo bem", "tudo bom", "menu", "início", "inicio",
-                 "começar", "comecar", "voltar", "ajuda", "socorro", "bom dia", "boa tarde", "boa noite",
+                 "começar", "comecar", "voltar", "bom dia", "boa tarde", "boa noite",
                  "obrigada", "obrigado", "valeu", "ok obrigada"}
 
 
@@ -86,9 +86,35 @@ def proximo_passo(tem_extrato: bool, n_duvidas: int, tem_cnpj: bool) -> str:
 ANOTAR_A_QUALQUER_HORA = "E a qualquer hora você pode me contar uma venda ou um gasto, por escrito ou por áudio."
 
 
-def boas_vindas(passos: str) -> str:
-    return ("Eu te ajudo a provar quanto você ganha e a achar crédito barato, em 3 passos:\n\n"
-            f"{passos}\n\n{ANOTAR_A_QUALQUER_HORA}\n\nVamos começar pelo primeiro?")
+BOTAO_AJUDA = "❓ Tudo o que eu faço"
+# Pedidos de "o que você faz?": mostram o objetivo e todas as funções (não só o menu).
+PALAVRAS_AJUDA = {"ajuda", "socorro", "help", "o que você faz", "o que voce faz", "o que vc faz",
+                  "o que você sabe fazer", "o que voce sabe fazer", "como funciona", "como você funciona",
+                  "pra que serve", "para que serve", "tudo o que eu faço"}
+
+
+def o_que_eu_faco(link_painel: str | None) -> str:
+    """O objetivo e todas as funções do bot, de uma vez. Aparece no começo e quando ela pede ajuda."""
+    painel = "📊 Monto seu painel, com seus números e uma folha para levar ao banco (o dossiê)."
+    if link_painel:
+        painel += f"\n   Abra aqui: {link_painel}"
+    return (
+        "Meu objetivo: transformar o seu Pix em prova de renda e te mostrar o crédito barato "
+        "que cabe no seu bolso, sem cair em dívida cara.\n\n"
+        "O que eu faço:\n"
+        "🏦 Leio o extrato do seu banco, com a sua autorização, e calculo quanto você vendeu no ano.\n"
+        "📝 Anoto as vendas e os gastos que você me contar, por escrito ou por áudio.\n"
+        "🗂️ Separo o que é do negócio e o que é da casa. Quando fico em dúvida, te pergunto.\n"
+        "💳 Mostro créditos para mulheres que empreendem e testo se a parcela cabe no seu caixa.\n"
+        f"{painel}\n"
+        "❓ Explico palavras de dinheiro. É só perguntar, por exemplo: \"o que é DAS?\" ou \"o que é CET?\". "
+        "No painel também tem o botão \"? Ajuda\".\n\n"
+        "Para ver esta lista de novo, escreva \"ajuda\"."
+    )
+
+
+def boas_vindas(passos: str, funcoes: str) -> str:
+    return f"{funcoes}\n\nPara começar, são 3 passos:\n\n{passos}\n\nVamos pelo primeiro?"
 
 
 # Duas perguntas logo depois do aceite. Só perguntas que mudam o que o bot faz; dá para pular.

@@ -28,7 +28,8 @@ def todos_os_textos() -> list[str]:
         textos.oferta_duvidas(1), textos.oferta_duvidas(3), textos.progresso_semana(6, 480.0),
         textos.aviso_das(HOJE),
         *(textos.parcela_no_caixa({**parcela, "meses_que_cabe": n}, "Fampe Mulher") for n in (0, 10, 12)),
-        textos.boas_vindas(textos.trilha(False, 0, False)),
+        textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco("http://painel/?id=x")),
+        textos.o_que_eu_faco(None),
         *(textos.ola(textos.trilha(*s), textos.proximo_passo(*s))
           for s in [(False, 0, False), (True, 3, False), (True, 1, False), (True, 0, False), (True, 0, True)]),
         textos.mapa_credito(MAPA),
@@ -373,7 +374,7 @@ def test_aceite_pergunta_a_conta_e_depois_o_cnpj():
     assert r.texto.endswith(textos.PERGUNTA_TEM_CNPJ)
     r = nucleo.responder(Entrada("1", textos.BOTAO_CNPJ_NAO_SEI))
     assert r.texto.startswith(textos.RESPOSTA_CNPJ["nao_sei"])  # "não sei" é acolhido, não é erro
-    assert textos.boas_vindas(textos.trilha(False, 0, False)) in r.texto
+    assert textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco(None)) in r.texto
     assert r.botoes[0] == textos.BOTAO_BANCO
     assert nucleo.perfil_inicial[repo.usuarias["1"]] == {"conta": "mesma", "cnpj": "nao_sei"}
 
@@ -390,7 +391,7 @@ def test_da_para_pular_as_duas():
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     assert r.texto == textos.PERGUNTA_TEM_CNPJ
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
-    assert r.texto == textos.boas_vindas(textos.trilha(False, 0, False))
+    assert r.texto == textos.boas_vindas(textos.trilha(False, 0, False), textos.o_que_eu_faco(None))
     assert nucleo.perfil_inicial[repo.usuarias["1"]] == {}
 
 
@@ -407,3 +408,33 @@ def test_quem_disse_que_nao_tem_cnpj_nao_e_perguntado_de_novo():
     nucleo.responder(Entrada("1", textos.BOTAO_CNPJ_NAO))
     r = nucleo.responder(Entrada("1", textos.BOTAO_CREDITO))
     assert r.texto.startswith(textos.SEM_CNPJ)  # vai direto ao que dá para fazer sem CNPJ
+
+
+# --- o que o bot faz, logo de cara ---
+
+def test_boas_vindas_mostra_objetivo_funcoes_duvidas_e_painel():
+    repo = RepositorioMemoria()
+    nucleo = Nucleo(repo, hoje=lambda: HOJE, termos_ajuda={}, painel_url="http://painel/")
+    nucleo.responder(Entrada("1", "oi"))
+    nucleo.responder(Entrada("1", "aceito"))
+    nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
+    uid = repo.usuarias["1"]
+    assert r.texto.startswith("Meu objetivo:")
+    assert "o que é DAS?" in r.texto  # dá para tirar dúvidas no chat
+    assert f"http://painel/?id={uid}" in r.texto  # e abrir o painel desde o começo
+    assert textos.trilha(False, 0, False) in r.texto
+    assert textos.BOTAO_PAINEL in r.botoes
+
+
+@pytest.mark.parametrize("mensagem", ["ajuda", "o que você faz?", "Como funciona?", textos.BOTAO_AJUDA])
+def test_ajuda_mostra_tudo_o_que_o_bot_faz(mensagem):
+    nucleo, _ = pronta()
+    r = nucleo.responder(Entrada("1", mensagem))
+    assert r.texto == textos.o_que_eu_faco(None)
+    assert r.botoes  # e não termina sem saída
+
+
+def test_menu_tem_o_botao_de_ajuda():
+    nucleo, _ = pronta()
+    assert nucleo.responder(Entrada("1", "oi")).botoes[-1] == textos.BOTAO_AJUDA

@@ -143,6 +143,9 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   só com botões e com "Pular". Cada resposta tem um acolhimento ("Não sei" explica o que é MEI, sem tratar como erro).
   Quem diz que não tem CNPJ não é perguntada de novo no passo 3. Mandar outra coisa encerra as perguntas.
   As respostas ficam na memória do bot (`Nucleo.perfil_inicial`); guardar no banco pediria uma coluna nova (CONTRATO.md).
+- **Tudo o que eu faço:** depois das duas perguntas (e quando ela escreve "ajuda", "o que você faz?" ou toca em
+  "❓ Tudo o que eu faço", fixo no menu), o bot diz o objetivo e todas as funções: banco, anotar, separar, créditos,
+  painel (com o link, desde o primeiro dia) e tirar dúvidas de palavras ("o que é DAS?") no chat ou no "? Ajuda" do painel.
 - **Trilha de 3 passos** (`/start`, "oi", "eai", "menu", "tudo bem?"...): 1. conectar o banco e ver quanto vendeu;
   2. separar negócio e casa; 3. ver os créditos. O que ela já fez ganha ✅, e o bot diz qual é o próximo passo.
   O estado vem do banco (`repositorio.situacao`: tem extrato do Open Finance? tem CNPJ?) e das dúvidas pendentes.

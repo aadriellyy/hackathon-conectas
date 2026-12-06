@@ -180,9 +180,15 @@ class Nucleo:
             botoes.append(textos.BOTAO_DUVIDAS)
         botoes.append(textos.BOTAO_CREDITO)
         botoes.append(textos.BOTAO_ANOTAR)
-        if self.painel_url and tem_extrato:
+        if self.painel_url:
             botoes.append(textos.BOTAO_PAINEL)
-        return botoes[:4]
+        return botoes[:5]
+
+    def _funcoes(self, usuaria_id: str) -> str:
+        return textos.o_que_eu_faco(self._link(usuaria_id))
+
+    def _link(self, usuaria_id: str) -> str | None:
+        return f"{self.painel_url}/?id={usuaria_id}" if self.painel_url else None
 
     def _texto_proximo(self, usuaria_id: str) -> str:
         return textos.proximo_passo(*self._situacao(usuaria_id))
@@ -243,6 +249,8 @@ class Nucleo:
                 return self._cnpj(usuaria_id, numero_cnpj)
             if not texto or texto.rstrip("?! ") in textos.PALAVRAS_MENU:  # /start, "oi", "eai", "menu"
                 return self._menu(usuaria_id)
+            if texto == textos.BOTAO_AJUDA.lower() or texto.rstrip("?! ") in textos.PALAVRAS_AJUDA:
+                return Resposta(self._funcoes(usuaria_id))
             if usuaria_id in self.perguntando_valor:
                 resposta = self._valor_desejado(usuaria_id, texto)
                 if resposta:
@@ -363,7 +371,7 @@ class Nucleo:
     def _menu(self, usuaria_id: str) -> Resposta:
         situacao = self._situacao(usuaria_id)
         texto = textos.ola(textos.trilha(*situacao), textos.proximo_passo(*situacao))
-        return Resposta(texto, self._proximos(usuaria_id))
+        return Resposta(texto, self._proximos(usuaria_id) + [textos.BOTAO_AJUDA])
 
     # --- As duas perguntas depois do aceite ---
 
@@ -393,7 +401,7 @@ class Nucleo:
             perfil["cnpj"] = tem_cnpj
             antes = textos.RESPOSTA_CNPJ[tem_cnpj] + "\n\n"
         passos = textos.trilha(*self._situacao(usuaria_id))
-        return Resposta(antes + textos.boas_vindas(passos), self._proximos(usuaria_id))
+        return Resposta(antes + textos.boas_vindas(passos, self._funcoes(usuaria_id)), self._proximos(usuaria_id))
 
     # --- Créditos: o passo 3 ---
 
