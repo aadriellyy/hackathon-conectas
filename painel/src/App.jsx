@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { usandoExemplo, carregarPainel, reais, reaisInteiro, nomeMes, nomeMesCompleto, vendasDeclaradas } from './dados.js'
 import { useContagem } from './animacao.js'
 import { Oculto, SeloOrigem, Secao } from './pecas.jsx'
@@ -7,9 +7,20 @@ import { Acessibilidade } from './acessibilidade/Acessibilidade.jsx'
 import { Dossie } from './dossie/Dossie.jsx'
 import { TermoAjuda } from './ajuda/Ajuda.jsx'
 
+// Link da conversa com o bot (ex.: https://t.me/NomeDoBot), para o botão "Voltar para o Zap".
+const URL_BOT = import.meta.env.VITE_BOT_URL
+// Depois de abrir, só busca de novo se passou esse tempo (evita buscar a cada troca rápida de aba).
+const INTERVALO_MINIMO_MS = 5000
+// Com a aba aberta e visível (ex.: painel ao lado do Zap), busca de novo sozinho a cada 20 s.
+const PERIODO_MS = 20000
+
 export default function App() {
   const [painel, setPainel] = useState(null)
   const [erro, setErro] = useState(null)
+  const [demorando, setDemorando] = useState(false)
+  const [atualizado, setAtualizado] = useState(false)
+  const painelAtual = useRef(null)
+  painelAtual.current = painel
   const [tela, setTela] = useState(() => (window.location.hash === '#dossie' ? 'dossie' : 'painel'))
 
   // #dossie no endereço abre o dossiê; o "voltar" do navegador volta ao painel
@@ -19,22 +30,87 @@ export default function App() {
     return () => window.removeEventListener('hashchange', aoMudar)
   }, [])
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
+    setErro(null)
+    setDemorando(false)
+    const lento = setTimeout(() => setDemorando(true), 6000)
     carregarPainel()
       .then(setPainel)
-      .catch((e) => setErro(e.message))
+      .catch(setErro)
+      .finally(() => clearTimeout(lento))
   }, [])
 
-  if (erro) return <Aviso texto={`Não deu para abrir o painel agora. (${erro})`} />
-  if (!painel) return <Aviso texto="Abrindo o seu painel..." />
+  useEffect(carregar, [carregar])
+
+  // Quando ela volta para a aba (por exemplo, depois de responder as dúvidas no Zap)
+  // e a cada 20 s com a aba visível, busca de novo em silêncio. Se mudou algo, troca os dados e avisa. Se falhar, fica o que já estava.
+  const temPainel = painel !== null
+  useEffect(() => {
+    if (!temPainel || usandoExemplo()) return
+    let ultima = Date.now()
+    let buscando = false
+    let apagarAviso
+    const atualizar = () => {
+      if (document.visibilityState !== 'visible' || buscando || Date.now() - ultima < INTERVALO_MINIMO_MS) return
+      buscando = true
+      carregarPainel()
+        .then((novo) => {
+          ultima = Date.now()
+          if (JSON.stringify(novo) === JSON.stringify(painelAtual.current)) return
+          setPainel(novo)
+          setAtualizado(true)
+          clearTimeout(apagarAviso)
+          apagarAviso = setTimeout(() => setAtualizado(false), 4000)
+        })
+        .catch(() => {})
+        .finally(() => {
+          buscando = false
+        })
+    }
+    document.addEventListener('visibilitychange', atualizar)
+    window.addEventListener('focus', atualizar)
+    const periodico = setInterval(atualizar, PERIODO_MS)
+    return () => {
+      clearInterval(periodico)
+      document.removeEventListener('visibilitychange', atualizar)
+      window.removeEventListener('focus', atualizar)
+      clearTimeout(apagarAviso)
+    }
+  }, [temPainel])
+
+  if (erro) return <ErroAoAbrir erro={erro} tentarDeNovo={carregar} />
+  if (!painel)
+    return (
+      <Aviso
+        texto="Abrindo o seu painel..."
+        extra={demorando && 'Está demorando um pouco mais que o normal. Pode esperar, já vai abrir.'}
+      />
+    )
 
   const { usuaria, resumo, meses, parcela, mapa, lancamentos } = painel
   const programaParcela = mapa.find((p) => p.programa_id === parcela?.programa_id)
 
-  if (tela === 'dossie') return <Dossie painel={painel} />
+  const avisoAtualizado = (
+    <p className={atualizado ? 'atualizado atualizado--visivel' : 'atualizado'} role="status">
+      {atualizado && (
+        <>
+          <span aria-hidden="true">✨ </span>Painel atualizado com o que você contou no Zap
+        </>
+      )}
+    </p>
+  )
+
+  if (tela === 'dossie')
+    return (
+      <>
+        <Dossie painel={painel} />
+        {avisoAtualizado}
+      </>
+    )
 
   return (
     <>
+      {avisoAtualizado}
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -59,12 +135,55 @@ export default function App() {
   )
 }
 
-function Aviso({ texto }) {
+function Aviso({ texto, extra }) {
   return (
     <main className="pagina">
-      <p className="aviso" role="status">
-        {texto}
-      </p>
+      <div className="aviso" role="status">
+        <p>{texto}</p>
+        {extra && <p className="aviso__extra">{extra}</p>}
+      </div>
+    </main>
+  )
+}
+
+/* Erro ao abrir: mensagem para ela, sem termo técnico, e um jeito de tentar de novo. */
+const MENSAGENS_DE_ERRO = {
+  link: {
+    titulo: 'Não achamos o seu painel',
+    texto: 'O link pode ter vindo incompleto. Abra de novo pelo link que o Zap mandou.',
+  },
+  rede: {
+    titulo: 'Não deu para abrir agora',
+    texto: 'Pode ser a internet ou o nosso sistema, que está fora do ar. Tenta de novo daqui a pouco?',
+  },
+  servidor: {
+    titulo: 'Não deu para abrir agora',
+    texto: 'Nosso sistema teve um problema. Não foi nada que você fez. Tenta de novo daqui a pouco?',
+  },
+}
+
+function ErroAoAbrir({ erro, tentarDeNovo }) {
+  const m = MENSAGENS_DE_ERRO[erro.tipo] || MENSAGENS_DE_ERRO.servidor
+  return (
+    <main className="pagina">
+      <div className="erro-abrir" role="alert">
+        <h1 className="erro-abrir__titulo">{m.titulo}</h1>
+        <p>{m.texto}</p>
+        <div className="erro-abrir__acoes">
+          <button type="button" className="botao-dossie" onClick={tentarDeNovo}>
+            Tentar de novo
+          </button>
+          {URL_BOT && (
+            <a className="erro-abrir__zap" href={URL_BOT} target="_blank" rel="noreferrer">
+              Voltar para o Zap
+            </a>
+          )}
+        </div>
+        <details className="erro-abrir__detalhe">
+          <summary>Detalhe técnico</summary>
+          <p>{erro.message || String(erro)}</p>
+        </details>
+      </div>
     </main>
   )
 }
