@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  Banner do README (banner.png, 1280x440), no estilo do painel (painel/src/estilo.css).
+  Para gerar de novo (precisa do `npm install` no painel/):
+    python docs/imagens/gerar.py
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Bricolage'; font-weight: 200 800;
+    src: url('../../painel/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Jakarta'; font-weight: 500;
+    src: url('../../painel/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Jakarta'; font-weight: 700;
+    src: url('../../painel/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Caveat'; font-weight: 600;
+    src: url('../../painel/node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2') format('woff2'); }
+  html, body { margin: 0; }
+  body { width: 1280px; height: 440px; overflow: hidden; position: relative; background: #fff6ec;
+    color: #3a1a22; font-family: 'Jakarta', sans-serif; }
+  .texto { position: absolute; left: 80px; top: 74px; }
+  h1 { margin: 0; font-family: 'Bricolage'; font-weight: 800; font-size: 124px; line-height: .86;
+    letter-spacing: -.035em; text-transform: uppercase; color: #f2552c; }
+  .mao { margin: 12px 0 0 8px; font-family: 'Caveat'; font-weight: 600; font-size: 58px; color: #f47aa6;
+    transform: rotate(-3deg); transform-origin: left; }
+  .sub { margin: 18px 0 0; font-size: 25px; font-weight: 500; max-width: 640px; line-height: 1.35; color: #7a5a5f; }
+  .sub b { color: #3a1a22; font-weight: 700; }
+  .marca { position: absolute; right: 90px; top: 70px; width: 300px; height: 300px; border-radius: 50%;
+    background: #f2552c; display: grid; place-items: center; box-shadow: 0 18px 40px rgba(242,85,44,.25); }
+  .marca svg.balao { width: 205px; margin-top: 6px; }
+  .brilho { position: absolute; fill: #f47aa6; }
+  .b1 { width: 70px; right: 96px; top: 76px; }
+  .b2 { width: 44px; right: 420px; top: 300px; fill: #ffd0b0; }
+  .b3 { width: 34px; right: 470px; top: 60px; fill: #f2552c; }
+  .faixa { position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+    background: linear-gradient(90deg, #f2552c 0 25%, #f47aa6 25% 50%, #ffd0b0 50% 75%, #ffd6e3 75%); }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute"><defs><g id="br">
+    <rect x="46" y="6" width="8" height="44" rx="4" /><rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(45 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(90 50 50)" /><rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(135 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(180 50 50)" /><rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(225 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(270 50 50)" /><rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(315 50 50)" />
+  </g></defs></svg>
+
+  <div class="texto">
+    <h1>Caixa<br />no Zap</h1>
+    <p class="mao">do extrato ao crédito certo</p>
+  </div>
+
+  <div class="marca">
+    <svg class="balao" viewBox="0 0 200 200" aria-hidden="true">
+      <path d="M100 22c46 0 80 30 80 70s-34 70-80 70c-10 0-20-1-29-4l-37 18 10-34C27 130 20 112 20 92c0-40 34-70 80-70z" fill="#fff6ec" />
+      <text x="100" y="118" text-anchor="middle" font-family="Bricolage" font-weight="800" font-size="66" fill="#f2552c">R$</text>
+    </svg>
+  </div>
+  <svg class="brilho b1" viewBox="0 0 100 100"><use href="#br" /></svg>
+  <svg class="brilho b2" viewBox="0 0 100 100"><use href="#br" /></svg>
+  <svg class="brilho b3" viewBox="0 0 100 100"><use href="#br" /></svg>
+  <div class="faixa"></div>
+</body>
+</html>

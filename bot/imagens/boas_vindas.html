@@ -1,0 +1,134 @@
+<!doctype html>
+<!--
+  Fonte da imagem de boas-vindas do bot (boas_vindas.png), no estilo do painel (painel/src/estilo.css).
+  Para gerar de novo (precisa do `npm install` no painel/, por causa das fontes):
+    bot/.venv/Scripts/python bot/imagens/gerar.py
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Bricolage'; font-weight: 200 800;
+    src: url('../../painel/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Jakarta'; font-weight: 500;
+    src: url('../../painel/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Jakarta'; font-weight: 700;
+    src: url('../../painel/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Caveat'; font-weight: 600;
+    src: url('../../painel/node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2') format('woff2'); }
+
+  :root {
+    --laranja: #f2552c; --rosa: #f47aa6; --rosa-claro: #ffd6e3; --pessego: #ffd0b0;
+    --pessego-claro: #ffe7d6; --creme: #fff6ec; --branco: #fff; --tinta: #3a1a22;
+    --tinta-suave: #7a5a5f; --verde: #1d8251; --verde-suave: #e3f5ea;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 1080px; height: 1350px; overflow: hidden; position: relative;
+    background: var(--creme); color: var(--tinta);
+    font-family: 'Jakarta', 'Segoe UI', sans-serif; padding: 70px 72px;
+  }
+  .emoji { font-family: 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+  .logo { font-family: 'Bricolage'; font-weight: 800; font-size: 30px; line-height: .9;
+    text-transform: uppercase; color: var(--laranja); letter-spacing: -.02em; }
+  h1 { font-family: 'Bricolage'; font-weight: 800; font-size: 104px; line-height: .88;
+    letter-spacing: -.035em; text-transform: uppercase; color: var(--laranja); margin: 46px 0 0; }
+  .mao { font-family: 'Caveat'; font-weight: 600; color: var(--rosa); font-size: 64px;
+    transform: rotate(-4deg); transform-origin: left; margin: 14px 0 0 6px; }
+  .brilho { position: absolute; color: var(--rosa); }
+  .brilho--a { width: 120px; top: 64px; right: 80px; }
+  .brilho--b { width: 60px; top: 230px; right: 210px; color: var(--pessego); }
+
+  .passos { list-style: none; padding: 0; margin: 40px 0 0; display: grid; gap: 18px; }
+  .passo { display: flex; align-items: center; gap: 26px; border-radius: 28px; padding: 26px 30px; }
+  .passo--1 { background: var(--pessego); }
+  .passo--2 { background: var(--rosa-claro); }
+  .passo--3 { background: var(--rosa); color: var(--branco); }
+  .num { flex: none; width: 82px; height: 82px; border-radius: 50%; background: var(--branco);
+    color: var(--laranja); display: grid; place-items: center;
+    font-family: 'Bricolage'; font-weight: 800; font-size: 46px; }
+  .passo h2 { margin: 0; font-family: 'Bricolage'; font-weight: 800; font-size: 40px; line-height: 1.05;
+    letter-spacing: -.01em; }
+  .passo p { margin: 6px 0 0; font-size: 26px; font-weight: 500; line-height: 1.3; }
+  .passo--3 p { color: #fff; }
+
+  .sempre { margin-top: 30px; background: var(--branco); border-radius: 28px; padding: 26px 30px;
+    box-shadow: 0 2px 4px rgba(58,26,34,.04), 0 10px 30px rgba(242,85,44,.08); }
+  .sempre h3 { margin: 0 0 12px; font-family: 'Caveat'; font-weight: 600; font-size: 46px; color: var(--laranja); }
+  .sempre ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .sempre li { font-size: 27px; font-weight: 500; line-height: 1.3; }
+  .sempre b { font-weight: 700; }
+
+  .rodape { margin-top: 34px; display: flex; gap: 14px;
+    flex-wrap: wrap; }
+  .pilula { border-radius: 999px; padding: 12px 22px; font-size: 22px; font-weight: 700; }
+  .pilula--verde { background: var(--verde-suave); color: var(--verde); }
+  .pilula--pessego { background: var(--pessego-claro); color: var(--tinta); }
+</style>
+</head>
+<body>
+  <svg class="brilho brilho--a" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" id="brilho">
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(0 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(45 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(90 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(135 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(180 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(225 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(270 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(315 50 50)" />
+  </svg>
+  <svg class="brilho brilho--b" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(0 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(45 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(90 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(135 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(180 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(225 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(270 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(315 50 50)" />
+  </svg>
+
+  <div class="logo">caixa<br />no zap</div>
+  <h1>Seu caixa<br />em 3 passos</h1>
+  <p class="mao">do extrato ao crédito certo</p>
+
+  <ol class="passos">
+    <li class="passo passo--1">
+      <span class="num">1</span>
+      <div>
+        <h2>Conecte seu banco</h2>
+        <p>Leio Pix, contas e cartão e somo suas vendas do ano.</p>
+      </div>
+    </li>
+    <li class="passo passo--2">
+      <span class="num">2</span>
+      <div>
+        <h2>Separe negócio e casa</h2>
+        <p>Só pergunto o que eu não souber. Um toque e pronto.</p>
+      </div>
+    </li>
+    <li class="passo passo--3">
+      <span class="num">3</span>
+      <div>
+        <h2>Veja os créditos para mulheres</h2>
+        <p>E testo se a parcela cabe no seu caixa, mês a mês.</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="sempre">
+    <h3>e a qualquer hora:</h3>
+    <ul>
+      <li><span class="emoji">📝</span> <b>Anote vendas e gastos</b> por escrito ou por áudio</li>
+      <li><span class="emoji">📊</span> <b>Veja seu painel</b> e a folha com sua renda para o banco</li>
+      <li><span class="emoji">❓</span> <b>Pergunte palavras de dinheiro:</b> "o que é DAS?"</li>
+    </ul>
+  </div>
+
+  <div class="rodape">
+    <span class="pilula pilula--verde">Não sou banco nem cobrança</span>
+    <span class="pilula pilula--pessego"><span class="emoji">🔒</span> Nunca peço senha</span>
+  </div>
+</body>
+</html>

@@ -74,7 +74,10 @@ def test_tres_perguntas_pelos_botoes_e_banco_atualizado():
     assert "Pergunta 3 de 3:\nPix de R$ 120,00 enviado para pessoa_1 em 24/12." in r3.texto
 
     r4 = nucleo.responder(Entrada("1", textos.BOTAO_CASA, ref=r3.ref))
-    assert textos.DUVIDAS_FIM in r4.texto and not r4.botoes
+    assert textos.DUVIDAS_FIM in r4.texto
+    # Nunca termina sem saída: aponta o próximo passo e traz o botão dele.
+    assert textos.proximo_passo(True, 0, False) in r4.texto
+    assert r4.botoes[0] == textos.BOTAO_CREDITO
     assert estado(repo) == {"a": ("casa", "confirmado"), "b": ("negocio", "confirmado"),
                             "c": ("negocio", "confirmado"), "d": ("negocio", "confirmado")}
 
@@ -173,9 +176,8 @@ def test_sem_duvidas():
 def test_start_oferece_as_perguntas():
     nucleo, _ = joana()
     r = nucleo.responder(Entrada("1", None))  # /start
-    assert r.texto.startswith(textos.OLA)
-    assert textos.perguntas_rapidas(3) in r.texto
-    assert r.botoes == textos.MENU
+    assert "(3 Pix esperando você)" in r.texto
+    assert textos.BOTAO_DUVIDAS in r.botoes
     assert nucleo.responder(Entrada("1", textos.BOTAO_DUVIDAS)).texto.startswith("Pergunta 1 de 3:")
     assert nucleo.responder(Entrada("1", textos.BOTAO_RESPONDER)).texto.startswith("Pergunta 1 de 3:")
 

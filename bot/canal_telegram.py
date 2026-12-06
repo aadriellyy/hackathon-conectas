@@ -27,6 +27,7 @@ SEP = "|"
 COMANDOS = {"/das": textos.COMANDO_AVISO_DAS}
 # Acima disso, um botão por linha: no celular, rótulos longos lado a lado ficam cortados.
 MAX_LINHA = 30
+MAX_LEGENDA = 1024  # limite do Telegram para a legenda de uma foto
 
 
 def _teclado(resposta: Resposta) -> InlineKeyboardMarkup | None:
@@ -72,8 +73,14 @@ class CanalTelegram:
 
         texto = msg.text
         if texto and texto.startswith("/"):
-            # "/das@CaixaNoZapBot" também conta; /start e outros comandos chegam vazios.
-            texto = COMANDOS.get(texto.split()[0].split("@")[0].lower())
+            comando, *resto = texto.split()
+            comando = comando.split("@")[0].lower()
+            if comando == "/start" and resto and resto[0].startswith(textos.PREFIXO_CORRIGIR):
+                # Link do painel (t.me/<bot>?start=corrigir_<id>): o núcleo recebe "corrigir_<id>".
+                texto = resto[0]
+            else:
+                # "/das@CaixaNoZapBot" também conta; /start e outros comandos chegam vazios.
+                texto = COMANDOS.get(comando)
         entrada = Entrada(contato=str(update.effective_chat.id), texto=texto, audio=audio)
         await self._responder(update, context, entrada)
 
@@ -95,4 +102,12 @@ class CanalTelegram:
         except Exception:
             log.exception("Erro no núcleo")
             resposta = Resposta(textos.ERRO_GERAL)
-        await context.bot.send_message(chat_id, resposta.texto, reply_markup=_teclado(resposta))
+        teclado = _teclado(resposta)
+        if resposta.imagem:
+            if len(resposta.texto) <= MAX_LEGENDA:
+                with open(resposta.imagem, "rb") as foto:
+                    await context.bot.send_photo(chat_id, foto, caption=resposta.texto, reply_markup=teclado)
+                return
+            with open(resposta.imagem, "rb") as foto:  # legenda grande demais: foto e depois o texto
+                await context.bot.send_photo(chat_id, foto)
+        await context.bot.send_message(chat_id, resposta.texto, reply_markup=teclado)

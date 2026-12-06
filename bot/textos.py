@@ -26,13 +26,18 @@ CONSENTIMENTO = (
     "Eu sou o Caixa no Zap, um assistente automático (um robô, não uma pessoa). "
     "Estou aqui para te ajudar a organizar o caixa do seu negócio "
     "e a mostrar para o banco que você é boa pagadora.\n\n"
+    "Não sou do banco e não sou cobrança: não vou te cobrar conta nem te vender empréstimo. "
+    "Eu trabalho para você, no seu tempo.\n\n"
     "Antes de começar, é importante você saber:\n"
     "• Eu guardo o que você me contar sobre vendas e gastos.\n"
+    "• Se você me disser como quer ser chamada, guardo só esse nome (pode ser um apelido).\n"
     "• Não guardo o nome dos seus clientes.\n"
     "• Se você me mandar seu CNPJ, eu guardo o número e confiro na Receita "
     "por um serviço público na internet (BrasilAPI).\n"
-    "• Para entender seus áudios e mensagens, uso uma IA do Google. "
-    "Nesta versão de teste, o Google pode usar o que você manda para melhorar a IA dele.\n"
+    "• Para entender seus áudios e mensagens, uso uma IA do Google, no plano em que o Google "
+    "não usa o que você manda para treinar a IA dele.\n"
+    "  (Atenção: esta é uma versão de teste, que ainda usa o plano gratuito. Nele, o Google pode usar "
+    "o que você manda para melhorar a IA dele. Por isso, use só dados de exemplo.)\n"
     "• Seus dados não são vendidos.\n"
     f"• Para apagar tudo, é só escrever: {COMANDO_APAGAR}\n\n"
     "⚠️ Eu nunca peço senha, código do banco ou código que chega por SMS. "
@@ -40,43 +45,261 @@ CONSENTIMENTO = (
     f"Se estiver tudo bem para você, toque em \"{BOTAO_ACEITO}\" ou escreva aceito."
 )
 
-# Apresentação (/start e logo depois do aceite): o que o bot faz, em 3 linhas.
-APRESENTACAO = (
-    "• Anoto suas vendas e gastos, por escrito ou por áudio.\n"
-    "• Separo o que é do negócio e o que é da casa.\n"
-    "• Monto sua prova de renda e mostro programas de crédito para mulheres que empreendem."
-)
-
-BOAS_VINDAS = "Que bom que você topou! 😊 Olha como eu posso te ajudar:\n" + APRESENTACAO + "\n\nPor onde quer começar?"
-
-OLA = "Oi, que bom te ver! 😊 Olha como eu posso te ajudar:\n" + APRESENTACAO + "\n\nPor onde quer começar?"
-
 # Botões do menu. O canal devolve o rótulo como texto, como nos outros botões.
-BOTAO_ANOTAR = "📝 Anotar venda ou gasto"
-BOTAO_DUVIDAS = "🗂️ Responder dúvidas"
-BOTAO_CNPJ = "🏢 Mandar meu CNPJ"
+# Cada rótulo diz o que ela ganha, não o que o sistema faz.
 BOTAO_BANCO = "🏦 Conectar meu banco"
+BOTAO_DUVIDAS = "🗂️ Separar negócio e casa"
+BOTAO_CREDITO = "💳 Ver créditos para mim"
+BOTAO_ANOTAR = "📝 Anotar venda ou gasto"
 BOTAO_PAINEL = "📊 Ver meu painel"
-MENU = [BOTAO_BANCO, BOTAO_ANOTAR, BOTAO_DUVIDAS, BOTAO_CNPJ, BOTAO_PAINEL]
-# Mensagens que só abrem o menu (sem valor para anotar).
-PALAVRAS_MENU = {"oi", "olá", "ola", "oie", "menu", "início", "inicio", "começar", "comecar",
-                 "bom dia", "boa tarde", "boa noite"}
+BOTAO_SEM_CNPJ = "Não tenho CNPJ"
+MENU = [BOTAO_BANCO, BOTAO_DUVIDAS, BOTAO_CREDITO, BOTAO_ANOTAR, BOTAO_PAINEL]
+# Rótulos antigos: botões que já estão na conversa dela continuam funcionando.
+ROTULOS_ANTIGOS = {"🗂️ responder dúvidas": BOTAO_DUVIDAS, "🏢 mandar meu cnpj": BOTAO_CREDITO}
+# Mensagens que só abrem o menu (sem valor para anotar). Comparadas sem "?" e "!" no fim.
+PALAVRAS_MENU = {"oi", "oii", "oiii", "oie", "olá", "ola", "eai", "e aí", "e ai", "eae", "opa", "hey",
+                 "tudo bem", "oi tudo bem", "oi, tudo bem", "tudo bom", "menu", "início", "inicio",
+                 "começar", "comecar", "voltar", "bom dia", "boa tarde", "boa noite",
+                 "obrigada", "obrigado", "valeu", "ok obrigada"}
 
-COMO_ANOTAR = (
-    "Me conta como foi, do seu jeito: pode escrever ou mandar áudio.\n"
-    "Por exemplo: \"vendi 3 bolos, 60 no Pix\" ou \"comprei 40 de farinha\"."
+
+def trilha(tem_extrato: bool, n_duvidas: int, tem_cnpj: bool) -> str:
+    """Os 3 passos, com ✅ no que ela já fez. É o que dá o caminho da conversa."""
+    feito = lambda f: "✅" if f else "▫️"
+    separar = "Separar o que foi do negócio e o que foi da casa"
+    if n_duvidas:
+        separar += f" ({n_duvidas} Pix esperando você)"
+    return (
+        f"{feito(tem_extrato)} 1. Ver quanto você vendeu no ano, pelo extrato do banco\n"
+        f"{feito(tem_extrato and not n_duvidas)} 2. {separar}\n"
+        f"{feito(tem_cnpj)} 3. Ver os créditos para mulheres que cabem no seu bolso"
+    )
+
+
+def proximo_passo(tem_extrato: bool, n_duvidas: int, tem_cnpj: bool) -> str:
+    if not tem_extrato:
+        return "Próximo passo: conectar seu banco, para eu ver quanto você vendeu."
+    if n_duvidas:
+        um = n_duvidas == 1
+        return (f"Próximo passo: separar {n_duvidas} Pix que eu não sei se "
+                f"{'foi' if um else 'foram'} do negócio ou da casa.")
+    if not tem_cnpj:
+        return "Próximo passo: ver os créditos para mulheres que você pode pedir."
+    return "Você fez os 3 passos! ✅ Seu painel e sua prova de renda estão prontos."
+
+
+ANOTAR_A_QUALQUER_HORA = "E a qualquer hora você pode me contar uma venda ou um gasto, por escrito ou por áudio."
+
+
+BOTAO_AJUDA = "❓ Tudo o que eu faço"
+# Pedidos de "o que você faz?": mostram o objetivo e todas as funções (não só o menu).
+PALAVRAS_AJUDA = {"ajuda", "socorro", "help", "o que você faz", "o que voce faz", "o que vc faz",
+                  "o que você sabe fazer", "o que voce sabe fazer", "como funciona", "como você funciona",
+                  "pra que serve", "para que serve", "tudo o que eu faço"}
+
+
+def o_que_eu_faco(link_painel: str | None) -> str:
+    """O objetivo e todas as funções do bot, de uma vez. Aparece no começo e quando ela pede ajuda."""
+    painel = "📊 Monto seu painel, com seus números e uma folha para levar ao banco (o dossiê)."
+    if link_painel:
+        painel += f"\n   Abra aqui: {link_painel}"
+    return (
+        "Meu objetivo: transformar o seu extrato do banco e o que você me conta em prova de renda, "
+        "e te mostrar o crédito barato que cabe no seu bolso, sem cair em dívida cara.\n\n"
+        "O que eu faço:\n"
+        "🏦 Leio o extrato do seu banco, com a sua autorização: Pix, contas pagas e cartão de crédito. "
+        "Com isso, calculo quanto você vendeu no ano.\n"
+        "📝 Anoto as vendas e os gastos que você me contar, por escrito ou por áudio.\n"
+        "🗂️ Separo o que é do negócio e o que é da casa. Quando fico em dúvida, te pergunto.\n"
+        "💳 Mostro créditos para mulheres que empreendem e testo se a parcela cabe no seu caixa.\n"
+        f"{painel}\n"
+        "❓ Explico palavras de dinheiro. É só perguntar, por exemplo: \"o que é DAS?\" ou \"o que é CET?\". "
+        "No painel também tem o botão \"? Ajuda\".\n\n"
+        "Para ver esta lista de novo, escreva \"ajuda\". "
+        f"Para entender por que isso te ajuda, toque em \"{BOTAO_POR_QUE}\"."
+    )
+
+
+# "Por que isso me ajuda?": letramento em pedaços pequenos. Uma resposta curta e um assunto por vez.
+BOTAO_POR_QUE = "💡 Por que isso me ajuda?"
+BOTAO_TEMA_PAINEL = "📊 O que o painel mostra"
+BOTAO_TEMA_ANOTAR = "📝 Por que anotar"
+BOTAO_TEMA_SEPARAR = "🗂️ Por que separar casa"
+BOTAO_TEMA_CREDITO = "💳 Crédito barato x caro"
+TEMAS_POR_QUE = [BOTAO_TEMA_PAINEL, BOTAO_TEMA_ANOTAR, BOTAO_TEMA_SEPARAR, BOTAO_TEMA_CREDITO]
+PALAVRAS_POR_QUE = {"por que", "porque", "por quê", "pq", "pra que", "pra quê", "por que isso me ajuda",
+                    "por que isso é importante", "por que é importante", "isso me ajuda", "isso ajuda",
+                    "por que eu usaria", "por que usar", "pra que isso"}
+
+POR_QUE = (
+    "💡 Por que isso te ajuda?\n\n"
+    "Quem trabalha por conta própria não tem holerite. Aí o banco não sabe quanto você ganha "
+    "e oferece crédito caro, ou nem oferece.\n\n"
+    "Eu junto o seu extrato e o que você me conta e transformo em prova de renda. "
+    "Com ela, fica mais fácil chegar ao crédito barato e fugir dos juros do cartão e do cheque especial.\n\n"
+    "E no caminho você enxerga o seu caixa: quanto entra, quanto sai e quanto sobra.\n\n"
+    "Quer entender melhor? Escolha um assunto:"
 )
+
+TEMA_PAINEL = (
+    "📊 No seu painel você vê:\n"
+    "• quanto vendeu nos últimos 12 meses, mês a mês;\n"
+    "• quantos clientes diferentes você teve e quantos voltaram a comprar;\n"
+    "• quanto do dinheiro foi para a casa;\n"
+    "• a Nota de Constância: o quanto o seu caixa é regular;\n"
+    "• os créditos para mulheres que você pode pedir e se a parcela cabe;\n"
+    "• o dossiê: uma folha com a sua renda, para mostrar quando for pedir crédito.\n\n"
+    "Cada número diz de onde veio: ✅ verificado (veio do banco) ou 🗣️ declarado (você me contou).\n\n"
+    "Achou uma palavra difícil, como DAS, CET ou capital de giro? No painel, toque no \"?\" ao lado dela "
+    "ou no botão \"? Ajuda\". Aqui no chat, é só perguntar: \"o que é CET?\".\n\n"
+    "Prefere ouvir, ou letra maior? No botão de Acessibilidade do painel dá para ouvir o resumo, "
+    "aumentar a letra, usar alto contraste e abrir o tradutor de Libras.\n\n"
+    "O painel se enche quando você conecta o banco ou me conta suas vendas."
+)
+
+TEMA_ANOTAR = (
+    "📝 Por que me contar as vendas?\n\n"
+    "O banco só vê o que passa pela conta. Venda em dinheiro vivo fica de fora, "
+    "e a sua renda parece menor do que é.\n\n"
+    "Quando você me conta, eu somo na sua prova de renda, marcado como declarado.\n\n"
+    "E ajuda no dia a dia: você vê quanto vendeu na semana, quanto foi de material e quanto sobrou.\n\n"
+    "Não precisa ser perfeito. Um áudio rápido no fim do dia já ajuda."
+)
+
+TEMA_SEPARAR = (
+    "🗂️ Por que separar o negócio da casa?\n\n"
+    "Quando tudo cai na mesma conta, fica difícil saber se o negócio está dando lucro.\n\n"
+    "Separando, você vê quanto o negócio rende de verdade e quanto vai para a casa. "
+    "O banco também entende melhor a sua renda.\n\n"
+    "E eu consigo testar se uma parcela cabe sem apertar a casa.\n\n"
+    "Gasto com a família não é erro. Separar é só para saber de onde saiu cada real."
+)
+
+TEMA_CREDITO = (
+    "💳 Crédito barato x crédito caro\n\n"
+    "Os juros do cartão de crédito (quando a fatura não é paga inteira) e do cheque especial "
+    "estão entre os mais altos do país.\n\n"
+    "Existem programas de crédito para mulheres que empreendem, com juros menores. "
+    "Eu te mostro quais você pode pedir, com o link da regra oficial de cada um.\n\n"
+    "Antes de pegar qualquer crédito, peça o CET: é o custo total, com juros e taxas. "
+    "Compare o CET, não só o valor da parcela.\n\n"
+    "E não pegar crédito agora também é uma opção. Antes, eu testo se a parcela cabe no seu caixa."
+)
+
+TEXTO_TEMA = {BOTAO_TEMA_PAINEL: TEMA_PAINEL, BOTAO_TEMA_ANOTAR: TEMA_ANOTAR,
+              BOTAO_TEMA_SEPARAR: TEMA_SEPARAR, BOTAO_TEMA_CREDITO: TEMA_CREDITO}
+
+
+def boas_vindas(passos: str, funcoes: str, nome: str | None = None) -> str:
+    oi = f"Prontinho, {nome}! 😊" if nome else "Prontinho! 😊"
+    return f"{oi}\n\n{funcoes}\n\nPara começar, são 3 passos:\n\n{passos}\n\nVamos pelo primeiro?"
+
+
+def boas_vindas_curta(nome: str | None = None) -> str:
+    """Legenda da imagem de boas-vindas (imagens/boas_vindas.png).
+
+    Diz em texto o mesmo que a imagem: o Telegram não tem texto alternativo para foto,
+    e quem usa leitor de tela só ouve a legenda.
+    """
+    oi = f"Prontinho, {nome}! 😊" if nome else "Prontinho! 😊"
+    return (
+        f"{oi} Seu caixa em 3 passos:\n"
+        "1. Conectar seu banco: eu somo suas vendas do ano.\n"
+        "2. Separar negócio e casa: só pergunto o que eu não souber.\n"
+        "3. Ver os créditos para mulheres e se a parcela cabe no seu caixa.\n\n"
+        "E a qualquer hora: me conte vendas e gastos por escrito ou áudio, veja seu painel "
+        "e pergunte palavras de dinheiro, como \"o que é DAS?\".\n\n"
+        f"Vamos pelo primeiro? Toque em \"{BOTAO_BANCO}\"."
+    )
+
+
+# Perguntas logo depois do aceite. Só perguntas que mudam o que o bot faz; dá para pular todas.
+BOTAO_PULAR_PERGUNTA = "Pular"
+
+PERGUNTA_NOME = (
+    "Que bom que você topou! 😊 Antes, umas perguntas rápidas para eu te ajudar melhor. "
+    "Dá para pular qualquer uma.\n\n"
+    "Como você quer que eu te chame? Pode ser seu nome ou um apelido."
+)
+
+# O que ela vende: muda os exemplos que o bot dá ("fiz 2 escovas" em vez de "vendi 3 bolos").
+BOTAO_RAMO_COMIDA = "🍰 Comida"
+BOTAO_RAMO_BELEZA = "💅 Beleza"
+BOTAO_RAMO_ROUPAS = "👗 Roupas e artesanato"
+BOTAO_RAMO_SERVICOS = "🧹 Serviços"
+BOTAO_RAMO_OUTRO = "Outra coisa"
+
+
+def pergunta_ramo(nome: str | None) -> str:
+    oi = f"Prazer, {nome}! 😊\n\n" if nome else ""
+    return f"{oi}O que você vende ou faz no seu negócio?"
+
+
+RESPOSTA_RAMO = "Boa! Vou usar exemplos do seu dia a dia."
+
+# Exemplos de venda e de gasto por ramo. Sem ramo, vale o de comida.
+EXEMPLOS = {
+    "comida": ("vendi 3 bolos, 60 no Pix", "comprei 40 de farinha"),
+    "beleza": ("fiz 2 escovas, 80 no Pix", "comprei 35 de esmalte"),
+    "roupas": ("vendi 2 blusas, 90 no Pix", "comprei 50 de tecido"),
+    "servicos": ("fiz uma faxina, 150 no Pix", "gastei 30 com produto de limpeza"),
+}
+
+
+def exemplos(ramo: str | None) -> tuple[str, str]:
+    return EXEMPLOS.get(ramo or "", EXEMPLOS["comida"])
+
+
+BOTAO_CONTA_MESMA = "Sim, uso a mesma"
+BOTAO_CONTA_SEPARADA = "Não, são separadas"
+BOTAO_CONTA_AS_VEZES = "Às vezes misturo"
+PERGUNTA_CONTA = "Você usa a mesma conta para o negócio e para a casa?"
+RESPOSTA_CONTA = {
+    "mesma": "A maioria das empreendedoras faz assim. Eu te ajudo a separar, sem você mudar nada na sua conta.",
+    "as_vezes": "Acontece com quase todo mundo. Eu te ajudo a separar o que misturou.",
+    "separadas": "Ótimo! Isso já ajuda muito na sua prova de renda.",
+}
+
+BOTAO_CNPJ_SIM = "Sim, tenho"
+BOTAO_CNPJ_NAO = "Não tenho"
+BOTAO_CNPJ_NAO_SEI = "Não sei"
+PERGUNTA_TEM_CNPJ = "E você tem CNPJ? (MEI é o tipo mais comum para quem trabalha por conta própria.)"
+RESPOSTA_CNPJ = {
+    "sim": "Combinado! Quando chegar no passo 3, é só me mandar o número.",
+    "nao": "Tudo bem! Dá para seguir sem CNPJ. No passo 3, eu te mostro o que dá para fazer.",
+    "nao_sei": ("Sem problema, é uma dúvida comum. 😊 MEI é o CNPJ mais simples, para quem trabalha "
+                "por conta própria. Quem é MEI paga todo mês um boleto chamado DAS. "
+                "Se você paga esse boleto, provavelmente é MEI. No passo 3 a gente confere juntas."),
+}
+
+
+def ola(passos: str, proximo: str, nome: str | None = None) -> str:
+    oi = f"Oi, {nome}, que bom te ver! 😊" if nome else "Oi, que bom te ver! 😊"
+    return f"{oi} Seus passos:\n\n{passos}\n\n{proximo}\n{ANOTAR_A_QUALQUER_HORA}"
+
+
+def como_anotar(ramo: str | None = None) -> str:
+    venda, gasto = exemplos(ramo)
+    return (
+        "Me conta como foi, do seu jeito: pode escrever ou mandar áudio.\n"
+        f"Por exemplo: \"{venda}\" ou \"{gasto}\"."
+    )
+
+
+COMO_ANOTAR = como_anotar()
 
 PEDIR_CNPJ = (
-    "Se você tem CNPJ, me manda o número.\n"
-    "Eu confiro na Receita se você é MEI e te mostro os programas de crédito que você pode pedir.\n"
-    "Não tem CNPJ? Sem problema, dá para seguir sem ele."
+    "Existem programas de crédito só para mulheres que empreendem, com juros menores que os do cartão "
+    "e do cheque especial. Vários pedem que você seja MEI.\n\n"
+    "Se você tem CNPJ, me manda o número. Eu confiro na Receita se você é MEI "
+    "e te mostro quais programas você pode pedir.\n\n"
+    "Não tem CNPJ? Toque abaixo que eu te mostro o que dá para fazer."
 )
 
 # Termos ("o que é DAS?"): a explicação vem do mesmo arquivo de ajuda do painel (ver termos.py).
 TERMO_DESCONHECIDO = (
     "Essa palavra eu ainda não sei explicar. 😅\n"
-    "Mas posso te ajudar a anotar vendas e gastos e a responder as dúvidas do seu extrato."
+    "Ela pode estar no botão \"? Ajuda\" do seu painel."
 )
 
 AINDA_SEM_ACEITE = (
@@ -124,13 +347,19 @@ IA_OCUPADA = (
 
 REGISTRO_DESLIGADO = "Ainda não consigo anotar valores. Tenta de novo mais tarde?"
 
-NAO_ENTENDI_VALOR = (
-    "Hum, não achei um valor nessa mensagem. 🤔\n"
-    "Pode me contar assim: \"vendi 3 bolos, 60 no Pix\" "
-    "ou \"paguei 80 de juros do cartão\"."
-)
+# Quando a mensagem não é venda, gasto nem nada que o bot conhece. Os botões vêm junto (nucleo._proximos).
+def nao_entendi(ramo: str | None = None) -> str:
+    return (
+        "Não entendi essa. 😅\n"
+        f"Se for uma venda ou um gasto, me conta assim: \"{exemplos(ramo)[0]}\".\n"
+        "Ou escolha uma opção:"
+    )
+
+
+NAO_ENTENDI_VALOR = nao_entendi()
 
 ANOTADO = "Anotado! ✅ Quando tiver outra, é só me mandar."
+JA_NO_PAINEL = "📊 Já aparece no seu painel."
 
 PEDIR_CORRECAO = (
     "Sem problema! Me conta de novo como foi.\n"
@@ -148,24 +377,54 @@ PALAVRAS_DUVIDAS = {"dúvidas", "duvidas", "dúvida", "duvida", "perguntas", "pe
 
 def perguntas_rapidas(n: int) -> str:
     if n == 1:
-        return "Tenho 1 pergunta rápida sobre o seu extrato."
-    return f"Tenho {n} perguntas rápidas sobre o seu extrato."
+        return "Tem 1 Pix que eu não sei se foi do negócio ou da casa."
+    return f"Tem {n} Pix que eu não sei se foram do negócio ou da casa."
 
 
 def oferta_duvidas(n: int) -> str:
-    return f"{perguntas_rapidas(n)} Toque em \"Responder\" quando puder."
+    return f"{perguntas_rapidas(n)} Quando puder, toque em \"{BOTAO_DUVIDAS}\"."
 
 
-SEM_DUVIDAS = "Por agora não tenho nenhuma pergunta para você. Quer me contar uma venda ou um gasto?"
+SEM_DUVIDAS = (
+    "Está tudo separado entre negócio e casa. ✅\n"
+    "Quando eu não souber se um Pix foi do negócio ou da casa, eu te pergunto por aqui."
+)
 
-DUVIDAS_FIM = "Pronto, respondeu tudo! ✅ Valeu! Seu painel já está atualizado."
+def duvidas_fim(nome: str | None = None) -> str:
+    valeu = f"Valeu, {nome}!" if nome else "Valeu!"
+    return f"Pronto, separou tudo! ✅ {valeu} Seu painel já está atualizado."
+
+
+DUVIDAS_FIM = duvidas_fim()
 
 DUVIDAS_PULADAS = (
     "Por agora é só. As que você pulou ficam guardadas: "
-    "quando quiser, é só escrever \"dúvidas\"."
+    f"quando quiser, toque em \"{BOTAO_DUVIDAS}\"."
 )
 
 PERGUNTA_ANTIGA ="Essa pergunta já foi respondida ou pulada."
+
+# Corrigir a gaveta de um lançamento a partir do painel ("Está errado?" abre o bot com este link).
+# Só a gaveta muda: valor e data vieram do banco e continuam verificados.
+PREFIXO_CORRIGIR = "corrigir_"
+BOTAO_DEIXAR = "Deixar como está"
+_GAVETA_HOJE = {"negocio": "negócio", "casa": "casa", "duvida": "a confirmar"}
+
+
+def pergunta_correcao(descricao: str, escopo_atual: str) -> str:
+    return (f"{descricao}\nHoje está como {_GAVETA_HOJE.get(escopo_atual, escopo_atual)}. "
+            "Foi do negócio ou da casa?")
+
+
+def corrigido(escopo: str, origem: str) -> str:
+    texto = f"Pronto, mudei para {_GAVETA_HOJE[escopo]}. ✅ Seu painel já está atualizado."
+    if origem == "open_finance":
+        texto += "\nO valor e a data continuam como vieram do banco, verificados."
+    return texto
+
+
+CORRECAO_MANTIDA = "Tudo bem, deixei como estava."
+CORRECAO_NAO_ACHEI = "Não achei esse lançamento na sua conta. Ele pode ter sido apagado."
 
 NAO_ENTENDI_GAVETA = "Não entendi direitinho. Foi do negócio ou da casa? Se preferir, toque num botão."
 
@@ -224,7 +483,27 @@ PERGUNTA_VALOR = (
     "Quer ver se uma parcela cabe no seu caixa?\n"
     "Me manda quanto você pensa em pedir, só o valor. Por exemplo: 5000."
 )
-VALOR_DEPOIS = "Tudo bem! Quando quiser testar uma parcela, é só me mandar seu CNPJ de novo."
+VALOR_DEPOIS = f"Tudo bem! Quando quiser testar uma parcela, toque em \"{BOTAO_CREDITO}\"."
+
+
+def mapa_credito(mapa: list[dict]) -> str:
+    """Os programas do Mapa do Crédito (da API): quais ela pode pedir e o que falta nos outros."""
+    linhas = ["Programas de crédito para mulheres que empreendem:"]
+    for p in mapa:
+        if p.get("elegivel"):
+            linhas.append(f"✅ {p['nome']}: você pode pedir.")
+        else:
+            falta = ", ".join(p.get("falta") or []) or "conferir as regras"
+            linhas.append(f"▫️ {p['nome']}: falta {falta}.")
+    return "\n".join(linhas)
+
+
+SEM_CNPJ = (
+    "Sem problema! Dá para seguir sem CNPJ: eu continuo organizando seu caixa e sua prova de renda.\n"
+    "Se um dia quiser virar MEI, abrir é de graça no Portal do Empreendedor (gov.br/mei). "
+    "Aí vários programas de crédito para mulheres ficam abertos para você."
+)
+CREDITOS_SEM_API = "Não consegui consultar os programas de crédito agora. Não foi nada que você fez. Tenta de novo daqui a pouco?"
 VALOR_SEM_API = "Anotei o valor. ✅ Assim que eu conseguir consultar, te mostro se a parcela cabe no seu caixa."
 
 

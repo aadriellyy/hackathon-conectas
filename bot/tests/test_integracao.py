@@ -85,10 +85,12 @@ def test_roteiro_da_demo(monkeypatch):
     r = n.responder(Entrada("1", textos.BOTAO_JA_AUTORIZEI))
     assert "entraram R$ 13.950,00 de vendas, de 52 clientes diferentes. 60% voltaram" in r.texto
     assert f"http://painel/?id={uid}" in r.texto
-    assert "Tenho 4 perguntas rápidas" in r.texto and r.botoes == [textos.BOTAO_RESPONDER]
+    assert r.texto.startswith("Passo 1 feito!")
+    assert textos.proximo_passo(True, 4, False) in r.texto  # aponta o passo 2
+    assert r.botoes[0] == textos.BOTAO_DUVIDAS  # e o botão dele vem primeiro
 
     # 2. Dúvidas: a resposta dela vai para o mesmo lançamento que a API lê
-    r = n.responder(Entrada("1", textos.BOTAO_RESPONDER))
+    r = n.responder(Entrada("1", textos.BOTAO_DUVIDAS))
     assert "Pix" in r.texto
     n.responder(Entrada("1", textos.BOTAO_CASA, ref=r.ref))
     assert len(repo.listar_duvidas(uid)) == 3

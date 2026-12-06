@@ -1,11 +1,14 @@
 """Termos ("o que é DAS?"): o bot reaproveita o texto da ajuda do painel (#25).
 
 O conteúdo fica num arquivo só, escrito pelo painel. O bot só lê, como faz com api/programas.json.
-Formato esperado de painel/src/ajuda/termos.json:
+Formato de painel/src/ajuda/conteudo.json (o mesmo que o botão "? Ajuda" do painel usa):
 
-    [{"termo": "DAS", "outros_nomes": ["imposto do mei"], "texto": "O DAS é o imposto mensal do MEI..."}]
+    [{"grupo": "...", "perguntas": [
+        {"id": "das", "pergunta": "O que é o DAS?", "outros_nomes": ["DAS", "imposto do MEI"],
+         "resposta": ["parágrafo", ["item de lista", "item"], "parágrafo"],
+         "fontes": [{"nome": "...", "url": "https://...", "conferido": "05/12/2026"}]}]}]
 
-Enquanto o arquivo não existe, o bot responde que ainda não tem a explicação.
+O bot acha o termo pelo id e pelos outros_nomes. Sem o arquivo, responde que ainda não tem a explicação.
 """
 
 import json
@@ -13,7 +16,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-TERMOS_JSON = Path(__file__).resolve().parent.parent / "painel" / "src" / "ajuda" / "termos.json"
+TERMOS_JSON = Path(__file__).resolve().parent.parent / "painel" / "src" / "ajuda" / "conteudo.json"
 
 # "o que é DAS?", "que é o CET", "o que significa MEI", "o que quer dizer prova de renda"
 PERGUNTA = re.compile(
@@ -29,16 +32,34 @@ def _chave(texto: str) -> str:
     return re.sub(r"\s+", " ", sem_acento).strip().lower()
 
 
+def _texto(pergunta: dict) -> str:
+    """Resposta da ajuda em texto de chat: parágrafos, listas com "•" e a fonte oficial no fim."""
+    partes = []
+    for bloco in pergunta["resposta"]:
+        if isinstance(bloco, list):
+            partes.append("\n".join(f"• {item}" for item in bloco))
+        else:
+            partes.append(str(bloco))
+    fontes = [f"Fonte: {f['nome']} ({f['url']}), conferido em {f['conferido']}."
+              if f.get("conferido") else f"Fonte: {f['nome']} ({f['url']})."
+              for f in pergunta.get("fontes", []) if f.get("url")]
+    if fontes:
+        partes.append("\n".join(fontes))
+    return "\n\n".join(partes)
+
+
 def carregar(caminho: Path = TERMOS_JSON) -> dict[str, str]:
-    """{nome normalizado: texto}. Vazio se o arquivo ainda não existe."""
+    """{nome normalizado: texto}. Vazio se o arquivo não existe ou está num formato que o bot não conhece."""
     try:
-        itens = json.loads(caminho.read_text(encoding="utf-8"))
+        grupos = json.loads(caminho.read_text(encoding="utf-8"))
         indice = {}
-        for it in itens:
-            for nome in [it["termo"], *it.get("outros_nomes", [])]:
-                indice[_chave(nome)] = it["texto"]
+        for grupo in grupos:
+            for p in grupo["perguntas"]:
+                texto = _texto(p)
+                for nome in [p["id"], p["id"].replace("-", " "), *p.get("outros_nomes", [])]:
+                    indice.setdefault(_chave(nome), texto)
         return indice
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
 
 

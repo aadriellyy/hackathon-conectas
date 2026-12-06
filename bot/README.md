@@ -77,7 +77,7 @@ O bot busca os lançamentos dela com `escopo = duvida` e `status = pendente` (do
 e pergunta um de cada vez, do mais novo para o mais antigo:
 "Pix de R$ 45,00 recebido do cliente_47 em 21/11. Foi venda ou coisa da casa?" (botões Negócio / Casa / Pular).
 
-- **Quando:** ela escreve "dúvidas"; ou toca em "Responder", que aparece depois do "Anotado!" e no `/start` quando há dúvidas.
+- **Quando:** ela toca em "🗂️ Separar negócio e casa" (aparece sempre que há Pix para separar) ou escreve "dúvidas".
 - **Resposta:** botão, texto curto ("foi venda", "da casa") ou áudio (a IA decide negócio/casa em `ia.ExtratorGemini.gaveta`).
   Mensagem com valor ("vendi 60") no meio das perguntas é lançamento novo, não resposta.
 - **No banco:** `escopo` vira `negocio` ou `casa` e `status` vira `confirmado`. O painel lê direto de `lancamentos`.
@@ -112,6 +112,19 @@ então não existe na Receita; o bot responde "MEI ativa" simulado sem consultar
 
 Teste de ponta a ponta (bot + cálculo da API, sem banco): `bot/tests/test_integracao.py`.
 
+## Corrigir a gaveta pelo painel ("Está errado?")
+
+A regra do Open Finance acerta a maioria, mas não tudo. O valor e a data vêm do banco e não mudam (são a prova);
+a gaveta (negócio ou casa) é um palpite nosso, e ela pode corrigir.
+
+- O painel põe em cada lançamento o link `{VITE_BOT_URL}?start=corrigir_<id do lançamento>`.
+- O Telegram abre a conversa e manda `/start corrigir_<id>`; o canal entrega `corrigir_<id>` ao núcleo.
+- O bot busca o lançamento **só se for dela** (`repositorio.lancamento` filtra por `usuaria_id`) e pergunta:
+  "Pix de R$ 45,00 recebido do cliente_47 em 21/11. Hoje está como casa. Foi do negócio ou da casa?"
+  com 💼 Negócio / 🏠 Casa / Deixar como está. Resposta escrita ("foi do negócio") também vale.
+- Grava só `escopo` e `status = confirmado` (`repositorio.corrigir_gaveta`). Se era dúvida, sai das perguntas.
+- Editar pelo bot, e não pelo painel: o painel abre só com o id no link, e quem corrige tem que ser a dona da conversa.
+
 ## Consentimento (LGPD)
 
 Na primeira mensagem o bot explica o que guarda e avisa que nunca pede senha ou código.
@@ -139,11 +152,46 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   "Não pegar crédito agora também é uma opção."
 - **Elogio com número:** depois de anotar uma venda, o bot diz quantas vendas ela anotou na semana (de segunda até hoje) e quanto deu.
   Só conta o que ela anotou (`origem = audio`, confirmado), não o Open Finance.
-- **/start:** apresenta o bot em 3 linhas com os botões Anotar venda ou gasto / Responder dúvidas / Mandar meu CNPJ.
-  "oi", "menu" e "bom dia" também abrem o menu.
-- **Termos:** "o que é DAS?" responde com o texto de `painel/src/ajuda/termos.json`, o mesmo da ajuda do painel (#25),
-  sem escrever o conteúdo duas vezes. Formato: `[{"termo": "DAS", "outros_nomes": ["imposto do mei"], "texto": "..."}]`.
-  Enquanto o arquivo não existe, o bot responde que ainda não tem a explicação.
+- **Perguntas depois do aceite**, todas com "Pular":
+  1. "Como você quer que eu te chame?" (nome ou apelido). Vai para `usuarias.nome`, só o primeiro nome
+     (`ler_nome`: "me chama de Jô" → "Jô"). O bot usa na conversa ("Oi, Joana, que bom te ver!") e o painel mostra "Olá, Joana!".
+  2. "O que você vende ou faz?" (🍰 Comida, 💅 Beleza, 👗 Roupas e artesanato, 🧹 Serviços, Outra coisa, ou escrito:
+     "faço unha"). Muda os exemplos: para beleza, "fiz 2 escovas, 80 no Pix" em vez de "vendi 3 bolos" (`textos.EXEMPLOS`).
+  3. "Você usa a mesma conta para o negócio e para a casa?" e 4. "Você tem CNPJ?". Cada resposta tem um acolhimento
+     ("Não sei" explica o que é MEI, sem tratar como erro). Quem diz que não tem CNPJ não é perguntada de novo no passo 3.
+
+  Mandar outra coisa ("oi", um valor, um botão do menu, "o que é DAS?") encerra as perguntas e segue a conversa.
+  O ramo, a conta e o CNPJ ficam na memória do bot (`Nucleo.perfil_inicial`); guardar no banco pediria uma coluna nova (CONTRATO.md).
+- **Boas-vindas em imagem:** no fim das perguntas, o bot manda `imagens/boas_vindas.png` (os 3 passos e o que ele faz,
+  nas cores e letras do painel). A legenda diz em texto o mesmo que a imagem: o Telegram não tem texto alternativo
+  para foto, e quem usa leitor de tela só ouve a legenda. Só dois botões: "🏦 Conectar meu banco" e
+  "💡 Por que isso me ajuda?", para o foco ser o banco. Os outros continuam no resto da conversa e no menu do "oi". O núcleo só diz qual é a imagem (`Resposta.imagem`); o canal manda como foto.
+  Para mudar a imagem: edite `imagens/boas_vindas.html` e rode `.venv/Scripts/python imagens/gerar.py boas_vindas`
+  (usa o Edge ou o Chrome sem janela e as fontes do `painel/node_modules`). Sem o PNG, o bot volta ao texto.
+- **"💡 Por que isso me ajuda?"** (no menu do "oi", na ajuda, nas boas-vindas, ou escrevendo "por que", "pq"):
+  explica em poucas linhas por que a prova de renda abre o crédito barato e oferece 4 assuntos, um de cada vez:
+  o que o painel mostra (com o link), por que anotar as vendas, por que separar casa e crédito barato x caro (CET).
+  Cada assunto traz o próximo passo e os outros assuntos. Letramento em pedaços pequenos, sem textão.
+- **Foto de perfil:** `imagens/perfil.png` (640x640), um balão de conversa com R$ nas cores do painel. Não é rosto
+  de pessoa: o bot diz que é um assistente automático. Para trocar: @BotFather → `/setuserpic` → escolher o bot → mandar o PNG.
+  Gerada de `imagens/perfil.html` com `.venv/Scripts/python imagens/gerar.py perfil`.
+- **Painel à vista:** o link vem nas boas-vindas, no "Tudo o que eu faço" e depois de conectar o banco.
+  Depois de anotar uma venda ou gasto, o bot diz "📊 Já aparece no seu painel." e traz o botão "📊 Ver meu painel".
+- **Tudo o que eu faço:** depois das perguntas (e quando ela escreve "ajuda", "o que você faz?" ou toca em
+  "❓ Tudo o que eu faço", fixo no menu), o bot diz o objetivo e todas as funções: banco, anotar, separar, créditos,
+  painel (com o link, desde o primeiro dia) e tirar dúvidas de palavras ("o que é DAS?") no chat ou no "? Ajuda" do painel.
+- **Trilha de 3 passos** (`/start`, "oi", "eai", "menu", "tudo bem?"...): 1. conectar o banco e ver quanto vendeu;
+  2. separar negócio e casa; 3. ver os créditos. O que ela já fez ganha ✅, e o bot diz qual é o próximo passo.
+  O estado vem do banco (`repositorio.situacao`: tem extrato do Open Finance? tem CNPJ?) e das dúvidas pendentes.
+- **Nenhuma mensagem sem saída:** toda resposta sem botões ganha os botões do próximo passo (`Nucleo._proximos`,
+  até 4, o próximo passo primeiro). Ficam sem botões só as que esperam ela escrever ("Me conta como foi...")
+  e as que já têm os seus (resumo, pergunta, quanto pedir). "Não entendi" também mostra o que o bot sabe fazer.
+- **Botões dizem o que ela ganha:** 🏦 Conectar meu banco / 🗂️ Separar negócio e casa / 💳 Ver créditos para mim /
+  📝 Anotar venda ou gasto / 📊 Ver meu painel. "Ver créditos" explica por que o CNPJ ajuda e oferece "Não tenho CNPJ",
+  que mostra o Mapa do Crédito e como virar MEI. Botões com os nomes antigos, já na conversa, continuam funcionando.
+- **Termos:** "o que é DAS?" responde com o texto de `painel/src/ajuda/conteudo.json`, o mesmo do botão "? Ajuda"
+  do painel (#25), sem escrever o conteúdo duas vezes. O bot acha a pergunta pelo `id` e pelos `outros_nomes`,
+  vira as listas em "•" e põe a fonte oficial (`fontes`) no fim. Sem o arquivo, responde que ainda não tem a explicação.
 - **Aviso do DAS (opcional):** quando a Receita confirma que ela é MEI ativa, o bot pergunta uma vez se ela quer o aviso.
   Só quem toca em "Sim, quero" recebe. O aviso não diz só "pague": oferece "Tá curto esse mês", que mostra pagar com atraso,
   parcelar DAS atrasado e comparar o custo antes de usar cheque especial (fonte: Receita Federal, com link no texto).

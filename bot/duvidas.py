@@ -18,21 +18,26 @@ _CASA = {"casa", "pessoal", "família", "familia", "mãe", "mae", "pai", "filho"
 _NEGACAO = {"não", "nao", "nem", "nunca"}
 
 
-def texto_pergunta(lanc: dict, numero: int, total: int) -> str:
-    """'Pix de R$ 45,00 recebido do cliente_47 em 21/11. Foi venda ou coisa da casa?'"""
+def descrever(lanc: dict, com_descricao: bool = False) -> str:
+    """'Pix de R$ 45,00 recebido do cliente_47 em 21/11.' Com descrição: 'Boleto de R$ 98,00 pago (Conta de luz) em 10/11.'"""
     meio = _PAGAMENTO.get(lanc.get("pagamento"), "Lançamento")
     linha = f"{meio} de {reais(float(lanc['valor']))}"
     quem = lanc.get("contraparte")
     if lanc["tipo"] == "entrada":
         linha += f" recebido do {quem}" if quem else " recebido"
-        pergunta = "Foi venda ou coisa da casa?"
     else:
         linha += f" enviado para {quem}" if quem else " pago"
-        pergunta = "Foi gasto do negócio ou da casa?"
+    if com_descricao and not quem and lanc.get("descricao"):
+        linha += f" ({lanc['descricao']})"
     _, mes, dia = lanc["data"].split("-")
-    linha += f" em {dia}/{mes}."
+    return f"{linha} em {dia}/{mes}."
+
+
+def texto_pergunta(lanc: dict, numero: int, total: int) -> str:
+    """'Pix de R$ 45,00 recebido do cliente_47 em 21/11. Foi venda ou coisa da casa?'"""
+    pergunta = "Foi venda ou coisa da casa?" if lanc["tipo"] == "entrada" else "Foi gasto do negócio ou da casa?"
     cabecalho = f"Pergunta {numero} de {total}:\n" if total > 1 else ""
-    return f"{cabecalho}{linha}\n{pergunta}"
+    return f"{cabecalho}{descrever(lanc)}\n{pergunta}"
 
 
 def gaveta_do_texto(texto: str) -> str | None:

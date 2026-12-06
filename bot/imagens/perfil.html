@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  Foto de perfil do bot (perfil.png, 640x640): balão de conversa com R$, nas cores do painel.
+  Não é rosto de pessoa: o bot é um assistente automático e diz isso (regras de tom em textos.py).
+  O Telegram corta em círculo: o desenho fica no centro, com folga nas bordas.
+  Para gerar de novo: bot/.venv/Scripts/python bot/imagens/gerar.py
+  Para trocar no Telegram: @BotFather -> /setuserpic -> escolher o bot -> mandar o perfil.png.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Bricolage'; font-weight: 200 800;
+    src: url('../../painel/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
+  html, body { margin: 0; }
+  body { width: 640px; height: 640px; overflow: hidden; background: #f2552c; position: relative;
+    display: grid; place-items: center; }
+  .balao { width: 430px; margin-top: 10px; }
+  .brilho { position: absolute; width: 110px; top: 112px; right: 112px; fill: #f47aa6; }
+</style>
+</head>
+<body>
+  <svg class="balao" viewBox="0 0 200 200" aria-hidden="true">
+    <path d="M100 22c46 0 80 30 80 70s-34 70-80 70c-10 0-20-1-29-4l-37 18 10-34C27 130 20 112 20 92c0-40 34-70 80-70z"
+          fill="#fff6ec" />
+    <text x="100" y="118" text-anchor="middle" font-family="Bricolage" font-weight="800" font-size="66"
+          fill="#f2552c">R$</text>
+  </svg>
+  <svg class="brilho" viewBox="0 0 100 100" aria-hidden="true">
+    <rect x="46" y="6" width="8" height="44" rx="4" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(45 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(90 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(135 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(180 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(225 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(270 50 50)" />
+    <rect x="46" y="6" width="8" height="44" rx="4" transform="rotate(315 50 50)" />
+  </svg>
+</body>
+</html>
