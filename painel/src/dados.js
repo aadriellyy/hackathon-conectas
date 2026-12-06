@@ -9,6 +9,19 @@ let ehExemplo = false
 // true quando o painel está mostrando o painel_exemplo.json (pessoa fictícia)
 export const usandoExemplo = () => ehExemplo
 
+// Erro com um "tipo" para o painel escolher a mensagem certa para ela:
+// 'link' (usuária não existe ou id inválido), 'rede' (sem internet, API fora ou demorou demais)
+// ou 'servidor' (a API respondeu com erro).
+export class ErroPainel extends Error {
+  constructor(tipo, detalhe) {
+    super(detalhe)
+    this.tipo = tipo
+  }
+}
+
+// A API grátis do Render "dorme" e pode levar quase 1 minuto para acordar.
+const ESPERA_MAXIMA_MS = 70_000
+
 export async function carregarPainel() {
   const id = new URLSearchParams(window.location.search).get('id')
   if (!API_URL || !id) {
@@ -16,8 +29,17 @@ export async function carregarPainel() {
     return exemplo
   }
 
-  const resp = await fetch(`${API_URL}/painel/${encodeURIComponent(id)}`)
-  if (!resp.ok) throw new Error(`API respondeu ${resp.status}`)
+  let resp
+  try {
+    resp = await fetch(`${API_URL}/painel/${encodeURIComponent(id)}`, {
+      signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+      cache: 'no-store',
+    })
+  } catch (e) {
+    throw new ErroPainel('rede', e.name === 'TimeoutError' ? 'a API demorou demais' : e.message)
+  }
+  if (resp.status === 404 || resp.status === 422) throw new ErroPainel('link', `API respondeu ${resp.status}`)
+  if (!resp.ok) throw new ErroPainel('servidor', `API respondeu ${resp.status}`)
   return resp.json()
 }
 

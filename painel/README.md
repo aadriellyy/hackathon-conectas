@@ -27,6 +27,12 @@ Copie `.env.example` para `.env`. As duas variáveis são opcionais.
 
 A API precisa liberar a origem do painel no CORS (combinado para a #9).
 
+Lendo da API (#33):
+
+- **Atualiza sozinho:** quando ela volta para a aba (por exemplo, depois de responder as dúvidas no Zap) e a cada 20 s com a aba aberta na tela, o painel busca os dados de novo, sem tela de carregamento. Se algo mudou, os números contam do valor antigo até o novo e aparece "Painel atualizado com o que você contou no Zap". Se essa busca falhar, continua o que já estava na tela.
+- **Erro sem termo técnico:** link errado (404/422) → "Não achamos o seu painel"; sem internet ou API fora → "Não deu para abrir agora"; erro da API → "Nosso sistema teve um problema. Não foi nada que você fez." Sempre com "Tentar de novo" e, com `VITE_BOT_URL`, "Voltar para o Zap".
+- **API dormindo:** depois de 6 s aparece "Está demorando um pouco mais que o normal". O painel espera até 70 s (o Render grátis pode levar quase 1 minuto para acordar).
+
 ## O que tem na tela
 
 1. **Abertura:** faturamento de 12 meses, separado em verificado (banco) e declarado (áudio).

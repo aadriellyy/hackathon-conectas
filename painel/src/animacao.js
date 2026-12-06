@@ -31,22 +31,27 @@ export function useAparecer(limiar = 0.15) {
   return [ref, visivel]
 }
 
-// Conta de 0 até `alvo` quando `ativo` vira true.
+// Conta de 0 até `alvo` quando `ativo` vira true. Se o alvo muda depois (o painel
+// atualizou), conta do valor que estava na tela até o novo, sem voltar a zero.
 export function useContagem(alvo, ativo, duracao = 1200) {
   const [valor, setValor] = useState(0)
+  const atual = useRef(0)
 
   useEffect(() => {
     if (!ativo) return
     if (semMovimento()) {
+      atual.current = alvo
       setValor(alvo)
       return
     }
     let quadro
+    const de = atual.current
     const inicio = performance.now()
     const passo = (agora) => {
       const t = Math.min((agora - inicio) / duracao, 1)
       const suave = 1 - Math.pow(1 - t, 3)
-      setValor(alvo * suave)
+      atual.current = de + (alvo - de) * suave
+      setValor(atual.current)
       if (t < 1) quadro = requestAnimationFrame(passo)
     }
     quadro = requestAnimationFrame(passo)
