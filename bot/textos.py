@@ -149,7 +149,9 @@ TEMA_PAINEL = (
     "• a Nota de Constância: o quanto o seu caixa é regular;\n"
     "• os créditos para mulheres que você pode pedir e se a parcela cabe;\n"
     "• o dossiê: uma folha com a sua renda, para mostrar quando for pedir crédito.\n\n"
-    "Cada número diz de onde veio: ✅ verificado (veio do banco) ou 🗣️ declarado (você me contou).\n"
+    "Cada número diz de onde veio: ✅ verificado (veio do banco) ou 🗣️ declarado (você me contou).\n\n"
+    "Achou uma palavra difícil, como DAS, CET ou capital de giro? No painel, toque no \"?\" ao lado dela "
+    "ou no botão \"? Ajuda\". Aqui no chat, é só perguntar: \"o que é CET?\".\n\n"
     "O painel se enche quando você conecta o banco ou me conta suas vendas."
 )
 
