@@ -392,7 +392,7 @@ def test_aceite_pergunta_nome_ramo_conta_e_cnpj():
     assert r.texto.startswith(textos.RESPOSTA_CNPJ["nao_sei"])  # "não sei" é acolhido, não é erro
     assert r.texto.endswith(textos.boas_vindas_curta("Joana"))  # legenda curta: o resto está na imagem
     assert r.imagem == IMAGEM_BOAS_VINDAS and r.imagem.exists()
-    assert r.botoes[0] == textos.BOTAO_BANCO and textos.BOTAO_AJUDA not in r.botoes  # foco no banco
+    assert r.botoes == [textos.BOTAO_BANCO, textos.BOTAO_POR_QUE]  # foco no banco
     assert nucleo.perfil_inicial[uid] == {"ramo": "beleza", "conta": "mesma", "cnpj": "nao_sei"}
 
 
@@ -485,7 +485,7 @@ def test_boas_vindas_em_imagem_com_painel_e_ajuda():
     r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
     assert r.imagem == IMAGEM_BOAS_VINDAS
     assert len(r.texto) <= MAX_LEGENDA  # cabe na legenda da foto
-    assert textos.BOTAO_PAINEL in r.botoes
+    assert r.botoes == [textos.BOTAO_BANCO, textos.BOTAO_POR_QUE]  # só o banco e o "por que"
     for passo in ["1. Conectar seu banco", "2. Separar negócio e casa", "3. Ver os créditos"]:
         assert passo in r.texto  # a legenda diz o que a imagem mostra (leitor de tela)
 
@@ -502,7 +502,7 @@ def test_sem_imagem_volta_ao_texto_completo(monkeypatch):
     assert "o que é DAS?" in r.texto  # dá para tirar dúvidas no chat
     assert f"http://painel/?id={uid}" in r.texto  # e abrir o painel desde o começo
     assert textos.trilha(False, 0, False) in r.texto
-    assert textos.BOTAO_PAINEL in r.botoes
+    assert r.botoes == [textos.BOTAO_BANCO, textos.BOTAO_POR_QUE]
 
 
 def test_venda_anotada_avisa_que_ja_esta_no_painel():
@@ -567,7 +567,7 @@ def test_por_que_esta_no_menu_na_ajuda_e_nas_boas_vindas():
     nucleo, _, _ = recem_chegada()
     for _ in range(4):
         r = nucleo.responder(Entrada("1", textos.BOTAO_PULAR_PERGUNTA))
-    assert textos.BOTAO_POR_QUE in r.botoes and r.botoes[0] == textos.BOTAO_BANCO
+    assert r.botoes == [textos.BOTAO_BANCO, textos.BOTAO_POR_QUE]
 
 
 def test_por_que_nao_vira_nome():

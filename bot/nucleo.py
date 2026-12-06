@@ -572,8 +572,9 @@ class Nucleo:
             perfil["cnpj"] = tem_cnpj
             antes = textos.RESPOSTA_CNPJ[tem_cnpj] + "\n\n"
         passos = textos.trilha(*self._situacao(usuaria_id))
-        # Sem "Tudo o que eu faço": o foco é conectar o banco. O "por que" ajuda a decidir conectar.
-        botoes = self._proximos(usuaria_id) + [textos.BOTAO_POR_QUE]
+        # Só dois botões: o próximo passo (conectar o banco) e o "por que", que ajuda a decidir conectar.
+        # Os outros voltam no resto da conversa e no menu do "oi".
+        botoes = self._proximos(usuaria_id)[:1] + [textos.BOTAO_POR_QUE]
         if IMAGEM_BOAS_VINDAS.exists():
             # A legenda diz o mesmo que a imagem, para quem usa leitor de tela.
             legenda = antes + textos.boas_vindas_curta(self._nome(usuaria_id))
