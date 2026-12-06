@@ -1,4 +1,20 @@
-"""Textos que a usuária lê. Português simples, frases curtas."""
+"""Textos que a usuária lê. Português simples, frases curtas.
+
+Regras de tom (issue #26, a partir da síntese de evidência do grupo):
+- Falar da ação, não da pessoa: "essa saída passou do normal", nunca "você gastou demais".
+  Vergonha faz a pessoa evitar as contas (Gladstone et al. 2021).
+- Gasto com filhos e família não é desvio: nada de "supérfluo" ou "impulso".
+- Jeito de amigo, nunca de cobrança: convida ("quando puder", "se quiser"), não manda
+  ("você precisa", "regularize", "pague"). Quando algo dá errado, a culpa nunca é dela.
+- Amigo no jeito, não na identidade: é um assistente automático e diz isso. Sem nome de pessoa e
+  sem fingir experiência própria. Bot que finge ser gente recebe menos dados bancários (Ng et al. 2020).
+- Sóbrio e direto no consentimento e quando pede dados.
+- Crédito: mostrar sem empurrar. Calor faz aceitar recomendação ruim (Hildebrand e Bergner 2021).
+  Se a parcela não cabe, dizer que não cabe. Não pegar crédito agora é sempre uma opção.
+- Elogio só com o que ela fez de verdade, com números.
+"""
+
+from datetime import date
 
 BOTAO_ACEITO = "Aceito"
 COMANDO_APAGAR = "apagar meus dados"
@@ -6,10 +22,11 @@ BOTAO_APAGAR = "Apagar tudo"
 BOTAO_CANCELAR = "Cancelar"
 
 CONSENTIMENTO = (
-    "Oi! Eu sou o Caixa no Zap. 👋\n"
-    "Eu ajudo você a organizar o caixa do seu negócio "
+    "Oi! Que bom ter você aqui. 👋\n"
+    "Eu sou o Caixa no Zap, um assistente automático (um robô, não uma pessoa). "
+    "Estou aqui para te ajudar a organizar o caixa do seu negócio "
     "e a mostrar para o banco que você é boa pagadora.\n\n"
-    "Antes de começar:\n"
+    "Antes de começar, é importante você saber:\n"
     "• Eu guardo o que você me contar sobre vendas e gastos.\n"
     "• Não guardo o nome dos seus clientes.\n"
     "• Se você me mandar seu CNPJ, eu guardo o número e confiro na Receita "
@@ -20,20 +37,50 @@ CONSENTIMENTO = (
     f"• Para apagar tudo, é só escrever: {COMANDO_APAGAR}\n\n"
     "⚠️ Eu nunca peço senha, código do banco ou código que chega por SMS. "
     "Se alguém pedir em meu nome, é golpe.\n\n"
-    f"Para continuar, toque em \"{BOTAO_ACEITO}\" ou escreva aceito."
+    f"Se estiver tudo bem para você, toque em \"{BOTAO_ACEITO}\" ou escreva aceito."
 )
 
-BOAS_VINDAS = (
-    "Combinado! ✅\n"
-    "Agora é só me contar o que entrou e o que saiu. "
-    "Pode escrever ou mandar áudio.\n"
-    "Exemplo: \"vendi 3 bolos, 60 no Pix\".\n\n"
-    "Se você tem CNPJ, me mande o número: eu confiro na Receita se você é MEI "
-    "e vejo quais programas de crédito estão liberados para você."
+# Apresentação (/start e logo depois do aceite): o que o bot faz, em 3 linhas.
+APRESENTACAO = (
+    "• Anoto suas vendas e gastos, por escrito ou por áudio.\n"
+    "• Separo o que é do negócio e o que é da casa.\n"
+    "• Monto sua prova de renda e mostro programas de crédito para mulheres que empreendem."
+)
+
+BOAS_VINDAS = "Que bom que você topou! 😊 Olha como eu posso te ajudar:\n" + APRESENTACAO + "\n\nPor onde quer começar?"
+
+OLA = "Oi, que bom te ver! 😊 Olha como eu posso te ajudar:\n" + APRESENTACAO + "\n\nPor onde quer começar?"
+
+# Botões do menu. O canal devolve o rótulo como texto, como nos outros botões.
+BOTAO_ANOTAR = "📝 Anotar venda ou gasto"
+BOTAO_DUVIDAS = "🗂️ Responder dúvidas"
+BOTAO_CNPJ = "🏢 Mandar meu CNPJ"
+BOTAO_BANCO = "🏦 Conectar meu banco"
+BOTAO_PAINEL = "📊 Ver meu painel"
+MENU = [BOTAO_BANCO, BOTAO_ANOTAR, BOTAO_DUVIDAS, BOTAO_CNPJ, BOTAO_PAINEL]
+# Mensagens que só abrem o menu (sem valor para anotar).
+PALAVRAS_MENU = {"oi", "olá", "ola", "oie", "menu", "início", "inicio", "começar", "comecar",
+                 "bom dia", "boa tarde", "boa noite"}
+
+COMO_ANOTAR = (
+    "Me conta como foi, do seu jeito: pode escrever ou mandar áudio.\n"
+    "Por exemplo: \"vendi 3 bolos, 60 no Pix\" ou \"comprei 40 de farinha\"."
+)
+
+PEDIR_CNPJ = (
+    "Se você tem CNPJ, me manda o número.\n"
+    "Eu confiro na Receita se você é MEI e te mostro os programas de crédito que você pode pedir.\n"
+    "Não tem CNPJ? Sem problema, dá para seguir sem ele."
+)
+
+# Termos ("o que é DAS?"): a explicação vem do mesmo arquivo de ajuda do painel (ver termos.py).
+TERMO_DESCONHECIDO = (
+    "Essa palavra eu ainda não sei explicar. 😅\n"
+    "Mas posso te ajudar a anotar vendas e gastos e a responder as dúvidas do seu extrato."
 )
 
 AINDA_SEM_ACEITE = (
-    "Preciso do seu aceite antes de guardar qualquer coisa.\n"
+    "Para eu começar a te ajudar, só falta o seu aceite. Antes dele, não guardo nada.\n"
     f"Toque em \"{BOTAO_ACEITO}\" ou escreva aceito."
 )
 
@@ -47,11 +94,11 @@ CONFIRMAR_APAGAR = (
     f"Para confirmar, toque em \"{BOTAO_APAGAR}\"."
 )
 
-DADOS_APAGADOS = "Pronto, apaguei tudo. Se quiser voltar, é só mandar oi."
+DADOS_APAGADOS = "Pronto, apaguei tudo. Se quiser voltar, é só mandar um oi."
 
 APAGAR_CANCELADO = "Tudo bem, não apaguei nada."
 
-ERRO_GERAL = "Ops, algo deu errado do meu lado. Tente de novo daqui a pouco."
+ERRO_GERAL = "Ops, deu um problema aqui do meu lado. Não foi nada que você fez. Tenta de novo daqui a pouquinho?"
 
 # Registro por áudio e texto (issue #3)
 
@@ -61,8 +108,8 @@ BOTAO_NEGOCIO = "💼 Negócio"
 BOTAO_CASA = "🏠 Casa"
 
 RESUMO_ANTIGO = (
-    "Esse resumo é antigo e eu não gravei nada dele. "
-    "Confira o último resumo que mandei."
+    "Esse resumo é de antes, então não gravei nada dele. "
+    "Dá uma olhada no último que eu mandei?"
 )
 
 ANOTADO_COM_DUVIDA = (
@@ -71,26 +118,26 @@ ANOTADO_COM_DUVIDA = (
 )
 
 IA_OCUPADA = (
-    "Estou com muita gente falando comigo agora. 😅\n"
-    "Me manda de novo daqui a 1 minuto?"
+    "Estou um pouco lento agora e não consegui ler sua mensagem.\n"
+    "Me manda de novo daqui a 1 minutinho?"
 )
 
-REGISTRO_DESLIGADO = "Ainda não consigo anotar valores. Tente de novo mais tarde."
+REGISTRO_DESLIGADO = "Ainda não consigo anotar valores. Tenta de novo mais tarde?"
 
 NAO_ENTENDI_VALOR = (
-    "Não achei nenhum valor nessa mensagem. 🤔\n"
-    "Tente assim: \"vendi 3 bolos, 60 no Pix\" "
+    "Hum, não achei um valor nessa mensagem. 🤔\n"
+    "Pode me contar assim: \"vendi 3 bolos, 60 no Pix\" "
     "ou \"paguei 80 de juros do cartão\"."
 )
 
-ANOTADO = "Anotado! ✅ Pode mandar o próximo quando quiser."
+ANOTADO = "Anotado! ✅ Quando tiver outra, é só me mandar."
 
 PEDIR_CORRECAO = (
-    "Tudo bem. Me conte de novo, do jeito certo.\n"
+    "Sem problema! Me conta de novo como foi.\n"
     "Pode ser por escrito ou por áudio."
 )
 
-NADA_PENDENTE = "Não tenho nada esperando confirmação. Me conte uma venda ou um gasto."
+NADA_PENDENTE = "Não tem nada esperando confirmação. Quer me contar uma venda ou um gasto?"
 
 # Duas gavetas: perguntas sobre o que ficou em dúvida (issue #4)
 
@@ -99,26 +146,28 @@ BOTAO_PULAR = "Pular"
 PALAVRAS_DUVIDAS = {"dúvidas", "duvidas", "dúvida", "duvida", "perguntas", "pergunta"}
 
 
-def oferta_duvidas(n: int) -> str:
+def perguntas_rapidas(n: int) -> str:
     if n == 1:
-        return "Tenho 1 pergunta rápida sobre o seu extrato. Toque em \"Responder\" quando puder."
-    return f"Tenho {n} perguntas rápidas sobre o seu extrato. Toque em \"Responder\" quando puder."
+        return "Tenho 1 pergunta rápida sobre o seu extrato."
+    return f"Tenho {n} perguntas rápidas sobre o seu extrato."
 
 
-OLA = "Oi! Me conte uma venda ou um gasto. Pode escrever ou mandar áudio."
+def oferta_duvidas(n: int) -> str:
+    return f"{perguntas_rapidas(n)} Toque em \"Responder\" quando puder."
 
-SEM_DUVIDAS ="Não tenho nenhuma pergunta para você agora. Pode me contar uma venda ou um gasto."
 
-DUVIDAS_FIM = "Pronto, respondeu tudo! ✅ Seu painel já está atualizado."
+SEM_DUVIDAS = "Por agora não tenho nenhuma pergunta para você. Quer me contar uma venda ou um gasto?"
+
+DUVIDAS_FIM = "Pronto, respondeu tudo! ✅ Valeu! Seu painel já está atualizado."
 
 DUVIDAS_PULADAS = (
-    "Por agora é só. As que você pulou ficam para depois: "
-    "é só escrever \"dúvidas\" quando quiser responder."
+    "Por agora é só. As que você pulou ficam guardadas: "
+    "quando quiser, é só escrever \"dúvidas\"."
 )
 
 PERGUNTA_ANTIGA ="Essa pergunta já foi respondida ou pulada."
 
-NAO_ENTENDI_GAVETA = "Não entendi. Foi do negócio ou da casa? Pode tocar num botão."
+NAO_ENTENDI_GAVETA = "Não entendi direitinho. Foi do negócio ou da casa? Se preferir, toque num botão."
 
 _GAVETA = {"negocio": "negócio", "casa": "casa"}
 
@@ -129,13 +178,13 @@ def anotado_gaveta(escopo: str) -> str:
 
 # CNPJ e programa liberado (issue #5)
 
-CNPJ_DIGITO_ERRADO = "Esse CNPJ tem algum número errado. Confere e me manda de novo?"
+CNPJ_DIGITO_ERRADO = "Acho que algum número desse CNPJ ficou trocado. Confere e me manda de novo?"
 CNPJ_NAO_ACHEI = "Não achei esse CNPJ na Receita. Confere os números e me manda de novo?"
-CNPJ_FALHOU = "Não consegui consultar a Receita agora. Tente de novo daqui a pouco."
+CNPJ_FALHOU = "Não consegui falar com a Receita agora. Tenta de novo daqui a pouco?"
 CNPJ_NAO_ATIVO = (
     "Seu CNPJ aparece como {situacao} na Receita.\n"
-    "Para pedir os programas de crédito, ele precisa estar ativo. "
-    "Você pode regularizar no Portal do Empreendedor (gov.br/mei)."
+    "Os programas de crédito pedem CNPJ ativo. "
+    "Se quiser resolver, o caminho é o Portal do Empreendedor (gov.br/mei)."
 )
 CNPJ_NAO_MEI = (
     "Seu CNPJ está ativo, mas não aparece como MEI.\n"
@@ -143,8 +192,8 @@ CNPJ_NAO_MEI = (
 )
 MEI_ATIVA = "Confirmei na Receita: você é MEI ativa. ✅"
 MEI_ATIVA_SEM_MAPA = (
-    MEI_ATIVA + "\nIsso abre portas para crédito mais barato. "
-    "Logo eu te mostro os programas que você pode pedir."
+    MEI_ATIVA + "\nSer MEI pode abrir programas de crédito para você. "
+    "Assim que eu conseguir consultar, te mostro quais."
 )
 
 
@@ -154,7 +203,8 @@ TAXA_SEM_FONTE = "taxa definida pelo banco, peça o CET"
 
 def programa_liberado(prog: dict, detalhes: dict | None) -> str:
     """prog vem do mapa da API; detalhes, do api/programas.json. Nada aqui é inventado."""
-    linhas = [f"🎉 Você é MEI ativa: o {prog['nome']} está liberado para você!"]
+    # Informa, sem festa: poder pedir não é motivo para pedir (ver CREDITO_SEM_PRESSA).
+    linhas = [f"Você é MEI ativa, então pode pedir o {prog['nome']}."]
     if detalhes and detalhes.get("onde_pedir"):
         linhas.append(f"Onde pedir: {detalhes['onde_pedir']}")
     # A taxa sempre aparece: a da fonte oficial ou o aviso do CET. Nunca uma estimativa.
@@ -166,6 +216,144 @@ def programa_liberado(prog: dict, detalhes: dict | None) -> str:
     if prog.get("fonte_url"):
         linhas.append(f"Fonte oficial: {prog['fonte_url']}")
     return "\n".join(linhas)
+
+
+# Quanto ela quer pedir (usuarias.valor_desejado). Sem ele, a API não testa a parcela.
+BOTAO_AGORA_NAO = "Agora não"
+PERGUNTA_VALOR = (
+    "Quer ver se uma parcela cabe no seu caixa?\n"
+    "Me manda quanto você pensa em pedir, só o valor. Por exemplo: 5000."
+)
+VALOR_DEPOIS = "Tudo bem! Quando quiser testar uma parcela, é só me mandar seu CNPJ de novo."
+VALOR_SEM_API = "Anotei o valor. ✅ Assim que eu conseguir consultar, te mostro se a parcela cabe no seu caixa."
+
+
+CREDITO_SEM_PRESSA = (
+    "Pedir crédito é escolha sua, no seu tempo. "
+    "Não pegar crédito agora também é uma opção."
+)
+
+
+def parcela_no_caixa(parcela: dict, nome: str) -> str | None:
+    """A 'parcela' da API testada nos meses dela. Se não cabe, diz que não cabe."""
+    total, cabe = parcela.get("meses_total") or 0, parcela.get("meses_que_cabe") or 0
+    if not total or not parcela.get("valor_parcela"):
+        return None
+    inicio = f"Testei uma parcela de {reais(parcela['valor_parcela'])} do {nome} nos seus últimos {total} meses."
+    if cabe == total:
+        return f"{inicio}\nEla coube em todos: o que sobrou do negócio deu para pagar."
+    if cabe == 0:
+        return f"{inicio}\nEla não coube em nenhum. Por enquanto, essa parcela não cabe no seu caixa, e tudo bem esperar."
+    return (f"{inicio}\nEla coube em {cabe} e não coube em {total - cabe}: "
+            "nesses meses, o que sobrou do negócio foi menor que a parcela.")
+
+
+# Open Finance (simulado na demo): o bot manda o link da API e lê o resultado em GET /painel.
+BOTAO_JA_AUTORIZEI = "✅ Já autorizei"
+PALAVRAS_JA_AUTORIZEI = {"já autorizei", "ja autorizei", "autorizei", "pronto, autorizei"}
+
+
+def conectar_banco(link: str) -> str:
+    return (
+        "Com o seu extrato do banco, eu monto sua prova de renda com números que o banco confirma.\n"
+        "Isso é feito pelo Open Finance, o sistema do Banco Central para você compartilhar seus dados.\n"
+        "• Eu só vejo o extrato. Não consigo fazer Pix nem pagamento.\n"
+        "• Você não me passa senha: a autorização é na tela do banco.\n"
+        "• Se não quiser, tudo bem: dá para anotar tudo por aqui.\n\n"
+        f"Para autorizar, toque no link:\n{link}\n\n"
+        f"Depois, volte aqui e toque em \"{BOTAO_JA_AUTORIZEI}\"."
+    )
+
+
+BANCO_SEM_API = "Não consegui abrir a conexão com o banco agora. Não foi nada que você fez. Tenta de novo daqui a pouco?"
+BANCO_AINDA_NAO = (
+    "Ainda não chegou nada do banco. 🤔\n"
+    "Você tocou em \"Autorizar\" na tela do link? Se sim, espera um pouquinho e toque de novo aqui."
+)
+
+
+def extrato_lido(resumo: dict) -> str:
+    """Devolve para ela, com números, o que o extrato mostrou."""
+    clientes = resumo.get("clientes_distintos") or 0
+    texto = (f"Pronto, li seu extrato! 🏦\n"
+             f"Nos últimos 12 meses, entraram {reais(resumo['faturamento_12m'])} de vendas")
+    if clientes:
+        texto += f", de {clientes} clientes diferentes"
+    texto += "."
+    if resumo.get("clientes_recorrentes_pct"):
+        texto += f" {resumo['clientes_recorrentes_pct']}% voltaram a comprar de você."
+    return texto + "\nIsso entra na sua prova de renda como verificado pelo banco."
+
+
+def link_painel(url: str) -> str:
+    return f"📊 Seu painel e sua prova de renda: {url}"
+
+
+PAINEL_INDISPONIVEL = "Seu painel ainda não está no ar. Assim que estiver, eu te mando o link."
+
+
+def progresso_semana(n: int, total: float) -> str:
+    """Elogio com número, do que ela anotou de verdade. Nada de elogio vazio."""
+    vendas = "1 venda" if n == 1 else f"{n} vendas"
+    return f"Boa! Essa semana você anotou {vendas}, {reais(total)}. Isso entra na sua prova de renda."
+
+
+# Aviso do DAS (opcional, só para quem pedir). Na demo, dispara pelo comando /das.
+# O lembrete nunca diz só "pague": lembrete de conta pode empurrar para o cheque especial (Medina 2021).
+COMANDO_AVISO_DAS = "aviso do das"
+COMANDO_PARAR_AVISO_DAS = "parar aviso do das"
+BOTAO_AVISO_SIM = "🔔 Sim, quero"
+BOTAO_AVISO_NAO = "Não, obrigada"
+BOTAO_DAS_CURTO = "💬 Tá curto esse mês"
+PALAVRAS_DAS_CURTO = {"tá curto", "ta curto", "tá curto esse mês", "ta curto esse mes", "está curto"}
+
+# Vencimento: dia 20 do mês seguinte (LC 123/2006, art. 21, III; mesma regra de api/regras/resumo.py).
+# Fonte: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm
+DIA_VENCIMENTO_DAS = 20
+# Parcelamento: até 60 parcelas, mínimo de R$ 50, no Portal do Simples Nacional ou no e-CAC.
+# Fonte: Receita Federal, "Perguntas e Respostas – MEI", perguntas 4.2 e 4.4. Conferido em 2026-12-05.
+FONTE_DAS = "https://www8.receita.fazenda.gov.br/SimplesNacional/Arquivos/manual/PerguntaoMEI.pdf"
+
+PERGUNTA_AVISO_DAS = (
+    "Quer uma ajudinha para lembrar do DAS? Eu te aviso quando estiver perto de vencer.\n"
+    "O DAS é o imposto mensal do MEI. Se mudar de ideia depois, tudo bem."
+)
+AVISO_DAS_LIGADO = (
+    f"Combinado! 😊 Eu te lembro antes do dia {DIA_VENCIMENTO_DAS}.\n"
+    f"Se quiser parar, é só escrever: {COMANDO_PARAR_AVISO_DAS}"
+)
+AVISO_DAS_RECUSADO = f"Tudo bem, sem aviso. Se mudar de ideia, é só escrever: {COMANDO_AVISO_DAS}"
+AVISO_DAS_PARADO = f"Pronto, parei o aviso do DAS. Se quiser de volta, é só escrever: {COMANDO_AVISO_DAS}"
+
+
+def vencimento_das(hoje: date) -> date:
+    """O próximo dia 20 a partir de hoje."""
+    if hoje.day <= DIA_VENCIMENTO_DAS:
+        return hoje.replace(day=DIA_VENCIMENTO_DAS)
+    if hoje.month == 12:
+        return date(hoje.year + 1, 1, DIA_VENCIMENTO_DAS)
+    return date(hoje.year, hoje.month + 1, DIA_VENCIMENTO_DAS)
+
+
+def aviso_das(hoje: date) -> str:
+    v = vencimento_das(hoje)
+    return (
+        f"Oi! Passando para lembrar: o DAS vence dia {v.day:02d}/{v.month:02d}. 📅\n"
+        "Dá para pagar pelo App MEI ou pelo Portal do Empreendedor (gov.br/mei).\n"
+        "Se o dinheiro estiver curto esse mês, me conta que eu te mostro as opções."
+    )
+
+
+DAS_CURTO = (
+    "Acontece, e tem saída. Olha algumas opções:\n"
+    "• Pagar depois do vencimento: a guia sai com multa e juros. "
+    "Você gera a guia nova no App MEI.\n"
+    "• Se já tem DAS atrasado, dá para parcelar em até 60 vezes, "
+    "com parcela de pelo menos R$ 50, no Portal do Simples Nacional.\n"
+    "• Antes de usar cheque especial ou cartão para pagar, compare quanto vai custar. "
+    "Peça o CET ao banco.\n\n"
+    f"Fonte: Receita Federal (conferido em 05/12/2026): {FONTE_DAS}"
+)
 
 
 _ESCOPO = {"negocio": "negócio", "casa": "casa", "duvida": "negócio ou casa?"}
@@ -196,7 +384,7 @@ def resumo(itens: list[dict], transcricao: str | None = None, hoje: str | None =
             linha += f" · dia {d}/{m}"
         linhas.append(linha)
     if any(it["escopo"] == "duvida" for it in itens):
-        linhas.append("\nOs valores estão certos? Se sim, me diga: foi do negócio ou da casa?")
+        linhas.append("\nOs valores estão certos? Se sim, me conta: foi do negócio ou da casa?")
     else:
         linhas.append("\nEstá certo?")
     return "\n".join(linhas)

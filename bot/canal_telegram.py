@@ -22,6 +22,11 @@ from nucleo import Entrada, Nucleo, Resposta
 log = logging.getLogger(__name__)
 
 SEP = "|"
+# Comandos do Telegram que viram texto para o núcleo (o núcleo não sabe o que é "/").
+# /das: na demo, faz o papel do aviso agendado do DAS (#26).
+COMANDOS = {"/das": textos.COMANDO_AVISO_DAS}
+# Acima disso, um botão por linha: no celular, rótulos longos lado a lado ficam cortados.
+MAX_LINHA = 30
 
 
 def _teclado(resposta: Resposta) -> InlineKeyboardMarkup | None:
@@ -30,9 +35,10 @@ def _teclado(resposta: Resposta) -> InlineKeyboardMarkup | None:
     # callback_data tem limite de 64 bytes; os rótulos são curtos e o ref tem 6 letras.
     # O ref diz de qual resumo é o botão, para um botão antigo não confirmar o resumo novo.
     prefixo = f"{resposta.ref}{SEP}" if resposta.ref else ""
-    return InlineKeyboardMarkup(
-        [[InlineKeyboardButton(b, callback_data=prefixo + b) for b in resposta.botoes]]
-    )
+    botoes = [InlineKeyboardButton(b, callback_data=prefixo + b) for b in resposta.botoes]
+    if sum(len(b) for b in resposta.botoes) > MAX_LINHA:
+        return InlineKeyboardMarkup([[b] for b in botoes])
+    return InlineKeyboardMarkup([botoes])
 
 
 def _ler_botao(dados: str) -> tuple[str | None, str]:
@@ -47,7 +53,7 @@ class CanalTelegram:
     def __init__(self, nucleo: Nucleo, token: str):
         self.nucleo = nucleo
         self.app = Application.builder().token(token).build()
-        self.app.add_handler(CommandHandler("start", self._ao_receber))
+        self.app.add_handler(CommandHandler(["start", "das"], self._ao_receber))
         self.app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self._ao_receber))
         self.app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, self._ao_receber))
         self.app.add_handler(CallbackQueryHandler(self._ao_tocar_botao))
@@ -64,7 +70,10 @@ class CanalTelegram:
             tg_file = await arquivo.get_file()
             audio = bytes(await tg_file.download_as_bytearray())
 
-        texto = None if msg.text and msg.text.startswith("/") else msg.text
+        texto = msg.text
+        if texto and texto.startswith("/"):
+            # "/das@CaixaNoZapBot" também conta; /start e outros comandos chegam vazios.
+            texto = COMANDOS.get(texto.split()[0].split("@")[0].lower())
         entrada = Entrada(contato=str(update.effective_chat.id), texto=texto, audio=audio)
         await self._responder(update, context, entrada)
 

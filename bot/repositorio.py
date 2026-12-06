@@ -30,12 +30,23 @@ class Repositorio(Protocol):
     def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
         """Grava o CNPJ (só dígitos) e se ela é MEI ativa, conforme a BrasilAPI."""
 
+    def atualizar_valor_desejado(self, usuaria_id: str, valor: float) -> None:
+        """Quanto ela pensa em pedir de crédito. A API usa para testar a parcela."""
+
+    def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
+        """Valores das vendas que ela anotou (áudio/texto, confirmadas) com data >= desde (AAAA-MM-DD)."""
+
+
+def _e_venda_anotada(l: dict) -> bool:
+    return (l.get("tipo") == "entrada" and l.get("escopo") == "negocio"
+            and l.get("origem") == "audio" and l.get("status") == "confirmado")
+
 
 class RepositorioMemoria:
     def __init__(self):
         self.usuarias: dict[str, str] = {}  # chat_id -> id
         self.lancamentos: list[dict] = []
-        self.perfis: dict[str, dict] = {}  # id -> {cnpj, mei_ativo}
+        self.perfis: dict[str, dict] = {}  # id -> {cnpj, mei_ativo, valor_desejado}
 
     def usuaria_por_chat(self, chat_id: str) -> str | None:
         return self.usuarias.get(chat_id)
@@ -64,7 +75,14 @@ class RepositorioMemoria:
                 l.update(escopo=escopo, status="confirmado")
 
     def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
-        self.perfis[usuaria_id] = {"cnpj": cnpj, "mei_ativo": mei_ativo}
+        self.perfis.setdefault(usuaria_id, {}).update(cnpj=cnpj, mei_ativo=mei_ativo)
+
+    def atualizar_valor_desejado(self, usuaria_id: str, valor: float) -> None:
+        self.perfis.setdefault(usuaria_id, {})["valor_desejado"] = valor
+
+    def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
+        return [float(l["valor"]) for l in self.lancamentos
+                if l.get("usuaria_id") == usuaria_id and l["data"] >= desde and _e_venda_anotada(l)]
 
 
 class RepositorioSupabase:
@@ -112,6 +130,19 @@ class RepositorioSupabase:
 
     def atualizar_cnpj(self, usuaria_id: str, cnpj: str, mei_ativo: bool) -> None:
         self.db.table("usuarias").update({"cnpj": cnpj, "mei_ativo": mei_ativo}).eq("id", usuaria_id).execute()
+
+    def atualizar_valor_desejado(self, usuaria_id: str, valor: float) -> None:
+        self.db.table("usuarias").update({"valor_desejado": valor}).eq("id", usuaria_id).execute()
+
+    def vendas_anotadas(self, usuaria_id: str, desde: str) -> list[float]:
+        r = (
+            self.db.table("lancamentos")
+            .select("valor")
+            .eq("usuaria_id", usuaria_id).gte("data", desde)
+            .eq("tipo", "entrada").eq("escopo", "negocio").eq("origem", "audio").eq("status", "confirmado")
+            .execute()
+        )
+        return [float(l["valor"]) for l in r.data]
 
 
 def criar_repositorio() -> Repositorio:

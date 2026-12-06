@@ -86,20 +86,23 @@ PRONAMPE = {"programa_id": "pronampe_mulher", "nome": "Pronampe Mulher", "fonte_
 
 
 class APIFalsa:
-    """Imita o mapa da API: Pronampe só é elegível para MEI ativa."""
+    """Imita GET /painel: Pronampe só é elegível para MEI ativa."""
 
-    def __init__(self, repo, fora_do_ar=False):
-        self.repo, self.fora_do_ar = repo, fora_do_ar
+    def __init__(self, repo, fora_do_ar=False, parcela=None):
+        self.repo, self.fora_do_ar, self.parcela = repo, fora_do_ar, parcela
+        self.chamadas = 0
 
-    def mapa(self, usuaria_id):
+    def painel(self, usuaria_id):
+        self.chamadas += 1
         if self.fora_do_ar:
             return None
         mei = self.repo.perfis.get(usuaria_id, {}).get("mei_ativo", False)
-        return [{**FAMPE, "elegivel": True, "falta": []},
+        mapa = [{**FAMPE, "elegivel": True, "falta": []},
                 {**PRONAMPE, "elegivel": mei, "falta": [] if mei else ["virar MEI"]}]
+        return {"mapa": mapa, "parcela": self.parcela}
 
 
-def novo(consulta=None, fora_do_ar=False, excecao=None):
+def novo(consulta=None, fora_do_ar=False, excecao=None, parcela=None):
     repo = RepositorioMemoria()
 
     def consultar(numero):
@@ -107,7 +110,7 @@ def novo(consulta=None, fora_do_ar=False, excecao=None):
             raise excecao
         return consulta or cnpj.Consulta("ATIVA", True)
 
-    nucleo = Nucleo(repo, consultar_cnpj=consultar, api=APIFalsa(repo, fora_do_ar))
+    nucleo = Nucleo(repo, consultar_cnpj=consultar, api=APIFalsa(repo, fora_do_ar, parcela))
     nucleo.responder(Entrada("1", "oi"))
     nucleo.responder(Entrada("1", "aceito"))
     return nucleo, repo
@@ -119,7 +122,9 @@ def test_mei_ativa_libera_programa(monkeypatch):
         "documentos": ["CNPJ", "RG"]}})
     nucleo, repo = novo()
     r = nucleo.responder(Entrada("1", "meu cnpj é 12.345.678/0001-00"))
-    assert r.texto.startswith("🎉 Você é MEI ativa: o Pronampe Mulher está liberado para você!")
+    assert r.texto.startswith("Você é MEI ativa, então pode pedir o Pronampe Mulher.")
+    assert r.texto.endswith(textos.PERGUNTA_VALOR)  # sem valor desejado, a API ainda não testou a parcela
+    assert r.botoes == [textos.BOTAO_AGORA_NAO]
     assert "Fampe" not in r.texto  # já era elegível antes: não é novidade
     assert "• CNPJ\n• RG" in r.texto and "peça o CET" in r.texto
     assert "Fonte oficial: https://fonte/pronampe" in r.texto
@@ -130,9 +135,9 @@ def test_sem_programas_json_mostra_nome_cet_e_fonte(monkeypatch):
     monkeypatch.setattr("nucleo.programas", lambda: {})
     nucleo, _ = novo()
     r = nucleo.responder(Entrada("1", DEMO))
-    assert r.texto == ("🎉 Você é MEI ativa: o Pronampe Mulher está liberado para você!\n"
-                       "Taxa: taxa definida pelo banco, peça o CET\n"
-                       "Fonte oficial: https://fonte/pronampe")
+    assert r.texto.startswith("Você é MEI ativa, então pode pedir o Pronampe Mulher.\n"
+                              "Taxa: taxa definida pelo banco, peça o CET\n"
+                              "Fonte oficial: https://fonte/pronampe\n\n" + textos.PERGUNTA_VALOR)
 
 
 def test_taxa_null_na_fonte_mostra_o_cet(monkeypatch):
@@ -156,13 +161,14 @@ def test_taxa_da_fonte_aparece_como_esta(monkeypatch):
 def test_api_fora_do_ar_confirma_so_o_mei():
     nucleo, repo = novo(fora_do_ar=True)
     r = nucleo.responder(Entrada("1", DEMO))
-    assert r.texto == textos.MEI_ATIVA_SEM_MAPA
+    assert r.texto == textos.MEI_ATIVA_SEM_MAPA + "\n\n" + textos.PERGUNTA_AVISO_DAS
     assert repo.perfis[repo.usuarias["1"]]["mei_ativo"] is True
 
 
 def test_ja_era_mei():
     nucleo, _ = novo()
     nucleo.responder(Entrada("1", DEMO))
+    nucleo.responder(Entrada("1", textos.BOTAO_AGORA_NAO))  # aqui ela já viu a pergunta do aviso do DAS
     assert nucleo.responder(Entrada("1", DEMO)).texto == textos.MEI_ATIVA
 
 

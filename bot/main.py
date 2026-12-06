@@ -24,7 +24,7 @@ def main() -> None:
     nucleo = Nucleo(
         criar_repositorio(), extrator, classificador=classificador,
         consultar_cnpj=ConsultaBrasilAPI(config.CNPJ_DEMO),
-        api=ClienteAPI(config.API_URL),
+        api=ClienteAPI(config.API_URL), painel_url=config.PAINEL_URL, hoje=config.hoje_brasilia,
     )
     CanalTelegram(nucleo, config.TELEGRAM_BOT_TOKEN).rodar()
 

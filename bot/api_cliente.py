@@ -18,12 +18,16 @@ class ClienteAPI:
     def __init__(self, url: str):
         self.url = url.rstrip("/")
 
-    def mapa(self, usuaria_id: str) -> list[dict] | None:
-        """O 'mapa' de GET /painel/{id}, ou None se a API não respondeu."""
+    def link_autorizar(self, usuaria_id: str) -> str:
+        """Tela (simulada) do banco para ela autorizar o Open Finance. Ao autorizar, a API importa o extrato."""
+        return f"{self.url}/open-finance/autorizar/{usuaria_id}"
+
+    def painel(self, usuaria_id: str) -> dict | None:
+        """A resposta de GET /painel/{id} (mapa, parcela...), ou None se a API não respondeu."""
         try:
             r = httpx.get(f"{self.url}/painel/{usuaria_id}", timeout=15)
             r.raise_for_status()
-            return r.json().get("mapa")
+            return r.json()
         except (httpx.HTTPError, ValueError) as e:
             log.warning("API do painel indisponível: %s", e)
             return None

@@ -1,6 +1,7 @@
 """Lê as chaves do .env na raiz do repositório."""
 
 import os
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -19,3 +20,8 @@ GEMINI_MODEL_RESERVA = os.getenv("GEMINI_MODEL_RESERVA", "gemini-3.8-flash")
 CNPJ_DEMO = os.getenv("CNPJ_DEMO", "12345678000100")
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 PAINEL_URL = os.getenv("PAINEL_URL", "http://localhost:3000")
+
+
+def hoje_brasilia() -> date:
+    """O servidor pode estar em UTC: depois das 21h já seria amanhã, e a venda some do painel até meia-noite."""
+    return datetime.now(timezone(timedelta(hours=-3))).date()

@@ -49,7 +49,7 @@ def test_ok_grava_com_origem_audio_e_confirmado():
     nucleo, repo, _ = pronto()
     nucleo.responder(Entrada("1", "vendi 3 bolos, 60 no Pix"))
     r = nucleo.responder(Entrada("1", textos.BOTAO_CERTO))
-    assert r.texto == textos.ANOTADO
+    assert r.texto == textos.ANOTADO + "\n" + textos.progresso_semana(1, 60.0)
     [linha] = repo.lancamentos
     assert linha["usuaria_id"] == repo.usuarias["1"]
     assert linha["origem"] == "audio"
@@ -105,7 +105,7 @@ def test_audio_mostra_o_que_ouviu():
 
 def test_texto_sem_valor():
     nucleo, _, _ = pronto([])
-    r = nucleo.responder(Entrada("1", "bom dia"))
+    r = nucleo.responder(Entrada("1", "tudo certo por aí"))
     assert r.texto == textos.NAO_ENTENDI_VALOR
 
 

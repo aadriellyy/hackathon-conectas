@@ -9,11 +9,12 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Callable
 
 import cnpj
 import duvidas
+import termos
 import textos
 from api_cliente import programas
 from ia import Extracao, IAOcupada
@@ -76,11 +77,31 @@ def _normalizar(texto: str | None) -> str:
     return (texto or "").strip().lower().rstrip("!.")
 
 
+# "5000", "5.000", "R$ 5.000,00", "5 mil", "5000 reais". Só o valor: "vendi 50" não é resposta.
+VALOR_SOZINHO = re.compile(r"^(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(mil)?\s*(?:reais)?$")
+
+
+def ler_valor(texto: str) -> float | None:
+    m = VALOR_SOZINHO.match(texto)
+    if not m:
+        return None
+    valor = float(m.group(1).replace(".", "") + "." + (m.group(2) or "0"))
+    if m.group(3):
+        valor *= 1000
+    return valor or None
+
+
 class Nucleo:
     def __init__(self, repo: Repositorio, extrator: Extrator | None = None,
                  hoje: Callable[[], date] = date.today, classificador: Classificador | None = None,
-                 consultar_cnpj: Callable[[str], cnpj.Consulta] | None = None, api=None):
+                 consultar_cnpj: Callable[[str], cnpj.Consulta] | None = None, api=None,
+                 termos_ajuda: dict[str, str] | None = None, painel_url: str | None = None):
         self.repo = repo
+        self.painel_url = painel_url.rstrip("/") if painel_url else None
+        # Usuárias a quem o bot perguntou quanto querem pedir (usuarias.valor_desejado).
+        self.perguntando_valor: set[str] = set()
+        # Explicações dos termos, do mesmo arquivo da ajuda do painel (#25).
+        self.termos = termos.carregar() if termos_ajuda is None else termos_ajuda
         self.consultar_cnpj = consultar_cnpj
         self.api = api  # ClienteAPI: lê o Mapa do Crédito; None = API ainda não existe
         self.extrator = extrator
@@ -96,6 +117,9 @@ class Nucleo:
         self.perguntando: dict[str, Pergunta] = {}
         self.pulados: dict[str, set[str]] = {}
         self.refs_pergunta: set[str] = set()
+        # Aviso do DAS (#26): só para quem pediu. Fica na memória do bot (demo).
+        self.avisar_das: set[str] = set()
+        self.perguntou_das: set[str] = set()
 
     def responder(self, entrada: Entrada) -> Resposta:
         usuaria_id = self.repo.usuaria_por_chat(entrada.contato)
@@ -109,7 +133,7 @@ class Nucleo:
         if entrada.contato in self.viu_consentimento and _normalizar(entrada.texto) in PALAVRAS_ACEITE:
             self.viu_consentimento.discard(entrada.contato)
             self.repo.criar_usuaria(entrada.contato)
-            return Resposta(textos.BOAS_VINDAS)
+            return Resposta(textos.BOAS_VINDAS, list(textos.MENU))
         # Primeira mensagem ou qualquer outra coisa antes do aceite: nada é guardado.
         self.viu_consentimento.add(entrada.contato)
         return Resposta(textos.CONSENTIMENTO, [textos.BOTAO_ACEITO])
@@ -123,6 +147,9 @@ class Nucleo:
                 self.repo.apagar_usuaria(usuaria_id)
                 self.pendentes.pop(usuaria_id, None)
                 self.perguntando.pop(usuaria_id, None)
+                self.avisar_das.discard(usuaria_id)
+                self.perguntou_das.discard(usuaria_id)
+                self.perguntando_valor.discard(usuaria_id)
                 return Resposta(textos.DADOS_APAGADOS)
             if texto == textos.BOTAO_CANCELAR.lower():
                 return Resposta(textos.APAGAR_CANCELADO)
@@ -149,6 +176,33 @@ class Nucleo:
             numero_cnpj = cnpj.achar(texto)
             if numero_cnpj and self.consultar_cnpj:
                 return self._cnpj(usuaria_id, numero_cnpj)
+            if not texto or texto in textos.PALAVRAS_MENU:  # /start, "oi", "menu"
+                return self._menu(usuaria_id)
+            if usuaria_id in self.perguntando_valor:
+                resposta = self._valor_desejado(usuaria_id, texto)
+                if resposta:
+                    return resposta
+            if texto == textos.BOTAO_BANCO.lower():
+                return self._conectar_banco(usuaria_id)
+            if texto == textos.BOTAO_JA_AUTORIZEI.lower() or texto in textos.PALAVRAS_JA_AUTORIZEI:
+                return self._extrato_lido(usuaria_id)
+            if texto == textos.BOTAO_PAINEL.lower():
+                return Resposta(self._texto_link_painel(usuaria_id) or textos.PAINEL_INDISPONIVEL)
+            if texto == textos.BOTAO_ANOTAR.lower():
+                return Resposta(textos.COMO_ANOTAR)
+            if texto == textos.BOTAO_CNPJ.lower():
+                return Resposta(textos.PEDIR_CNPJ)
+            resposta = self._aviso_das(usuaria_id, texto)
+            if resposta:
+                return resposta
+            termo = termos.termo_perguntado(texto)
+            if termo:
+                explicacao = termos.explicar(termo, self.termos)
+                if explicacao:
+                    return Resposta(explicacao)
+                if termos.parece_termo(termo):
+                    return Resposta(textos.TERMO_DESCONHECIDO)
+                # "o que é esse pix de 45?": não é termo, segue o fluxo normal.
             if texto in PALAVRAS_CERTO:
                 return self._confirmar(usuaria_id)
             if texto in PALAVRAS_GAVETA and usuaria_id in self.pendentes:
@@ -156,10 +210,9 @@ class Nucleo:
             if texto in PALAVRAS_CORRIGIR:
                 self.pendentes.pop(usuaria_id, None)
                 return Resposta(textos.PEDIR_CORRECAO)
-            if texto in textos.PALAVRAS_DUVIDAS or texto == textos.BOTAO_RESPONDER.lower():
+            if texto in textos.PALAVRAS_DUVIDAS or texto in (textos.BOTAO_RESPONDER.lower(),
+                                                              textos.BOTAO_DUVIDAS.lower()):
                 return self._comecar_perguntas(usuaria_id)
-            if not texto:  # /start ou mensagem vazia
-                return self._com_oferta(usuaria_id, Resposta(textos.OLA))
 
         # Pergunta das gavetas aberta: vê se a mensagem é a resposta dela.
         if usuaria_id in self.perguntando and usuaria_id not in self.pendentes:
@@ -228,9 +281,24 @@ class Nucleo:
             self.pendentes[usuaria_id] = pendente  # deixa ela tentar o 👍 de novo
             raise
         log.info("Gravados %d lançamentos", len(linhas))
-        if any(l["status"] == "pendente" for l in linhas):
-            return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO_COM_DUVIDA))
-        return self._com_oferta(usuaria_id, Resposta(textos.ANOTADO))
+        texto = textos.ANOTADO_COM_DUVIDA if any(l["status"] == "pendente" for l in linhas) else textos.ANOTADO
+        if any(l["tipo"] == "entrada" and l["escopo"] == "negocio" for l in linhas):
+            texto += "\n" + self._progresso(usuaria_id)
+        return self._com_oferta(usuaria_id, Resposta(texto))
+
+    def _progresso(self, usuaria_id: str) -> str:
+        """Devolve para ela o que ela já fez: vendas anotadas desde segunda-feira."""
+        hoje = self.hoje()
+        segunda = (hoje - timedelta(days=hoje.weekday())).isoformat()
+        vendas = self.repo.vendas_anotadas(usuaria_id, segunda)
+        return textos.progresso_semana(len(vendas), sum(vendas))
+
+    def _menu(self, usuaria_id: str) -> Resposta:
+        texto = textos.OLA
+        n = len(self.repo.listar_duvidas(usuaria_id))
+        if n:
+            texto += "\n\n" + textos.perguntas_rapidas(n)
+        return Resposta(texto, list(textos.MENU))
 
     # --- CNPJ e programa liberado (#5) ---
 
@@ -245,7 +313,9 @@ class Nucleo:
             return Resposta(textos.CNPJ_FALHOU)
 
         # O mapa de antes e o de depois dizem quais programas ficaram liberados agora.
-        antes = self.api.mapa(usuaria_id) if self.api else None
+        # Uma chamada antes e uma depois: o mapa e a parcela vêm da mesma resposta.
+        painel_antes = self.api.painel(usuaria_id) if self.api else None
+        antes = (painel_antes or {}).get("mapa")
         self.repo.atualizar_cnpj(usuaria_id, numero, consulta.mei_ativo)
 
         if consulta.situacao != "ATIVA":
@@ -253,16 +323,116 @@ class Nucleo:
         if not consulta.mei:
             return Resposta(textos.CNPJ_NAO_MEI)
 
-        depois = self.api.mapa(usuaria_id) if self.api else None
+        painel = self.api.painel(usuaria_id) if self.api else None
+        depois = (painel or {}).get("mapa")
         if depois is None:
-            return Resposta(textos.MEI_ATIVA_SEM_MAPA)
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.MEI_ATIVA_SEM_MAPA))
         ja_eram = {p["programa_id"] for p in (antes or []) if p.get("elegivel")}
         liberados = [p for p in depois if p.get("elegivel") and p["programa_id"] not in ja_eram]
         if not liberados:
-            return Resposta(textos.MEI_ATIVA)
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.MEI_ATIVA))
         detalhes = programas()
-        avisos = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
-        return Resposta("\n\n".join(avisos))
+        partes = [textos.programa_liberado(p, detalhes.get(p["programa_id"])) for p in liberados]
+        if painel.get("parcela") is None:
+            # A API só testa a parcela quando sabe quanto ela quer pedir (usuarias.valor_desejado).
+            self.perguntando_valor.add(usuaria_id)
+            partes.append(textos.PERGUNTA_VALOR)
+            return Resposta("\n\n".join(partes), [textos.BOTAO_AGORA_NAO])
+        partes += self._partes_parcela(painel)
+        return self._oferecer_aviso_das(usuaria_id, Resposta("\n\n".join(partes)))
+
+    def _partes_parcela(self, painel: dict) -> list[str]:
+        """A parcela testada nos meses dela, a comparação com os juros que ela já pagou e o 'sem pressa'."""
+        partes = []
+        parcela = painel.get("parcela")
+        if parcela:
+            nome = next((p["nome"] for p in painel.get("mapa") or []
+                         if p["programa_id"] == parcela.get("programa_id")), "crédito")
+            # A explicação da API diz o prazo, que é sem os juros do banco e quais meses ficam apertados.
+            if parcela.get("explicacao"):
+                texto_parcela = f"Testei o {nome} no seu caixa: {parcela['explicacao']}"
+            else:
+                texto_parcela = textos.parcela_no_caixa(parcela, nome)
+            if texto_parcela:
+                partes.append(texto_parcela)
+            if parcela.get("comparacao"):
+                partes.append(parcela["comparacao"])
+        partes.append(textos.CREDITO_SEM_PRESSA)
+        return partes
+
+    def _valor_desejado(self, usuaria_id: str, texto: str) -> Resposta | None:
+        """Resposta a 'quanto você pensa em pedir?'. None se a mensagem é outra coisa."""
+        if texto == textos.BOTAO_AGORA_NAO.lower():
+            self.perguntando_valor.discard(usuaria_id)
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.VALOR_DEPOIS))
+        valor = ler_valor(texto)
+        if valor is None:
+            self.perguntando_valor.discard(usuaria_id)  # mudou de assunto: segue a conversa normal
+            return None
+        self.perguntando_valor.discard(usuaria_id)
+        self.repo.atualizar_valor_desejado(usuaria_id, valor)
+        painel = self.api.painel(usuaria_id) if self.api else None
+        if not painel or not painel.get("parcela"):
+            return self._oferecer_aviso_das(usuaria_id, Resposta(textos.VALOR_SEM_API))
+        return self._oferecer_aviso_das(usuaria_id, Resposta("\n\n".join(self._partes_parcela(painel))))
+
+    # --- Open Finance e painel ---
+
+    def _conectar_banco(self, usuaria_id: str) -> Resposta:
+        if not self.api:
+            return Resposta(textos.BANCO_SEM_API)
+        return Resposta(textos.conectar_banco(self.api.link_autorizar(usuaria_id)), [textos.BOTAO_JA_AUTORIZEI])
+
+    def _extrato_lido(self, usuaria_id: str) -> Resposta:
+        """Depois que ela autoriza na tela do banco, a API já importou: lê o resumo em GET /painel."""
+        painel = self.api.painel(usuaria_id) if self.api else None
+        if painel is None:
+            return Resposta(textos.BANCO_SEM_API)
+        resumo = painel.get("resumo") or {}
+        if not resumo.get("faturamento_12m"):
+            return Resposta(textos.BANCO_AINDA_NAO, [textos.BOTAO_JA_AUTORIZEI])
+        texto = textos.extrato_lido(resumo)
+        link = self._texto_link_painel(usuaria_id)
+        if link:
+            texto += "\n\n" + link
+        return self._com_oferta(usuaria_id, Resposta(texto))
+
+    def _texto_link_painel(self, usuaria_id: str) -> str | None:
+        if not self.painel_url:
+            return None
+        return textos.link_painel(f"{self.painel_url}/?id={usuaria_id}")
+
+    # --- Aviso do DAS (#26): opcional, só para quem pedir ---
+
+    def _oferecer_aviso_das(self, usuaria_id: str, resposta: Resposta) -> Resposta:
+        """MEI ativa: pergunta uma vez se ela quer o aviso. Ela escolhe; nada é ligado sozinho."""
+        if usuaria_id in self.perguntou_das or usuaria_id in self.avisar_das:
+            return resposta
+        self.perguntou_das.add(usuaria_id)
+        resposta.texto += "\n\n" + textos.PERGUNTA_AVISO_DAS
+        resposta.botoes = [textos.BOTAO_AVISO_SIM, textos.BOTAO_AVISO_NAO]
+        return resposta
+
+    def _aviso_das(self, usuaria_id: str, texto: str) -> Resposta | None:
+        """Botões e comandos do aviso. None se a mensagem não é sobre o aviso."""
+        if texto == textos.BOTAO_AVISO_SIM.lower():
+            self.avisar_das.add(usuaria_id)
+            return Resposta(textos.AVISO_DAS_LIGADO)
+        if texto == textos.BOTAO_AVISO_NAO.lower():
+            self.avisar_das.discard(usuaria_id)
+            return Resposta(textos.AVISO_DAS_RECUSADO)
+        if texto == textos.COMANDO_PARAR_AVISO_DAS:
+            self.avisar_das.discard(usuaria_id)
+            return Resposta(textos.AVISO_DAS_PARADO)
+        if texto == textos.COMANDO_AVISO_DAS:
+            # Na demo, este comando faz o papel do envio agendado antes do dia 20.
+            if usuaria_id not in self.avisar_das:
+                self.perguntou_das.add(usuaria_id)
+                return Resposta(textos.PERGUNTA_AVISO_DAS, [textos.BOTAO_AVISO_SIM, textos.BOTAO_AVISO_NAO])
+            return Resposta(textos.aviso_das(self.hoje()), [textos.BOTAO_DAS_CURTO])
+        if texto == textos.BOTAO_DAS_CURTO.lower() or texto in textos.PALAVRAS_DAS_CURTO:
+            return Resposta(textos.DAS_CURTO)
+        return None
 
     # --- Duas gavetas (#4) ---
 
