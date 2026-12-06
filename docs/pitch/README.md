@@ -54,8 +54,5 @@ Todo número e toda frase sobre outras pessoas ou empresas precisam de fonte. On
 | Joana, painel e dossiê | Dados fictícios da demo ([docs/imagens/dossie.png](../imagens/dossie.png)) |
 | Vídeo da demo | Gravação da demo do bot e do painel |
 
-## Falta conferir
-
-- Nota do apresentador do slide 12: ainda diz "ler a frase da empreendedora que testou". O slide hoje tem a frase da equipe. Se não houver frase real com autorização, troque a nota.
 
 Os QR codes apontam para o bot (`https://t.me/donadocaixa_hackathon_bot`) e para o painel (`https://dona-do-caixa-front.onrender.com`). Se algum endereço mudar, gere o QR de novo em `docs/imagens/` e troque a imagem no deck.
