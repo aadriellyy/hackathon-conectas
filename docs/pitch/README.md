@@ -1,4 +1,4 @@
-# Pitch do Caixa no Zap
+# Pitch da Dona do Caixa
 
 Slides do pitch, nas mesmas cores e letras do painel. Feitos no Claude (tipo **Slides**): cada slide é um arquivo HTML em [project/slides/](project/slides/), a ordem está em [project/deck.json](project/deck.json) e o estilo em [project/deck.css](project/deck.css).
 
@@ -46,4 +46,4 @@ Está marcado em rosa nos slides:
 - frase de validação de uma empreendedora (real, com autorização dela);
 - foto da equipe.
 
-O QR do painel aponta para `https://caixa-no-zap.onrender.com`. Se o Render der outro endereço (#36), gere o QR de novo e troque `docs/imagens/qr_painel.png`.
+Os QR codes apontam para o bot (`https://t.me/donadocaixa_hackathon_bot`) e para o painel (`https://dona-do-caixa-front.onrender.com`). Nos slides, troque as imagens dos QR pelos arquivos `docs/imagens/qr_bot.png` e `qr_painel.png`, que já estão com esses endereços.

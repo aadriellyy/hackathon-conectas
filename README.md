@@ -4,9 +4,9 @@
 
 **Assistente no chat que transforma o extrato da empreendedora em prova de renda<br />e mostra o crédito barato que cabe no caixa dela.**
 
-<a href="https://t.me/caixanozap_hackathon_bot"><img src="https://img.shields.io/badge/Testar_o_bot-Telegram-f2552c?style=for-the-badge&logo=telegram&logoColor=white" alt="Testar o bot no Telegram" /></a>
-<a href="https://caixa-no-zap.onrender.com"><img src="https://img.shields.io/badge/Ver_o_painel-exemplo-f47aa6?style=for-the-badge" alt="Ver o painel de exemplo" /></a>
-<a href="https://caixa-no-zap-api.onrender.com/docs"><img src="https://img.shields.io/badge/API-docs-3a1a22?style=for-the-badge&logo=fastapi&logoColor=white" alt="Documentação da API" /></a>
+<a href="https://t.me/donadocaixa_hackathon_bot"><img src="https://img.shields.io/badge/Testar_o_bot-Telegram-f2552c?style=for-the-badge&logo=telegram&logoColor=white" alt="Testar o bot no Telegram" /></a>
+<a href="https://dona-do-caixa-front.onrender.com"><img src="https://img.shields.io/badge/Ver_o_painel-exemplo-f47aa6?style=for-the-badge" alt="Ver o painel de exemplo" /></a>
+<a href="https://dona-do-caixa.onrender.com/docs"><img src="https://img.shields.io/badge/API-docs-3a1a22?style=for-the-badge&logo=fastapi&logoColor=white" alt="Documentação da API" /></a>
 
 <sub>Hackathon Conectadas 2026 · Desafio 1: Crédito · Equipe Hackathonas</sub>
 
@@ -45,7 +45,7 @@ Tudo vira um **painel** no celular e um **Dossiê de Boa Pagadora**: uma folha e
 
 ## 📱 Como testar
 
-1. Abra o bot: **[t.me/caixanozap_hackathon_bot](https://t.me/caixanozap_hackathon_bot)** (ou leia o QR code do slide) e toque em **Começar**.
+1. Abra o bot: **[t.me/donadocaixa_hackathon_bot](https://t.me/donadocaixa_hackathon_bot)** (ou leia o QR code do slide) e toque em **Começar**.
 2. Leia o aviso de privacidade e toque em **Aceito**. Responda (ou pule) as 4 perguntas rápidas: nome, o que vende, conta e CNPJ.
 3. Toque em **🏦 Conectar meu banco**, abra o link e toque em **Autorizar**. O banco é simulado e traz 12 meses de extrato fictício. Volte ao chat e toque em **✅ Já autorizei**.
 4. Toque em **🗂️ Separar negócio e casa** e responda uma ou duas perguntas.
