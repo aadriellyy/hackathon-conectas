@@ -141,9 +141,9 @@ brasileiras de baixa renda, então são princípios, não promessa de resultado.
   Só conta o que ela anotou (`origem = audio`, confirmado), não o Open Finance.
 - **/start:** apresenta o bot em 3 linhas com os botões Anotar venda ou gasto / Responder dúvidas / Mandar meu CNPJ.
   "oi", "menu" e "bom dia" também abrem o menu.
-- **Termos:** "o que é DAS?" responde com o texto de `painel/src/ajuda/termos.json`, o mesmo da ajuda do painel (#25),
-  sem escrever o conteúdo duas vezes. Formato: `[{"termo": "DAS", "outros_nomes": ["imposto do mei"], "texto": "..."}]`.
-  Enquanto o arquivo não existe, o bot responde que ainda não tem a explicação.
+- **Termos:** "o que é DAS?" responde com o texto de `painel/src/ajuda/conteudo.json`, o mesmo do botão "? Ajuda"
+  do painel (#25), sem escrever o conteúdo duas vezes. O bot acha a pergunta pelo `id` e pelos `outros_nomes`,
+  vira as listas em "•" e põe a fonte oficial (`fontes`) no fim. Sem o arquivo, responde que ainda não tem a explicação.
 - **Aviso do DAS (opcional):** quando a Receita confirma que ela é MEI ativa, o bot pergunta uma vez se ela quer o aviso.
   Só quem toca em "Sim, quero" recebe. O aviso não diz só "pague": oferece "Tá curto esse mês", que mostra pagar com atraso,
   parcelar DAS atrasado e comparar o custo antes de usar cheque especial (fonte: Receita Federal, com link no texto).

@@ -156,15 +156,40 @@ def test_pergunta_de_termo():
     assert termos.termo_perguntado("vendi 3 bolos") is None
 
 
+AJUDA = [{"grupo": "Impostos", "perguntas": [
+    {"id": "das", "pergunta": "O que é o DAS?", "outros_nomes": ["DAS", "Imposto do MEI"],
+     "resposta": ["É o boleto mensal do MEI.", ["Item um.", "Item dois."], "Pergunte no Sebrae."],
+     "fontes": [{"nome": "Receita Federal", "url": "https://exemplo.gov.br/das", "conferido": "05/12/2026"}]},
+    {"id": "capital-de-giro", "pergunta": "O que é capital de giro?", "outros_nomes": ["giro"],
+     "resposta": ["Dinheiro para o dia a dia do negócio."]},
+]}]
+
+
 def test_termos_lidos_do_arquivo_da_ajuda(tmp_path):
-    arq = tmp_path / "termos.json"
-    arq.write_text(json.dumps([{"termo": "DAS", "outros_nomes": ["Imposto do MEI"],
-                                "texto": "TEXTO DA AJUDA DO PAINEL"}]), encoding="utf-8")
+    arq = tmp_path / "conteudo.json"
+    arq.write_text(json.dumps(AJUDA), encoding="utf-8")
     indice = termos.carregar(arq)
     nucleo, _ = pronta(termos_ajuda=indice)
-    assert nucleo.responder(Entrada("1", "O que é DAS?")).texto == "TEXTO DA AJUDA DO PAINEL"
-    assert nucleo.responder(Entrada("1", "o que é o imposto do mei?")).texto == "TEXTO DA AJUDA DO PAINEL"
+    das = nucleo.responder(Entrada("1", "O que é DAS?")).texto
+    assert das.startswith("É o boleto mensal do MEI.")
+    assert "• Item um.\n• Item dois." in das
+    assert "Fonte: Receita Federal (https://exemplo.gov.br/das), conferido em 05/12/2026." in das
+    assert nucleo.responder(Entrada("1", "o que é o imposto do mei?")).texto == das
+    assert nucleo.responder(Entrada("1", "o que é capital de giro?")).texto == "Dinheiro para o dia a dia do negócio."
     assert nucleo.responder(Entrada("1", "o que é pronampe?")).texto == textos.TERMO_DESCONHECIDO
+
+
+def test_le_o_arquivo_de_verdade_do_painel():
+    """O caminho e o formato batem com o que o painel (#25) escreveu."""
+    indice = termos.carregar()
+    for termo in ("das", "mei", "cet", "fampe", "open finance", "nota de constancia"):
+        assert termos.explicar(termo, indice), termo
+
+
+def test_formato_desconhecido_nao_quebra(tmp_path):
+    arq = tmp_path / "conteudo.json"
+    arq.write_text(json.dumps([{"termo": "DAS", "texto": "formato antigo"}]), encoding="utf-8")
+    assert termos.carregar(arq) == {}
 
 
 def test_sem_arquivo_de_ajuda_nao_inventa(tmp_path):
